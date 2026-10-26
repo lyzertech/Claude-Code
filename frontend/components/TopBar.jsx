@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Icon from './Icon'
 import { Avatar, Logo } from './Brand'
@@ -22,9 +22,27 @@ export default function TopBar() {
   const pathname = usePathname()
   const nav = useRef(null)
   const ind = useRef(null)
+  const topbarRef = useRef(null)
   const [open, setOpen] = useState(null)
   const close = useCallback(() => setOpen(null), [])
   const toggle = (k) => setOpen((o) => (o === k ? null : k))
+
+  // Handle sticky header scroll effect
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!topbarRef.current) return
+      if (window.scrollY > 10) {
+        topbarRef.current.classList.add('scrolled')
+      } else {
+        topbarRef.current.classList.remove('scrolled')
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll() // Run once on mount to set initial state
+
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   // Get current route and determine which menu to show
   const currentRoute = pathname.split('/')[1] || 'overview'
@@ -80,7 +98,7 @@ export default function TopBar() {
   const pct = Math.round((spend.spent / spend.limit) * 100)
 
   return (
-    <header className="topbar">
+    <header ref={topbarRef} className="topbar">
       <button type="button" className="pill brand" onClick={() => go('overview')} aria-label="Vertix home">
         <Logo />
         <span className="brand-name">Vertix</span>
