@@ -1175,7 +1175,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1024px) {
   .shell {
     width: 100%;
     margin: 0;

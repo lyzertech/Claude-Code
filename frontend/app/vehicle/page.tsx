@@ -227,7 +227,7 @@ export default function Vehicle() {
   return (
     <>
       <PageHead title="Vehicle Fleet" sub="Monitor fleet status, alerts, and inventory in real-time.">
-        <button type="button" className="btn lg" onClick={() => setAddingDriver(true)}>
+        <button type="button" className="btn solid lg" onClick={() => setAddingDriver(true)}>
           <Icon name="user" size={18} />
           Add Driver
         </button>

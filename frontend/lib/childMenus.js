@@ -57,10 +57,12 @@ export const CHILD_MENUS = {
     { id: 'privacy', label: 'Privacy', path: '/settings/privacy' },
   ],
   monitoring: [
-    { id: 'realtime', label: 'Real-time', path: '/monitoring' },
-    { id: 'alerts', label: 'Alerts', path: '/monitoring/alerts' },
-    { id: 'metrics', label: 'Metrics', path: '/monitoring/metrics' },
-    { id: 'logs', label: 'Logs', path: '/monitoring/logs' },
+    { id: 'overview', label: 'Overview', path: '/monitoring' },
+    { id: 'asset', label: 'Asset Management', path: '/monitoring/asset' },
+    { id: 'analysis', label: 'Analysis', path: '/monitoring/analysis' },
+    { id: 'report', label: 'Report Analytics', path: '/monitoring/report' },
+    { id: 'data', label: 'Data Management', path: '/monitoring/data' },
+    { id: 'admin', label: 'Admin', path: '/monitoring/admin' },
   ],
   vehicle: [
     { id: 'fleet', label: 'Fleet', path: '/vehicle' },
