@@ -23,7 +23,7 @@
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
   column-gap: 28px;
-  margin-top: 37px;
+  margin-top: 5px;
 }
 
 .main {
@@ -254,9 +254,9 @@
 /* ---------------- icon rail ---------------- */
 .rail {
   position: sticky;
-  top: 120px;
+  top: 90px;
   align-self: start;
-  height: calc(100vh - 176px);
+  height: calc(100vh - 146px);
   max-height: 960px;
   min-height: 560px;
   display: flex;
@@ -1167,9 +1167,9 @@
   .tools {
     margin-left: auto;
   }
-  .frame {
-    margin-top: 26px;
-  }
+  /* .frame {
+    margin-top: 46px;
+  } */
   .page-head h1 {
     font-size: 34px;
   }
