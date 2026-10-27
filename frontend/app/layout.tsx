@@ -23,7 +23,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" style={{ scrollBehavior: 'auto' }} suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <meta name="theme-color" content="#f4f4f4" />
         <Script id="theme-init" strategy="beforeInteractive">
           {`
