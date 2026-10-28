@@ -290,7 +290,7 @@
   animation-delay: 0.25s;
 }
 .main-group {
-  margin-top: 78px;
+  margin-top: 18px; /* Jarak antara icon rail dan button main */
   padding: 8px 3px;
   animation-delay: 0.38s;
 }
