@@ -4,8 +4,8 @@ export default function OverdueInvoicesPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Overdue</span>
-            <span className="word" style={{ '--i': 1 }}> Invoices</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Overdue</span>
+            <span className="word" style={{ '--i': 1 } as React.CSSProperties}> Invoices</span>
           </h1>
           <p>Invoices past their due date</p>
         </div>

@@ -6,7 +6,18 @@ import { MenuItem, Popover } from './ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { CHILD_MENUS } from '@/lib/childMenus'
 
-const TABS = [
+interface Tab {
+  id: string
+  label: string
+}
+
+interface MenuItemType {
+  id: string
+  label: string
+  path: string
+}
+
+const TABS: Tab[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'activity', label: 'Activity' },
   { id: 'manage', label: 'Manage' },
@@ -20,18 +31,18 @@ export default function TopBar() {
   const { view, go, user, notifications, setNotifications, wallets, spend } = app
   const router = useRouter()
   const pathname = usePathname()
-  const nav = useRef(null)
-  const ind = useRef(null)
-  const [open, setOpen] = useState(null)
+  const nav = useRef<HTMLElement>(null)
+  const ind = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState<string | null>(null)
   const close = useCallback(() => setOpen(null), [])
-  const toggle = (k) => setOpen((o) => (o === k ? null : k))
+  const toggle = (k: string) => setOpen((o) => (o === k ? null : k))
 
   // Get current route and determine which menu to show
   const currentRoute = pathname.split('/')[1] || 'overview'
   const childMenus = CHILD_MENUS[currentRoute]
 
   // Use child menus if available, otherwise use main TABS
-  const menuItems = childMenus || TABS.map(t => ({
+  const menuItems: MenuItemType[] = childMenus || TABS.map(t => ({
     id: t.id,
     label: t.label,
     path: t.id === 'overview' ? '/' : `/${t.id}`
@@ -64,10 +75,10 @@ export default function TopBar() {
         return
       }
       el.style.opacity = '1'
-      el.style.width = `${btn.offsetWidth}px`
-      el.style.transform = `translateX(${btn.offsetLeft}px)`
+      el.style.width = `${(btn as HTMLElement).offsetWidth}px`
+      el.style.transform = `translateX(${(btn as HTMLElement).offsetLeft}px)`
       const n = nav.current
-      if (n && n.scrollWidth > n.clientWidth) n.scrollTo({ left: btn.offsetLeft - 24, behavior: 'smooth' })
+      if (n && n.scrollWidth > n.clientWidth) n.scrollTo({ left: (btn as HTMLElement).offsetLeft - 24, behavior: 'smooth' })
     }
     place()
     const ro = new ResizeObserver(place)
@@ -99,7 +110,7 @@ export default function TopBar() {
               data-tab={!childMenus ? item.id : undefined}
               data-child={childMenus ? item.id : undefined}
               className={isActive ? 'on' : ''}
-              style={{ '--i': i }}
+              style={{ '--i': i } as React.CSSProperties}
               onClick={() => childMenus ? router.push(item.path) : go(item.id)}
               aria-current={isActive ? 'page' : undefined}
             >
@@ -137,7 +148,7 @@ export default function TopBar() {
                   key={n.id}
                   type="button"
                   className={`notif ${n.unread ? 'unread' : ''}`}
-                  style={{ '--i': i }}
+                  style={{ '--i': i } as React.CSSProperties}
                   onClick={() => setNotifications((list) => list.map((x) => (x.id === n.id ? { ...x, unread: false } : x)))}
                 >
                   <span className={`notif-ic ${n.tone}`}>

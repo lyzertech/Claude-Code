@@ -17,7 +17,7 @@ export default function Maintenance() {
         </button>
       </PageHead>
 
-      <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' }}>
+      <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as React.CSSProperties}>
         <Segmented
           items={[
             { key: 'upcoming', label: 'Upcoming' },
@@ -29,12 +29,12 @@ export default function Maintenance() {
         />
       </div>
 
-      <section className="card" style={{ '--d': '60ms' }}>
-        <div className="section-head rv" style={{ '--i': 0 }}>
+      <section className="card" style={{ '--d': '60ms' } as React.CSSProperties}>
+        <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
           <h2 className="card-title">Maintenance Schedule</h2>
           <p className="card-sub">Service records and upcoming work</p>
         </div>
-        <div className="rv" style={{ '--i': 1 }}>
+        <div className="rv" style={{ '--i': 1 } as React.CSSProperties}>
           {records.length === 0 ? (
             <Empty icon="gear" title="No maintenance records" body="Schedule routine maintenance to keep your fleet running." />
           ) : null}

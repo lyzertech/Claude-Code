@@ -9,12 +9,12 @@ import { isoDay, money, shortDate } from '@/lib/format'
 import { saveFile } from '@/lib/csv'
 
 const TAX = 0.05
-const totalOf = (inv) => inv.items.reduce((s, it) => s + it.q * it.p, 0) * (1 + TAX)
+const totalOf = (inv: any) => inv.items.reduce((s: any, it: any) => s + it.q * it.p, 0) * (1 + TAX)
 const LABEL = { paid: 'Paid', pending: 'Pending', overdue: 'Overdue' }
 
-function NewInvoice({ onCreate }) {
+function NewInvoice({ onCreate }: { onCreate: any }) {
   const [f, setF] = useState({ client: '', email: '', item: '', amount: '', days: '14' })
-  const set = (k) => (e) => setF((d) => ({ ...d, [k]: e.target.value }))
+  const set = (k: string) => (e: any) => setF((d: any) => ({ ...d, [k]: e.target.value }))
   const valid = f.client.trim() && f.item.trim() && Number(f.amount) > 0
   return (
     <form
@@ -69,10 +69,10 @@ export default function Invoices() {
 
   const shown = invoices.filter((i) => filter === 'all' || i.status === filter)
   const sel = invoices.find((i) => i.id === selId) ?? shown[0]
-  const sum = (st) => invoices.filter((i) => st.includes(i.status)).reduce((s, i) => s + totalOf(i), 0)
-  const count = (st) => invoices.filter((i) => i.status === st).length
+  const sum = (st: any) => invoices.filter((i) => st.includes(i.status)).reduce((s, i) => s + totalOf(i), 0)
+  const count = (st: string) => invoices.filter((i) => i.status === st).length
 
-  const setStatus = (id, status) => setInvoices((list) => list.map((i) => (i.id === id ? { ...i, status } : i)))
+  const setStatus = (id: string, status: string) => setInvoices((list: any) => list.map((i: any) => (i.id === id ? { ...i, status } : i)))
 
   return (
     <>
@@ -90,8 +90,8 @@ export default function Invoices() {
       </div>
 
       <div className="invoice-grid">
-        <section className="card invoice-list-card" style={{ '--d': '200ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card invoice-list-card" style={{ '--d': '200ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <Segmented
               items={[
                 { key: 'all', label: 'All', count: invoices.length },
@@ -106,7 +106,7 @@ export default function Invoices() {
           <div className="inv-rows" key={filter}>
             {shown.length === 0 ? <Empty icon="note" title="No invoices here" body="Try another filter." /> : null}
             {shown.map((inv, i) => (
-              <button key={inv.id} type="button" className={`inv-row ${sel?.id === inv.id ? 'on' : ''}`} style={{ '--i': i }} onClick={() => setSelId(inv.id)}>
+              <button key={inv.id} type="button" className={`inv-row ${sel?.id === inv.id ? 'on' : ''}`} style={{ '--i': i } as React.CSSProperties} onClick={() => setSelId(inv.id)}>
                 <Persona name={inv.client} hue={inv.hue} size={42} />
                 <span className="control-txt">
                   <strong>{inv.client}</strong>
@@ -121,7 +121,7 @@ export default function Invoices() {
           </div>
         </section>
 
-        <section className="card invoice-preview" style={{ '--d': '280ms' }}>
+        <section className="card invoice-preview" style={{ '--d': '280ms' } as React.CSSProperties}>
           {sel ? (
             <div className="paper" key={sel.id}>
               {sel.status === 'paid' ? <span className="paid-stamp">PAID</span> : null}

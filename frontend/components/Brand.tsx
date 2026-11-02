@@ -1,8 +1,12 @@
-import { useId } from 'react'
-import Icon from './Icon'
+import { useId, CSSProperties, ReactNode } from 'react'
+import Icon, { IconName } from './Icon'
 import { initials } from '../lib/format'
 
-export function Logo({ size = 44 }) {
+interface LogoProps {
+  size?: number
+}
+
+export function Logo({ size = 44 }: LogoProps) {
   const id = useId()
   return (
     <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" className="logo-mark">
@@ -22,7 +26,11 @@ export function Logo({ size = 44 }) {
 }
 
 /** Illustrated avatar for the signed-in user. */
-export function Avatar({ size = 40 }) {
+interface AvatarProps {
+  size?: number
+}
+
+export function Avatar({ size = 40 }: AvatarProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="avatar-svg">
       <circle cx="20" cy="20" r="20" fill="#ebe5dc" />
@@ -109,22 +117,33 @@ const FLAG_ART = {
       <rect width="5.6" height="20" fill="#d6303d" />
     </>
   ),
+} as const
+
+type FlagCode = keyof typeof FLAG_ART
+
+interface FlagProps {
+  code: FlagCode | string
+  size?: number
 }
 
-export function Flag({ code, size = 18 }) {
+export function Flag({ code, size = 18 }: FlagProps) {
   const id = useId()
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" className="flag" aria-hidden="true">
       <clipPath id={id}>
         <circle cx="10" cy="10" r="10" />
       </clipPath>
-      <g clipPath={`url(#${id})`}>{FLAG_ART[code] ?? FLAG_ART.us}</g>
+      <g clipPath={`url(#${id})`}>{FLAG_ART[code as FlagCode] ?? FLAG_ART.us}</g>
       <circle cx="10" cy="10" r="9.6" fill="none" stroke="rgba(0,0,0,.08)" strokeWidth=".8" />
     </svg>
   )
 }
 
-export function Mastercard({ size = 36 }) {
+interface MastercardProps {
+  size?: number
+}
+
+export function Mastercard({ size = 36 }: MastercardProps) {
   return (
     <svg width={size} height={size * 0.62} viewBox="0 0 36 22" aria-hidden="true">
       <circle cx="11" cy="11" r="10" fill="#eb2a2a" />
@@ -135,19 +154,28 @@ export function Mastercard({ size = 36 }) {
 }
 
 const TILE = {
-  salary: { bg: '#e3f6ea', fg: '#1f9d55', icon: 'arrowDown' },
-  stream: { bg: '#fde7e7', fg: '#d93a3a', icon: 'play' },
-  ride: { bg: '#1c1c1e', fg: '#ffffff', icon: 'car' },
-  utility: { bg: '#fdf3d3', fg: '#c98a00', icon: 'bolt' },
-  transfer: { bg: '#e7eefe', fg: '#3f6ff2', icon: 'transfer' },
-  coffee: { bg: '#f3e8df', fg: '#8a5a3c', icon: 'coffee' },
-  gym: { bg: '#efe8fd', fg: '#7a4ddc', icon: 'trophy' },
-  send: { bg: 'var(--accent-soft)', fg: 'var(--accent)', icon: 'arrowUpRight' },
-  request: { bg: '#e3f6ea', fg: '#1f9d55', icon: 'arrowDown' },
+  salary: { bg: '#e3f6ea', fg: '#1f9d55', icon: 'arrowDown' as IconName },
+  stream: { bg: '#fde7e7', fg: '#d93a3a', icon: 'play' as IconName },
+  ride: { bg: '#1c1c1e', fg: '#ffffff', icon: 'car' as IconName },
+  utility: { bg: '#fdf3d3', fg: '#c98a00', icon: 'bolt' as IconName },
+  transfer: { bg: '#e7eefe', fg: '#3f6ff2', icon: 'transfer' as IconName },
+  coffee: { bg: '#f3e8df', fg: '#8a5a3c', icon: 'coffee' as IconName },
+  gym: { bg: '#efe8fd', fg: '#7a4ddc', icon: 'trophy' as IconName },
+  send: { bg: 'var(--accent-soft)', fg: 'var(--accent)', icon: 'arrowUpRight' as IconName },
+  request: { bg: '#e3f6ea', fg: '#1f9d55', icon: 'arrowDown' as IconName },
+} as const
+
+type TileKind = keyof typeof TILE
+type SpecialKind = 'appstore' | 'hotel' | 'flight' | 'grocery' | 'software'
+type ActivityKind = TileKind | SpecialKind | string
+
+interface ActivityLogoProps {
+  kind: ActivityKind
+  size?: number
 }
 
 /** Merchant marks for the activity table. */
-export function ActivityLogo({ kind, size = 22 }) {
+export function ActivityLogo({ kind, size = 22 }: ActivityLogoProps) {
   if (kind === 'appstore')
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -191,7 +219,7 @@ export function ActivityLogo({ kind, size = 22 }) {
         <path d="M9.4 5.5h-4v13l4-13Zm5.2 0h4v13l-4-13ZM12 10.2l2.6 8.3h-2.2L11.5 16H9.6L12 10.2Z" fill="#fff" />
       </svg>
     )
-  const t = TILE[kind] ?? TILE.transfer
+  const t = TILE[kind as TileKind] ?? TILE.transfer
   return (
     <span className="tile-logo" style={{ width: size, height: size, background: t.bg, color: t.fg }}>
       <Icon name={t.icon} size={size * 0.62} stroke={2} />
@@ -199,8 +227,15 @@ export function ActivityLogo({ kind, size = 22 }) {
   )
 }
 
+interface PersonaProps {
+  name: string
+  hue?: number
+  size?: number
+  brand?: boolean
+}
+
 /** Initials avatar for contacts, chats and invoices. */
-export function Persona({ name, hue = 20, size = 40, brand = false }) {
+export function Persona({ name, hue = 20, size = 40, brand = false }: PersonaProps) {
   if (brand)
     return (
       <span className="persona brand" style={{ width: size, height: size }}>

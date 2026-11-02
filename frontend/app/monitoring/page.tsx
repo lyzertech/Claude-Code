@@ -48,7 +48,7 @@ export default function Monitoring() {
             <p className="card-sub">Monitor facility-level metrics and performance</p>
           </div>
           <div className="rv" style={{ '--i': 1, padding: '2rem', textAlign: 'center' } as any}>
-            <Icon name="location" size={64} style={{ opacity: 0.3, marginBottom: '1rem' }} />
+            <Icon name="pin" size={64} style={{ opacity: 0.3, marginBottom: '1rem' }} />
             <p style={{ color: 'var(--text-2)' }}>Facility dashboard content will appear here</p>
           </div>
         </section>

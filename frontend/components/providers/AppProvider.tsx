@@ -37,35 +37,35 @@ interface AppContextType {
   updateActivity: (keys: string[], patch: any) => void
   removeActivities: (keys: string[]) => void
   cards: any[]
-  setCards: (cards: any[]) => void
+  setCards: (cards: any[] | ((prev: any[]) => any[])) => void
   spend: any
   setSpend: (spend: any | ((prev: any) => any)) => void
   notifications: any[]
   setNotifications: (notifications: any[] | ((prev: any[]) => any[])) => void
   contacts: any[]
-  setContacts: (contacts: any[]) => void
+  setContacts: (contacts: any[] | ((prev: any[]) => any[])) => void
   conversations: any[]
-  setConversations: (conversations: any[]) => void
+  setConversations: (conversations: any[] | ((prev: any[]) => any[])) => void
   invoices: any[]
-  setInvoices: (invoices: any[]) => void
+  setInvoices: (invoices: any[] | ((prev: any[]) => any[])) => void
   events: any[]
-  setEvents: (events: any[]) => void
+  setEvents: (events: any[] | ((prev: any[]) => any[])) => void
   goals: any[]
-  setGoals: (goals: any[]) => void
+  setGoals: (goals: any[] | ((prev: any[]) => any[])) => void
   autosave: any
   setAutosave: (autosave: any) => void
   offers: any[]
-  setOffers: (offers: any[]) => void
+  setOffers: (offers: any[] | ((prev: any[]) => any[])) => void
   points: any
   setPoints: (points: any) => void
   banks: any[]
-  setBanks: (banks: any[]) => void
+  setBanks: (banks: any[] | ((prev: any[]) => any[])) => void
   sessions: any[]
-  setSessions: (sessions: any[]) => void
+  setSessions: (sessions: any[] | ((prev: any[]) => any[])) => void
   security: any
-  setSecurity: (security: any) => void
+  setSecurity: (security: any | ((prev: any) => any)) => void
   prefs: any
-  setPrefs: (prefs: any) => void
+  setPrefs: (prefs: any | ((prev: any) => any)) => void
   sendMoney: (data: { to: string; amount: number; note?: string; logo?: string }) => void
   requestMoney: (data: { from: string; amount: number; note?: string }) => void
   toast: (title: string, body: string, opts?: any) => void

@@ -7,9 +7,9 @@ import { Empty, Modal, PageHead, Segmented } from '@/components/ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money, uid } from '@/lib/format'
 
-function AddContact({ onAdd }) {
+function AddContact({ onAdd }: { onAdd: any }) {
   const [f, setF] = useState({ name: '', handle: '', bank: '', kind: 'person' })
-  const set = (k) => (e) => setF((d) => ({ ...d, [k]: e.target.value }))
+  const set = (k: string) => (e: any) => setF((d: any) => ({ ...d, [k]: e.target.value }))
   return (
     <form
       className="form"
@@ -57,7 +57,7 @@ export default function Contacts() {
   const [q, setQ] = useState('')
   const [pickId, setPickId] = useState(contacts.find((c) => c.fav)?.id)
   const [amount, setAmount] = useState('100')
-  const [sentTo, setSentTo] = useState(null)
+  const [sentTo, setSentTo] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
   const favs = contacts.filter((c) => c.fav)
@@ -77,9 +77,9 @@ export default function Contacts() {
         </button>
       </PageHead>
 
-      <section className="card quick-card" style={{ '--d': '0ms' }}>
+      <section className="card quick-card" style={{ '--d': '0ms' } as React.CSSProperties}>
         <div className="quick-left">
-          <div className="section-head rv" style={{ '--i': 0 }}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <div>
               <h2 className="card-title big">Quick transfer</h2>
               <p className="card-sub">Pick a favourite, choose an amount, done.</p>
@@ -87,12 +87,12 @@ export default function Contacts() {
           </div>
           <div className="fav-row">
             {favs.map((c, i) => (
-              <button key={c.id} type="button" className={`fav rv ${c.id === pickId ? 'on' : ''}`} style={{ '--i': i + 1 }} onClick={() => setPickId(c.id)}>
+              <button key={c.id} type="button" className={`fav rv ${c.id === pickId ? 'on' : ''}`} style={{ '--i': i + 1 } as React.CSSProperties} onClick={() => setPickId(c.id)}>
                 <Persona name={c.name} hue={c.hue} size={56} />
                 <span>{c.name.split(' ')[0]}</span>
               </button>
             ))}
-            <button type="button" className="fav add rv" style={{ '--i': favs.length + 1 }} onClick={() => setAdding(true)}>
+            <button type="button" className="fav add rv" style={{ '--i': favs.length + 1 } as React.CSSProperties} onClick={() => setAdding(true)}>
               <span className="fav-add">
                 <Icon name="plus" size={22} />
               </span>
@@ -102,12 +102,12 @@ export default function Contacts() {
         </div>
         <form
           className="quick-right rv"
-          style={{ '--i': 3 }}
+          style={{ '--i': 3 } as React.CSSProperties}
           onSubmit={(e) => {
             e.preventDefault()
             if (!pick || !(value > 0) || value > balance) return
             sendMoney({ to: pick.name, amount: value })
-            setContacts((list) => list.map((c) => (c.id === pick.id ? { ...c, last: value, lastDate: 'Today' } : c)))
+            setContacts((list: any) => list.map((c: any) => (c.id === pick.id ? { ...c, last: value, lastDate: 'Today' } : c)))
             setSentTo(`${pick.id}-${Date.now()}`)
           }}
         >
@@ -139,7 +139,7 @@ export default function Contacts() {
         </form>
       </section>
 
-      <div className="contacts-toolbar rv" style={{ '--d': '120ms', '--i': 0 }}>
+      <div className="contacts-toolbar rv" style={{ '--d': '120ms', '--i': 0 } as React.CSSProperties}>
         <Segmented
           items={[
             { key: 'all', label: 'All', count: contacts.length },
@@ -160,12 +160,12 @@ export default function Contacts() {
         {shown.map((c, i) => {
           const chat = conversations.find((x) => x.id === c.id)
           return (
-            <article key={c.id} className="card contact" style={{ '--d': `${160 + i * 45}ms` }}>
+            <article key={c.id} className="card contact" style={{ '--d': `${160 + i * 45}ms` } as React.CSSProperties}>
               <button
                 type="button"
                 className={`star ${c.fav ? 'on' : ''}`}
                 aria-label={c.fav ? 'Remove from favourites' : 'Add to favourites'}
-                onClick={() => setContacts((list) => list.map((x) => (x.id === c.id ? { ...x, fav: !x.fav } : x)))}
+                onClick={() => setContacts((list: any) => list.map((x: any) => (x.id === c.id ? { ...x, fav: !x.fav } : x)))}
               >
                 <Icon name="star" size={18} />
               </button>
@@ -200,9 +200,9 @@ export default function Contacts() {
       <Modal open={adding} onClose={() => setAdding(false)} title="Add contact" sub="Save someone you pay often.">
         {adding ? (
           <AddContact
-            onAdd={(f) => {
+            onAdd={(f: any) => {
               const id = uid()
-              setContacts((list) => [
+              setContacts((list: any) => [
                 { id, name: f.name.trim(), handle: f.handle || '@new', bank: f.bank || 'Bank details pending', kind: f.kind, fav: true, last: 0, lastDate: '—', hue: Math.floor(Math.random() * 360) },
                 ...list,
               ])

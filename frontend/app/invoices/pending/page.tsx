@@ -4,8 +4,8 @@ export default function PendingInvoicesPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Pending</span>
-            <span className="word" style={{ '--i': 1 }}> Invoices</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Pending</span>
+            <span className="word" style={{ '--i': 1 } as React.CSSProperties}> Invoices</span>
           </h1>
           <p>Invoices awaiting payment</p>
         </div>

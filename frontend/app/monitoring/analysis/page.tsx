@@ -531,10 +531,10 @@ export default function Analysis() {
                 transition: 'all 0.15s',
                 flexShrink: 0
               }}>
-                <Icon name="location" size={14} style={{ color: isExpanded ? '#fff' : 'var(--muted)' }} />
+                <Icon name="pin" size={14} style={{ color: isExpanded ? '#fff' : 'var(--muted)' }} />
               </div>
               <Icon
-                name={isExpanded ? 'chevronDown' : 'chevronRight'}
+                name={isExpanded ? 'chevDown' : 'chevRight'}
                 size={12}
                 style={{
                   transition: 'transform 0.15s',
@@ -736,7 +736,7 @@ export default function Analysis() {
                     display: 'grid',
                     placeItems: 'center'
                   }}>
-                    <Icon name="zap" size={24} style={{ color: '#fff' }} />
+                    <Icon name="bolt" size={24} style={{ color: '#fff' }} />
                   </div>
                   <div>
                     <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--ink)', marginBottom: '0.25rem' }}>

@@ -1,10 +1,30 @@
+import { CSSProperties } from 'react'
 import Icon from './Icon'
 import { Mastercard } from './Brand'
 
-const mask = (num) => `**** **** ${num.slice(-4)}`
+const mask = (num: string): string => `**** **** ${num.slice(-4)}`
+
+interface Card {
+  number: string
+  skin: string
+  status: string
+  frozen: boolean
+  holder: string
+  exp: string
+  cvv: string
+}
+
+interface BankCardProps {
+  card: Card
+  flipped?: boolean
+  reveal?: boolean
+  big?: boolean
+  onClick?: () => void
+  style?: CSSProperties
+}
 
 /** A payment card. `flipped` turns it over to show the CVV strip. */
-export default function BankCard({ card, flipped = false, reveal = false, big = false, onClick, style }) {
+export default function BankCard({ card, flipped = false, reveal = false, big = false, onClick, style }: BankCardProps) {
   const frozen = card.frozen
   return (
     <div

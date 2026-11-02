@@ -1,15 +1,40 @@
-import { useMemo, useState } from 'react'
-import Icon from './Icon'
+import { useMemo, useState, CSSProperties, ReactNode, ChangeEvent, MouseEvent } from 'react'
+import Icon, { IconName } from './Icon'
 import { ActivityLogo } from './Brand'
 import { Checkbox, Empty, MenuItem, Popover, Segmented, Status } from './ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money, stamp } from '../lib/format'
 import { saveFile, toCsv } from '../lib/csv'
 
-const STATUSES = ['Completed', 'Pending', 'In Progress']
+const STATUSES = ['Completed', 'Pending', 'In Progress'] as const
+type StatusType = typeof STATUSES[number]
 
-function SortHead({ full, sort, by, onSort, children }) {
-  if (!full) return children
+interface Activity {
+  key: string
+  id: string
+  title: string
+  logo: string
+  price: number
+  status: StatusType
+  date: string
+  dir: 'in' | 'out'
+}
+
+interface Sort {
+  by: string | null
+  dir: 'asc' | 'desc'
+}
+
+interface SortHeadProps {
+  full: boolean
+  sort: Sort
+  by: string
+  onSort: (by: string) => void
+  children: ReactNode
+}
+
+function SortHead({ full, sort, by, onSort, children }: SortHeadProps) {
+  if (!full) return <>{children}</>
   return (
     <button type="button" className={`th-sort ${sort.by === by ? 'on' : ''}`} onClick={() => onSort(by)}>
       {children}
@@ -18,7 +43,11 @@ function SortHead({ full, sort, by, onSort, children }) {
   )
 }
 
-function RowMenu({ row }) {
+interface RowMenuProps {
+  row: Activity
+}
+
+function RowMenu({ row }: RowMenuProps) {
   const { openModal, updateActivity, removeActivities, toast } = useApp()
   const [open, setOpen] = useState(false)
   return (
@@ -27,7 +56,7 @@ function RowMenu({ row }) {
         type="button"
         className={`row-dots ${open ? 'on' : ''}`}
         aria-label="Row actions"
-        onClick={(e) => {
+        onClick={(e: MouseEvent<HTMLButtonElement>) => {
           e.stopPropagation()
           setOpen((o) => !o)
         }}
@@ -66,27 +95,32 @@ function RowMenu({ row }) {
   )
 }
 
-export default function ActivityTable({ variant = 'compact', initialSelected = [] }) {
+interface ActivityTableProps {
+  variant?: 'compact' | 'full'
+  initialSelected?: string[]
+}
+
+export default function ActivityTable({ variant = 'compact', initialSelected = [] }: ActivityTableProps) {
   const { activities, openModal, updateActivity, removeActivities, toast } = useApp()
   const full = variant === 'full'
   const [q, setQ] = useState('')
-  const [statuses, setStatuses] = useState(STATUSES)
+  const [statuses, setStatuses] = useState<StatusType[]>([...STATUSES])
   const [tab, setTab] = useState('All')
-  const [sort, setSort] = useState({ by: null, dir: 'desc' })
+  const [sort, setSort] = useState<Sort>({ by: null, dir: 'desc' })
   const [page, setPage] = useState(1)
-  const [selected, setSelected] = useState(initialSelected)
+  const [selected, setSelected] = useState<string[]>(initialSelected)
   const [filterOpen, setFilterOpen] = useState(false)
   const pageSize = 8
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase()
-    let rows = activities.filter((a) => !term || a.title.toLowerCase().includes(term) || a.id.toLowerCase().includes(term))
+    let rows = (activities as Activity[]).filter((a) => !term || a.title.toLowerCase().includes(term) || a.id.toLowerCase().includes(term))
     rows = full ? rows.filter((a) => tab === 'All' || a.status === tab) : rows.filter((a) => statuses.includes(a.status))
     if (sort.by) {
       const k = sort.by
       rows = [...rows].sort((a, b) => {
-        const va = k === 'date' ? new Date(a.date).getTime() : a[k]
-        const vb = k === 'date' ? new Date(b.date).getTime() : b[k]
+        const va = k === 'date' ? new Date(a.date).getTime() : (a as any)[k]
+        const vb = k === 'date' ? new Date(b.date).getTime() : (b as any)[k]
         return sort.dir === 'asc' ? va - vb : vb - va
       })
     }
@@ -97,18 +131,19 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
   const current = Math.min(page, pages)
   const rows = full ? filtered.slice((current - 1) * pageSize, current * pageSize) : filtered.slice(0, 5)
   const visibleKeys = rows.map((r) => r.key)
-  const live = selected.filter((k) => activities.some((a) => a.key === k))
+  const live = selected.filter((k) => (activities as Activity[]).some((a) => a.key === k))
   const allOn = rows.length > 0 && visibleKeys.every((k) => live.includes(k))
   const someOn = visibleKeys.some((k) => live.includes(k))
 
   const toggleAll = () => setSelected(allOn ? live.filter((k) => !visibleKeys.includes(k)) : [...new Set([...live, ...visibleKeys])])
-  const toggle = (k) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))
-  const sortBy = (by) => setSort((s) => (s.by === by ? { by, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { by, dir: 'desc' }))
+  const toggle = (k: string) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))
+  const sortBy = (by: string) => setSort((s) => (s.by === by ? { by, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { by, dir: 'desc' }))
 
-  const counts = STATUSES.reduce((m, s) => ({ ...m, [s]: activities.filter((a) => a.status === s).length }), {})
+  const counts: Record<string, number> = STATUSES.reduce((m, s) => ({ ...m, [s]: (activities as Activity[]).filter((a) => a.status === s).length }), {})
 
   const exportCsv = () => {
-    saveFile('vertix-activity.csv', toCsv(filtered), 'text/csv')
+    const rows = filtered.map(a => ({ ...a, price: money(a.price) }))
+    saveFile('vertix-activity.csv', toCsv(rows), 'text/csv')
     toast('Export ready', `${filtered.length} transactions saved as CSV.`, { icon: 'download' })
   }
 
@@ -125,16 +160,16 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
             }}
           />
         ) : (
-          <h2 className="card-title big rv" style={{ '--i': 0 }}>
+          <h2 className="card-title big rv" style={{ '--i': 0 } as CSSProperties}>
             Recent Activities
           </h2>
         )}
-        <div className="act-tools rv" style={{ '--i': 1 }}>
+        <div className="act-tools rv" style={{ '--i': 1 } as CSSProperties}>
           <label className="search-box">
             <Icon name="search" size={19} />
             <input
               value={q}
-              onChange={(e) => {
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
                 setQ(e.target.value)
                 setPage(1)
               }}
@@ -188,7 +223,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
                   type="button"
                   className="link"
                   onClick={() => {
-                    setStatuses(STATUSES)
+                    setStatuses([...STATUSES])
                     setSort({ by: null, dir: 'desc' })
                   }}
                 >
@@ -200,7 +235,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
         </div>
       </div>
 
-      <div className="table rv" style={{ '--i': 2 }} role="table" aria-label="Activities">
+      <div className="table rv" style={{ '--i': 2 } as CSSProperties} role="table" aria-label="Activities">
         <div className="tr th" role="row">
           <span role="columnheader">
             <Checkbox checked={allOn} mixed={full && !allOn && someOn} onChange={toggleAll} label="Select all" />
@@ -208,11 +243,15 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
           <span role="columnheader">Order ID</span>
           <span role="columnheader">Activity</span>
           <span role="columnheader">
-            <SortHead full={full} sort={sort} by="price" onSort={sortBy}>Price</SortHead>
+            <SortHead full={full} sort={sort} by="price" onSort={sortBy}>
+              Price
+            </SortHead>
           </span>
           <span role="columnheader">Status</span>
           <span role="columnheader">
-            <SortHead full={full} sort={sort} by="date" onSort={sortBy}>Date</SortHead>
+            <SortHead full={full} sort={sort} by="date" onSort={sortBy}>
+              Date
+            </SortHead>
           </span>
           <span role="columnheader" />
         </div>
@@ -222,7 +261,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
             key={r.key}
             role="row"
             className={`tr row ${live.includes(r.key) ? 'sel' : ''}`}
-            style={{ '--r': i }}
+            style={{ '--r': i } as CSSProperties}
             onClick={() => openModal('activity', { key: r.key })}
           >
             <span role="cell">

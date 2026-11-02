@@ -16,12 +16,12 @@ export default function Alerts() {
         </button>
       </PageHead>
 
-      <section className="card" style={{ '--d': '0ms' }}>
-        <div className="section-head rv" style={{ '--i': 0 }}>
+      <section className="card" style={{ '--d': '0ms' } as React.CSSProperties}>
+        <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
           <h2 className="card-title">Active Alerts</h2>
           <p className="card-sub">Real-time system alerts</p>
         </div>
-        <div className="rv" style={{ '--i': 1 }}>
+        <div className="rv" style={{ '--i': 1 } as React.CSSProperties}>
           {alerts.length === 0 ? (
             <Empty icon="bell" title="No active alerts" body="All systems running smoothly" />
           ) : null}

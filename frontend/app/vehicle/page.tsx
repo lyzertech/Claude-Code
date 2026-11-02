@@ -198,7 +198,7 @@ function VehicleCard({ v, i, delay }: { v: any; i: number; delay: number }) {
 
       <div className="w-menu" aria-hidden={!menu}>
         <button type="button" tabIndex={menu ? 0 : -1} onClick={() => { setMenu(false); go('vehicle/tracking') }}>
-          <Icon name="location" size={14} />
+          <Icon name="pin" size={14} />
           Track
         </button>
         <button type="button" tabIndex={menu ? 0 : -1} onClick={() => { setMenu(false); go('vehicle/maintenance') }}>
@@ -322,7 +322,7 @@ export default function Vehicle() {
           <div className="bal-head rv" style={{ '--i': 0 } as any}>
             <span className="card-label">Active Fleet</span>
             <button type="button" className="btn tiny solid" onClick={() => go('vehicle/tracking')}>
-              <Icon name="location" size={14} />
+              <Icon name="pin" size={14} />
               Live Map
             </button>
           </div>
@@ -427,7 +427,7 @@ export default function Vehicle() {
               Fuel Report
             </button>
             <button type="button" className="btn soft lg block" onClick={() => go('vehicle/tracking')}>
-              <Icon name="location" size={18} />
+              <Icon name="pin" size={18} />
               Live Tracking
             </button>
           </div>

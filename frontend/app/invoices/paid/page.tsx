@@ -4,8 +4,8 @@ export default function PaidInvoicesPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Paid</span>
-            <span className="word" style={{ '--i': 1 }}> Invoices</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Paid</span>
+            <span className="word" style={{ '--i': 1 } as React.CSSProperties}> Invoices</span>
           </h1>
           <p>Successfully paid invoices</p>
         </div>

@@ -16,8 +16,8 @@ export default function Logs() {
         </button>
       </PageHead>
 
-      <section className="card" style={{ '--d': '0ms' }}>
-        <div className="section-head rv" style={{ '--i': 0 }}>
+      <section className="card" style={{ '--d': '0ms' } as React.CSSProperties}>
+        <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
           <h2 className="card-title">System Logs</h2>
           <Segmented
             items={[
@@ -30,7 +30,7 @@ export default function Logs() {
             onChange={setFilter}
           />
         </div>
-        <div className="rv" style={{ '--i': 1, padding: '2rem', textAlign: 'center' }}>
+        <div className="rv" style={{ '--i': 1, padding: '2rem', textAlign: 'center' } as React.CSSProperties}>
           <Icon name="note" size={48} style={{ opacity: 0.2 }} />
           <p style={{ color: 'var(--text-2)', marginTop: '1rem' }}>Log entries will appear here</p>
         </div>

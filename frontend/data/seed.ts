@@ -1,7 +1,248 @@
 /* Demo data for Vertix. The first five activities, the wallets, the chart
    and the stat tiles match the reference design exactly. */
 
-export const USER = {
+interface User {
+  first: string
+  name: string
+  email: string
+  phone: string
+  location: string
+  memberSince: string
+}
+
+interface Currency {
+  code: string
+  symbol: string
+  rate: number
+  flag: string
+  name: string
+}
+
+interface Wallet {
+  id: string
+  code: string
+  flag: string
+  symbol: string
+  amount: number
+  limit: string
+  status: string
+}
+
+interface Stat {
+  id: string
+  label: string
+  value: number
+  delta: number
+  icon: string
+}
+
+interface PnlData {
+  m: string
+  loss: number
+  profit: number
+}
+
+interface SpendData {
+  spent: number
+  limit: number
+}
+
+interface CardControls {
+  online: boolean
+  contactless: boolean
+  atm: boolean
+  abroad: boolean
+}
+
+interface Card {
+  id: string
+  skin: string
+  holder: string
+  number: string
+  exp: string
+  cvv: string
+  status: string
+  frozen: boolean
+  controls: CardControls
+}
+
+interface Activity {
+  key: string
+  id: string
+  title: string
+  logo: string
+  price: number
+  status: string
+  date: string
+  dir: string
+  category: string
+}
+
+interface Notification {
+  id: string
+  icon: string
+  tone: string
+  title: string
+  body: string
+  time: string
+  unread: boolean
+}
+
+interface Contact {
+  id: string
+  name: string
+  handle: string
+  bank: string
+  kind: string
+  fav: boolean
+  last: number
+  lastDate: string
+  hue: number
+}
+
+interface Message {
+  from: string
+  text: string
+  time: string
+}
+
+interface Conversation {
+  id: string
+  name: string
+  hue: number
+  brand?: boolean
+  online: boolean
+  unread: number
+  messages: Message[]
+}
+
+interface InvoiceItem {
+  d: string
+  q: number
+  p: number
+}
+
+interface Invoice {
+  id: string
+  client: string
+  email: string
+  issued: string
+  due: string
+  status: string
+  hue: number
+  items: InvoiceItem[]
+}
+
+interface Event {
+  id: string
+  date: string
+  time: string
+  title: string
+  amount: number | null
+  kind: string
+}
+
+interface Goal {
+  id: string
+  name: string
+  icon: string
+  saved: number
+  target: number
+  due: string
+  hue: number
+}
+
+interface TrendData {
+  m: string
+  v: number
+}
+
+interface AutosaveRule {
+  id: string
+  label: string
+  body: string
+  on: boolean
+}
+
+interface Offer {
+  id: string
+  icon: string
+  title: string
+  body: string
+  ends: string
+  active: boolean
+}
+
+interface PointsLogEntry {
+  id: string
+  title: string
+  pts: number
+  date: string
+}
+
+interface Reward {
+  id: string
+  icon: string
+  title: string
+  cost: number
+}
+
+interface Bank {
+  id: string
+  name: string
+  mask: string
+  type: string
+  primary: boolean
+  hue: number
+}
+
+interface Session {
+  id: string
+  device: string
+  icon: string
+  place: string
+  when: string
+  current: boolean
+}
+
+interface CategoryData {
+  name: string
+  v: number
+}
+
+interface ReportPeriod {
+  labels: string[]
+  income: number[]
+  expense: number[]
+  categories: CategoryData[]
+}
+
+interface Reports {
+  week: ReportPeriod
+  month: ReportPeriod
+  year: ReportPeriod
+}
+
+interface Statement {
+  id: string
+  name: string
+  meta: string
+}
+
+interface Faq {
+  id: string
+  topic: string
+  q: string
+  a: string
+}
+
+interface HelpTopic {
+  id: string
+  icon: string
+  body: string
+}
+
+export const USER: User = {
   first: 'LyZer-Tech',
   name: 'LyZer-Tech',
   email: 'hello@lyzer-tech.com',
@@ -10,7 +251,7 @@ export const USER = {
   memberSince: 'October 2026',
 }
 
-export const CURRENCIES = {
+export const CURRENCIES: Record<string, Currency> = {
   USD: { code: 'USD', symbol: '$', rate: 1, flag: 'us', name: 'US Dollar' },
   EUR: { code: 'EUR', symbol: '€', rate: 0.92, flag: 'de', name: 'Euro' },
   GBP: { code: 'GBP', symbol: '£', rate: 0.79, flag: 'gb', name: 'British Pound' },
@@ -18,7 +259,7 @@ export const CURRENCIES = {
 
 export const BALANCE_USD = 689372
 
-export const WALLETS = [
+export const WALLETS: Wallet[] = [
   { id: 'usd', code: 'USD', flag: 'us', symbol: '$', amount: 22678, limit: '$10k', status: 'active' },
   { id: 'eur', code: 'EUR', flag: 'de', symbol: '€', amount: 18345, limit: '€8k', status: 'active' },
   { id: 'gbp', code: 'GBP', flag: 'gb', symbol: '£', amount: 15000, limit: '£7.5k', status: 'inactive' },
@@ -27,7 +268,7 @@ export const WALLETS = [
   { id: 'aed', code: 'AED', flag: 'ae', symbol: 'AED ', amount: 36800, limit: 'AED 20k', status: 'inactive' },
 ]
 
-export const STATS = [
+export const STATS: Stat[] = [
   { id: 'earnings', label: 'Total Earnings', value: 950, delta: 7, icon: 'wallet' },
   { id: 'spending', label: 'Total Spending', value: 700, delta: -5, icon: 'bag' },
   { id: 'income', label: 'Total Income', value: 1050, delta: 8, icon: 'coins' },
@@ -35,7 +276,7 @@ export const STATS = [
 ]
 
 /** Profit and loss per month, in thousands. */
-export const PNL = [
+export const PNL: PnlData[] = [
   { m: 'Jan', loss: 20, profit: 15.5 },
   { m: 'Feb', loss: 15, profit: 26 },
   { m: 'Mar', loss: 11, profit: 23 },
@@ -46,9 +287,9 @@ export const PNL = [
   { m: 'Aug', loss: 12, profit: 20 },
 ]
 
-export const SPEND = { spent: 1400, limit: 5500 }
+export const SPEND: SpendData = { spent: 1400, limit: 5500 }
 
-export const CARDS = [
+export const CARDS: Card[] = [
   {
     id: 'k1',
     skin: 'onyx',
@@ -73,7 +314,7 @@ export const CARDS = [
   },
 ]
 
-export const ACTIVITIES = [
+export const ACTIVITIES: Activity[] = [
   { key: 'a1', id: 'INV_000076', title: 'Mobile App Purchase', logo: 'appstore', price: 25500, status: 'Completed', date: '2026-04-17T15:45', dir: 'out', category: 'Software' },
   { key: 'a2', id: 'INV_000075', title: 'Hotel Booking', logo: 'hotel', price: 32750, status: 'Pending', date: '2026-04-15T11:30', dir: 'out', category: 'Travel' },
   { key: 'a3', id: 'INV_000074', title: 'Flight Ticket Booking', logo: 'flight', price: 40200, status: 'Completed', date: '2026-04-15T12:00', dir: 'out', category: 'Travel' },
@@ -94,7 +335,7 @@ export const ACTIVITIES = [
   { key: 'a18', id: 'INV_000060', title: 'Weekend Flight', logo: 'flight', price: 21400, status: 'Completed', date: '2026-03-19T06:40', dir: 'out', category: 'Travel' },
 ]
 
-export const NOTIFICATIONS = [
+export const NOTIFICATIONS: Notification[] = [
   { id: 'n1', icon: 'arrowDown', tone: 'green', title: 'You received $84,000.00', body: 'Salary from Orbit Labs landed in USD wallet', time: '2m ago', unread: true },
   { id: 'n2', icon: 'clock', tone: 'amber', title: 'Hotel Booking is pending', body: '$32,750.00 is waiting for confirmation', time: '1h ago', unread: true },
   { id: 'n3', icon: 'card', tone: 'accent', title: 'Card •••• 4356 used online', body: 'Software License · $15,900.00', time: '5h ago', unread: true },
@@ -102,7 +343,7 @@ export const NOTIFICATIONS = [
   { id: 'n5', icon: 'shield', tone: 'muted', title: 'New sign-in from iPhone 15 Pro', body: 'Jakarta, Indonesia', time: '2 days ago', unread: false },
 ]
 
-export const CONTACTS = [
+export const CONTACTS: Contact[] = [
   { id: 'c1', name: 'Ayesha Khan', handle: '@ayesha.k', bank: 'Northstar Bank •• 4410', kind: 'person', fav: true, last: 250, lastDate: '12 Apr', hue: 14 },
   { id: 'c2', name: 'Rafiq Ahmed', handle: '@rafiq', bank: 'Harbor Savings •• 1189', kind: 'person', fav: true, last: 1200, lastDate: '9 Apr', hue: 210 },
   { id: 'c3', name: 'Pixel Studio', handle: 'pixelstudio.co', bank: 'Meridian Credit •• 7731', kind: 'business', fav: true, last: 5000, lastDate: '4 Apr', hue: 268 },
@@ -115,7 +356,7 @@ export const CONTACTS = [
   { id: 'c10', name: 'Mehedi Hasan', handle: '@mehedi', bank: 'Harbor Savings •• 8876', kind: 'person', fav: false, last: 150, lastDate: '15 Mar', hue: 95 },
 ]
 
-export const CONVERSATIONS = [
+export const CONVERSATIONS: Conversation[] = [
   {
     id: 'support',
     name: 'Vertix Support',
@@ -172,7 +413,7 @@ export const CONVERSATIONS = [
   },
 ]
 
-export const AUTO_REPLIES = [
+export const AUTO_REPLIES: string[] = [
   'Got it, thanks!',
   'Perfect — I will take a look and get back to you shortly.',
   'Sounds good 👍',
@@ -180,7 +421,7 @@ export const AUTO_REPLIES = [
   'Noted. I will confirm once it is done.',
 ]
 
-export const INVOICES = [
+export const INVOICES: Invoice[] = [
   { id: 'INV-2026-046', client: 'Bluebird Travel', email: 'accounts@bluebird.travel', issued: '2026-04-16', due: '2026-04-30', status: 'pending', hue: 200, items: [{ d: 'Campaign landing pages', q: 3, p: 1200 }, { d: 'Analytics setup', q: 1, p: 650 }] },
   { id: 'INV-2026-045', client: 'Orbit Labs', email: 'ap@orbitlabs.io', issued: '2026-04-12', due: '2026-04-26', status: 'pending', hue: 245, items: [{ d: 'Dashboard UI design', q: 1, p: 6400 }, { d: 'Design system audit', q: 1, p: 1800 }] },
   { id: 'INV-2026-044', client: 'Green Leaf Café', email: 'hello@greenleaf.cafe', issued: '2026-03-28', due: '2026-04-11', status: 'overdue', hue: 140, items: [{ d: 'Menu redesign', q: 1, p: 900 }, { d: 'Print files', q: 2, p: 120 }] },
@@ -189,7 +430,7 @@ export const INVOICES = [
   { id: 'INV-2026-041', client: 'Pixel Studio', email: 'billing@pixelstudio.co', issued: '2026-03-02', due: '2026-03-16', status: 'paid', hue: 268, items: [{ d: 'Brand identity design', q: 1, p: 3200 }, { d: 'Landing page', q: 1, p: 1800 }] },
 ]
 
-export const EVENTS = [
+export const EVENTS: Event[] = [
   { id: 'e1', date: '2026-04-03', time: '09:00', title: 'Rent payment', amount: -1800, kind: 'bill' },
   { id: 'e2', date: '2026-04-07', time: '08:20', title: 'Streaming renewal', amount: -15.99, kind: 'subscription' },
   { id: 'e3', date: '2026-04-08', time: '09:00', title: 'Salary deposit', amount: 8400, kind: 'income' },
@@ -209,7 +450,7 @@ export const EVENTS = [
   { id: 'e17', date: '2026-05-12', time: '14:00', title: 'Trip to Bali — deposit', amount: -1200, kind: 'travel' },
 ]
 
-export const GOALS = [
+export const GOALS: Goal[] = [
   { id: 'g1', name: 'New MacBook Pro', icon: 'laptop', saved: 1850, target: 2499, due: 'Jun 2026', hue: 16 },
   { id: 'g2', name: 'Trip to Bali', icon: 'plane', saved: 3200, target: 5000, due: 'Aug 2026', hue: 200 },
   { id: 'g3', name: 'Emergency fund', icon: 'shield', saved: 9400, target: 15000, due: 'Dec 2026', hue: 145 },
@@ -217,7 +458,7 @@ export const GOALS = [
   { id: 'g5', name: "Mum's birthday gift", icon: 'gift', saved: 480, target: 600, due: 'May 2026', hue: 335 },
 ]
 
-export const SAVINGS_TREND = [
+export const SAVINGS_TREND: TrendData[] = [
   { m: 'Nov', v: 1400 },
   { m: 'Dec', v: 2100 },
   { m: 'Jan', v: 1650 },
@@ -226,13 +467,13 @@ export const SAVINGS_TREND = [
   { m: 'Apr', v: 3320 },
 ]
 
-export const AUTOSAVE = [
+export const AUTOSAVE: AutosaveRule[] = [
   { id: 'round', label: 'Round-ups', body: 'Round every card payment up to the next dollar.', on: true },
   { id: 'payday', label: 'Payday boost', body: 'Move 10% of every salary into goals automatically.', on: true },
   { id: 'weekly', label: 'Weekly $50', body: 'A small transfer every Monday morning.', on: false },
 ]
 
-export const OFFERS = [
+export const OFFERS: Offer[] = [
   { id: 'o1', icon: 'plane', title: '5% back on flights', body: 'Book with any airline using your Vertix card.', ends: 'Ends 30 Apr', active: true },
   { id: 'o2', icon: 'cart', title: '2× points on groceries', body: 'Every grocery purchase earns double points.', ends: 'Ends 15 May', active: false },
   { id: 'o3', icon: 'coffee', title: 'Free coffee on Fridays', body: 'One drink on us at partner cafés every week.', ends: 'Ongoing', active: false },
@@ -241,7 +482,7 @@ export const OFFERS = [
   { id: 'o6', icon: 'bed', title: '3× points on hotels', body: 'Stay anywhere and earn triple points.', ends: 'Ends 30 Jun', active: false },
 ]
 
-export const POINTS_LOG = [
+export const POINTS_LOG: PointsLogEntry[] = [
   { id: 'p1', title: 'Flight Ticket Booking', pts: 1206, date: '15 Apr' },
   { id: 'p2', title: 'Grocery Purchase', pts: 1004, date: '14 Apr' },
   { id: 'p3', title: 'Redeemed — Lounge pass', pts: -2500, date: '11 Apr' },
@@ -249,27 +490,27 @@ export const POINTS_LOG = [
   { id: 'p5', title: 'Referral bonus', pts: 1500, date: '6 Apr' },
 ]
 
-export const REWARDS = [
+export const REWARDS: Reward[] = [
   { id: 'r1', icon: 'plane', title: 'Airport lounge pass', cost: 2500 },
   { id: 'r2', icon: 'coffee', title: '$25 café voucher', cost: 1800 },
   { id: 'r3', icon: 'gift', title: '$50 statement credit', cost: 4500 },
   { id: 'r4', icon: 'bed', title: 'Hotel night upgrade', cost: 6000 },
 ]
 
-export const BANKS = [
+export const BANKS: Bank[] = [
   { id: 'b1', name: 'Northstar Bank', mask: '•••• 2210', type: 'Checking', primary: true, hue: 220 },
   { id: 'b2', name: 'Harbor Savings', mask: '•••• 8841', type: 'Savings', primary: false, hue: 168 },
   { id: 'b3', name: 'Meridian Credit Union', mask: '•••• 5306', type: 'Business', primary: false, hue: 28 },
 ]
 
-export const SESSIONS = [
+export const SESSIONS: Session[] = [
   { id: 's1', device: 'MacBook Pro 14″ · Safari', icon: 'laptop', place: 'Jakarta, Indonesia', when: 'Active now', current: true },
   { id: 's2', device: 'iPhone 15 Pro · Vertix app', icon: 'phone', place: 'Jakarta, Indonesia', when: '2 hours ago', current: false },
   { id: 's3', device: 'iPad Air · Vertix app', icon: 'tablet', place: 'Chattogram, Bangladesh', when: 'Yesterday', current: false },
   { id: 's4', device: 'Windows PC · Chrome', icon: 'monitor', place: 'Dubai, UAE', when: '3 days ago', current: false },
 ]
 
-export const REPORTS = {
+export const REPORTS: Reports = {
   week: {
     labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     income: [4.2, 6.8, 5.1, 9.4, 7.6, 3.2, 2.4],
@@ -308,14 +549,14 @@ export const REPORTS = {
   },
 }
 
-export const STATEMENTS = [
+export const STATEMENTS: Statement[] = [
   { id: 'st1', name: 'April 2026 statement', meta: 'Generated 17 Apr · 18 transactions' },
   { id: 'st2', name: 'Q1 2026 summary', meta: 'Jan – Mar · Profit & loss, tax overview' },
   { id: 'st3', name: 'March 2026 statement', meta: 'Generated 1 Apr · 42 transactions' },
   { id: 'st4', name: 'Tax year 2025', meta: 'Full year · ready for your accountant' },
 ]
 
-export const FAQS = [
+export const FAQS: Faq[] = [
   { id: 'f1', topic: 'Payments', q: 'How long does an international transfer take?', a: 'Transfers between Vertix wallets are instant. Transfers to external banks usually arrive within 1–2 business days, depending on the receiving bank and currency.' },
   { id: 'f2', topic: 'Payments', q: 'Why is my payment showing as pending?', a: 'Pending means the merchant has authorised the amount but has not settled it yet. Most pending payments complete within 72 hours. Hotels and car rentals can take longer.' },
   { id: 'f3', topic: 'Cards', q: 'How do I freeze a card I cannot find?', a: 'Open Manage, pick the card and tap Freeze. Every new payment is declined instantly, and you can unfreeze the card the moment it turns up.' },
@@ -326,7 +567,7 @@ export const FAQS = [
   { id: 'f8', topic: 'Account', q: 'Can I hold more than six currencies?', a: 'Standard accounts include six wallets. Gold members and above can open up to twenty currency wallets at no extra cost.' },
 ]
 
-export const HELP_TOPICS = [
+export const HELP_TOPICS: HelpTopic[] = [
   { id: 'Payments', icon: 'transfer', body: 'Transfers, requests and pending payments' },
   { id: 'Cards', icon: 'card', body: 'Freezing, limits and card controls' },
   { id: 'Security', icon: 'shield', body: 'Sign-ins, passwords and 2FA' },

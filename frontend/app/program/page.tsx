@@ -13,16 +13,16 @@ const TIERS = {
   Platinum: { min: 20000, perks: ['2 points per $1 spent', 'Unlimited lounge access', 'Dedicated account manager', 'No FX fees, ever', 'Travel insurance included'] },
 }
 
-const fmt = (n) => Math.round(n).toLocaleString('en-US')
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
 
-function Redeem({ onClose }) {
+function Redeem({ onClose }: { onClose: any }) {
   const { points, setPoints, toast } = useApp()
   return (
     <div className="redeem-list">
       {REWARDS.map((r, i) => {
         const short = points.total < r.cost
         return (
-          <div key={r.id} className="redeem-row" style={{ '--i': i }}>
+          <div key={r.id} className="redeem-row" style={{ '--i': i } as React.CSSProperties}>
             <span className="control-ic">
               <Icon name={r.icon} size={19} />
             </span>
@@ -35,7 +35,7 @@ function Redeem({ onClose }) {
               className="btn solid tiny"
               disabled={short}
               onClick={() => {
-                setPoints((p) => ({ total: p.total - r.cost, log: [{ id: uid(), title: `Redeemed — ${r.title}`, pts: -r.cost, date: 'Today' }, ...p.log] }))
+                setPoints((p: any) => ({ total: p.total - r.cost, log: [{ id: uid(), title: `Redeemed — ${r.title}`, pts: -r.cost, date: 'Today' }, ...p.log] }))
                 toast('Reward redeemed', `${r.title} is on its way.`, { icon: 'gift' })
                 onClose()
               }}
@@ -64,20 +64,20 @@ export default function Program() {
       <PageHead title="Rewards Program" sub="Earn points on every purchase and unlock better perks as you climb tiers." />
 
       <div className="program-grid">
-        <section className="card points-hero" style={{ '--d': '0ms' }}>
+        <section className="card points-hero" style={{ '--d': '0ms' } as React.CSSProperties}>
           <div className="ph-glow" aria-hidden="true" />
-          <div className="ph-top rv" style={{ '--i': 0 }}>
+          <div className="ph-top rv" style={{ '--i': 0 } as React.CSSProperties}>
             <span className="ph-badge">
               <Icon name="crown" size={16} />
               {current} member
             </span>
             <span className="ph-id">Member since March 2021</span>
           </div>
-          <div className="ph-points rv" style={{ '--i': 1 }}>
+          <div className="ph-points rv" style={{ '--i': 1 } as React.CSSProperties}>
             <CountUp value={points.total} format={fmt} delay={lead} duration={1800} />
             <small>points</small>
           </div>
-          <div className="ph-progress rv" style={{ '--i': 2 }}>
+          <div className="ph-progress rv" style={{ '--i': 2 } as React.CSSProperties}>
             <div className="ph-bar">
               <span style={{ width: `${progress * 100}%` }} />
             </div>
@@ -86,7 +86,7 @@ export default function Program() {
               <span>{current === 'Platinum' ? 'Top tier reached' : `${fmt(TIERS[next].min - points.total)} pts to ${next}`}</span>
             </div>
           </div>
-          <div className="ph-actions rv" style={{ '--i': 3 }}>
+          <div className="ph-actions rv" style={{ '--i': 3 } as React.CSSProperties}>
             <button type="button" className="btn ph-btn" onClick={() => setRedeem(true)}>
               <Icon name="gift" size={18} />
               Redeem points
@@ -95,16 +95,16 @@ export default function Program() {
           </div>
         </section>
 
-        <section className="card tiers-card" style={{ '--d': '90ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card tiers-card" style={{ '--d': '90ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Tier benefits</h2>
           </div>
-          <div className="rv" style={{ '--i': 1 }}>
+          <div className="rv" style={{ '--i': 1 } as React.CSSProperties}>
             <Segmented items={Object.keys(TIERS)} value={tier} onChange={setTier} />
           </div>
           <ul className="perks" key={tier}>
-            {TIERS[tier].perks.map((p, i) => (
-              <li key={p} style={{ '--i': i }}>
+            {(TIERS as any)[tier].perks.map((p: string, i: number) => (
+              <li key={p} style={{ '--i': i } as React.CSSProperties}>
                 <span>
                   <Icon name="check" size={14} stroke={2.4} />
                 </span>
@@ -112,13 +112,13 @@ export default function Program() {
               </li>
             ))}
           </ul>
-          <p className="tier-note rv" style={{ '--i': 7 }}>
-            {tier === current ? 'This is your current tier.' : TIERS[tier].min > points.total ? `Unlocks at ${fmt(TIERS[tier].min)} points.` : 'You have already passed this tier.'}
+          <p className="tier-note rv" style={{ '--i': 7 } as React.CSSProperties}>
+            {tier === current ? 'This is your current tier.' : (TIERS as any)[tier].min > points.total ? `Unlocks at ${fmt((TIERS as any)[tier].min)} points.` : 'You have already passed this tier.'}
           </p>
         </section>
 
-        <section className="card offers-card" style={{ '--d': '180ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card offers-card" style={{ '--d': '180ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <div>
               <h2 className="card-title big">Offers for you</h2>
               <p className="card-sub">Activate an offer and it applies to your next eligible payment.</p>
@@ -127,7 +127,7 @@ export default function Program() {
           </div>
           <div className="offers">
             {offers.map((o, i) => (
-              <article key={o.id} className={`offer rv ${o.active ? 'active' : ''}`} style={{ '--i': i + 1 }}>
+              <article key={o.id} className={`offer rv ${o.active ? 'active' : ''}`} style={{ '--i': i + 1 } as React.CSSProperties}>
                 <span className="offer-ic">
                   <Icon name={o.icon} size={22} />
                 </span>
@@ -139,7 +139,7 @@ export default function Program() {
                     type="button"
                     className={`offer-btn ${o.active ? 'on' : ''}`}
                     onClick={() => {
-                      setOffers((list) => list.map((x) => (x.id === o.id ? { ...x, active: !x.active } : x)))
+                      setOffers((list: any) => list.map((x: any) => (x.id === o.id ? { ...x, active: !x.active } : x)))
                       if (!o.active) toast('Offer activated', o.title, { icon: 'sparkle' })
                     }}
                   >
@@ -158,13 +158,13 @@ export default function Program() {
           </div>
         </section>
 
-        <section className="card history-card" style={{ '--d': '260ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card history-card" style={{ '--d': '260ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Points history</h2>
           </div>
           <ul className="history">
             {points.log.map((p, i) => (
-              <li key={p.id} className="rv" style={{ '--i': i + 1 }}>
+              <li key={p.id} className="rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                 <span className={`hist-ic ${p.pts < 0 ? 'neg' : ''}`}>
                   <Icon name={p.pts < 0 ? 'gift' : 'star'} size={16} />
                 </span>

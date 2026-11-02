@@ -4,7 +4,7 @@ export default function UpcomingPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Upcoming</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Upcoming</span>
           </h1>
           <p>View your upcoming scheduled events</p>
         </div>

@@ -4,7 +4,7 @@ export default function WalletsPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Wallets</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Wallets</span>
           </h1>
           <p>Manage your digital wallets</p>
         </div>

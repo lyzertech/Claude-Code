@@ -1,3 +1,5 @@
+import { CSSProperties } from 'react'
+
 /* Line icons on a 24px grid, drawn to sit with the reference design's
    rounded 1.6px stroke style. */
 const PATHS = {
@@ -89,9 +91,23 @@ const PATHS = {
   palette: 'M12 20.5a8.5 8.5 0 1 1 8.5-8.5c0 2.3-1.9 3.4-3.6 3.4h-1.6a1.6 1.6 0 0 0-1.2 2.7c.9 1-.1 2.4-2.1 2.4ZM7.8 11h.01M10 7.6h.01m4.1 0h.01m2.1 3.4h.01',
   translate: 'M4 5.5h9m-4.5-2v2c0 4-2 7-4.5 8.5m2.4-6c1 2.4 2.7 4.3 5 5.4M13 20.5l3.5-8.5 3.5 8.5m-6-2.5h5',
   play: 'M8.8 6.4 17 12l-8.2 5.6V6.4Z',
+  database: 'M12 5.5c3.6 0 6.5 1.1 6.5 2.5S15.6 10.5 12 10.5 5.5 9.4 5.5 8s2.9-2.5 6.5-2.5Zm6.5 2.5v3c0 1.4-2.9 2.5-6.5 2.5S5.5 11.9 5.5 10.5v-3m13 3v3c0 1.4-2.9 2.5-6.5 2.5s-6.5-1.1-6.5-2.5v-3m13 3v3c0 1.4-2.9 2.5-6.5 2.5s-6.5-1.1-6.5-2.5v-3',
+  dollar: 'M12 4v16M8.5 8.5a3 3 0 0 1 3-2h1a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h1a3 3 0 0 0 3-2',
+  maximize: 'M4.5 9.5V4.5h5m10 0h-5v5m5 5v5h-5m-10 0h5v-5',
+} as const
+
+export type IconName = keyof typeof PATHS
+
+export interface IconProps {
+  name: IconName
+  size?: number
+  stroke?: number
+  className?: string
+  style?: CSSProperties
+  title?: string
 }
 
-export default function Icon({ name, size = 22, stroke = 1.6, className, style, title }) {
+export default function Icon({ name, size = 22, stroke = 1.6, className, style, title }: IconProps) {
   const d = PATHS[name]
   return (
     <svg

@@ -4,7 +4,7 @@ export default function TransfersPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Transfers</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Transfers</span>
           </h1>
           <p>View all transfer transactions</p>
         </div>

@@ -1,10 +1,16 @@
-import { useLayoutEffect, useRef, useState, useEffect } from 'react'
+import { useLayoutEffect, useRef, useState, useEffect, RefObject, CSSProperties, MouseEvent } from 'react'
 import { usePathname } from 'next/navigation'
-import Icon from './Icon'
+import Icon, { IconName } from './Icon'
 import { useApp } from '@/components/providers/AppProvider'
 import { CHILD_MENUS } from '@/lib/childMenus'
 
-const RAIL = [
+interface RailItem {
+  id: string
+  icon: IconName
+  label: string
+}
+
+const RAIL: RailItem[] = [
   { id: 'overview', icon: 'category', label: 'Dashboard' },
   { id: 'schedule', icon: 'calendar', label: 'Schedule' },
   { id: 'messages', icon: 'mail', label: 'Messages' },
@@ -18,23 +24,23 @@ const RAIL = [
 ]
 
 // Get parent route from pathname (e.g., /invoices/pending -> invoices)
-function getParentRoute(pathname) {
+function getParentRoute(pathname: string): string {
   const route = pathname.split('/')[1] || 'overview'
   return route
 }
 
-const centre = (el) => {
+const centre = (el: HTMLElement): { x: number; y: number } => {
   const r = el.getBoundingClientRect()
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
 }
 
 /** Slides a group's highlight onto whichever button matches `selector`. */
-function useIndicator(selector) {
-  const group = useRef(null)
-  const ind = useRef(null)
+function useIndicator(selector: string): [RefObject<HTMLDivElement>, RefObject<HTMLSpanElement>] {
+  const group = useRef<HTMLDivElement>(null)
+  const ind = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const place = () => {
-      const btn = group.current?.querySelector(selector)
+      const btn = group.current?.querySelector(selector) as HTMLElement | null
       const el = ind.current
       if (!el) return
       if (!btn) {
@@ -48,7 +54,7 @@ function useIndicator(selector) {
     }
     place()
     const ro = new ResizeObserver(place)
-    ro.observe(group.current)
+    if (group.current) ro.observe(group.current)
     return () => ro.disconnect()
   }, [selector])
   return [group, ind]
@@ -76,8 +82,8 @@ export default function SideRail() {
       <div className="rail-group theme-group" ref={themeGroup}>
         <span className="rail-ind" ref={themeInd} />
         {[
-          { mode: 'light', icon: 'sun', label: 'Light mode' },
-          { mode: 'dark', icon: 'moon', label: 'Dark mode' },
+          { mode: 'light', icon: 'sun' as IconName, label: 'Light mode' },
+          { mode: 'dark', icon: 'moon' as IconName, label: 'Dark mode' },
         ].map((m, i) => {
           const isActive = mounted && theme === m.mode
           return (
@@ -86,11 +92,11 @@ export default function SideRail() {
               type="button"
               data-mode={m.mode}
               className={`rail-btn ${isActive ? 'on' : ''}`}
-              style={{ '--i': i }}
+              style={{ '--i': i } as CSSProperties}
               aria-pressed={mounted ? isActive : false}
               aria-label={m.label}
               data-tip={m.label}
-              onClick={(e) => switchTheme(m.mode, centre(e.currentTarget))}
+              onClick={(e: MouseEvent<HTMLButtonElement>) => switchTheme(m.mode, centre(e.currentTarget))}
             >
               <Icon name={m.icon} size={22} className={m.mode === 'light' ? 'sun-ic' : 'moon-ic'} />
             </button>
@@ -109,7 +115,7 @@ export default function SideRail() {
               data-rail={r.id}
               data-tip={r.label}
               className={`rail-btn ${isActive ? 'on' : ''}`}
-              style={{ '--i': i + 2 }}
+              style={{ '--i': i + 2 } as CSSProperties}
               aria-label={r.label}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => go(r.id)}
@@ -127,7 +133,7 @@ export default function SideRail() {
           data-rail="help"
           data-tip="Help Center"
           className={`rail-btn ${activeView === 'help' ? 'on' : ''}`}
-          style={{ '--i': 10 }}
+          style={{ '--i': 10 } as CSSProperties}
           aria-label="Help Center"
           onClick={() => go('help')}
         >
@@ -137,7 +143,7 @@ export default function SideRail() {
           type="button"
           data-tip="Log out"
           className="rail-btn"
-          style={{ '--i': 11 }}
+          style={{ '--i': 11 } as CSSProperties}
           aria-label="Log out"
           onClick={() => openModal('logout')}
         >

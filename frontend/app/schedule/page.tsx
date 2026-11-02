@@ -18,13 +18,13 @@ const KINDS = {
 }
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-const monthCells = (y, m) => {
+const monthCells = (y: number, m: number) => {
   const first = new Date(y, m, 1)
   const offset = (first.getDay() + 6) % 7
   return Array.from({ length: 42 }, (_, i) => new Date(y, m, i - offset + 1))
 }
 
-function ReminderForm({ day, onAdd }) {
+function ReminderForm({ day, onAdd }: { day: string; onAdd: any }) {
   const [title, setTitle] = useState('')
   const [time, setTime] = useState('09:00')
   const [amount, setAmount] = useState('')
@@ -68,12 +68,12 @@ export default function Schedule() {
   const [sel, setSel] = useState(TODAY)
 
   const byDay = useMemo(() => {
-    const map = {}
+    const map: Record<string, any[]> = {}
     for (const e of [...events].sort((a, b) => a.time.localeCompare(b.time))) (map[e.date] ??= []).push(e)
     return map
   }, [events])
 
-  const shift = (n) => {
+  const shift = (n: number) => {
     setDir(n)
     setCursor(({ y, m }) => {
       const d = new Date(y, m + n, 1)
@@ -94,8 +94,8 @@ export default function Schedule() {
       <PageHead title="Schedule" sub="Bills, transfers and reminders laid out on one calendar." />
 
       <div className="schedule-grid">
-        <section className="card calendar-card" style={{ '--d': '0ms' }}>
-          <div className="cal-head rv" style={{ '--i': 0 }}>
+        <section className="card calendar-card" style={{ '--d': '0ms' } as React.CSSProperties}>
+          <div className="cal-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <div>
               <h2 className="card-title big">
                 {MONTHS[cursor.m]} {cursor.y}
@@ -125,7 +125,7 @@ export default function Schedule() {
             </div>
           </div>
 
-          <div className="cal-week rv" style={{ '--i': 1 }}>
+          <div className="cal-week rv" style={{ '--i': 1 } as React.CSSProperties}>
             {WEEK.map((d) => (
               <span key={d}>{d}</span>
             ))}
@@ -141,7 +141,7 @@ export default function Schedule() {
                   key={id}
                   type="button"
                   className={`cal-cell ${out ? 'out' : ''} ${id === TODAY ? 'today' : ''} ${id === sel ? 'sel' : ''}`}
-                  style={{ '--c': i }}
+                  style={{ '--c': i } as React.CSSProperties}
                   onClick={() => setSel(id)}
                 >
                   <span className="cal-num">{d.getDate()}</span>
@@ -165,8 +165,8 @@ export default function Schedule() {
         </section>
 
         <div className="schedule-side">
-          <section className="card day-card" style={{ '--d': '90ms' }}>
-            <div className="section-head rv" style={{ '--i': 0 }}>
+          <section className="card day-card" style={{ '--d': '90ms' } as React.CSSProperties}>
+            <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
               <div>
                 <h2 className="card-title big">
                   {DAYS[selDate.getDay()]}, {selDate.getDate()} {MONTHS[selDate.getMonth()]}
@@ -179,15 +179,15 @@ export default function Schedule() {
             </div>
             <div className="day-list" key={sel}>
               {dayEvents.length === 0 ? <Empty icon="calendar" title="A free day" body="Add a bill or reminder below." /> : null}
-              {dayEvents.map((e, i) => (
-                <div key={e.id} className={`day-ev ${e.kind}`} style={{ '--i': i }}>
+              {dayEvents.map((e: any, i: number) => (
+                <div key={e.id} className={`day-ev ${e.kind}`} style={{ '--i': i } as React.CSSProperties}>
                   <span className="day-ic">
-                    <Icon name={KINDS[e.kind].icon} size={17} />
+                    <Icon name={(KINDS as any)[e.kind].icon} size={17} />
                   </span>
                   <span className="control-txt">
                     <strong>{e.title}</strong>
                     <small>
-                      {e.time} · {KINDS[e.kind].label}
+                      {e.time} · {(KINDS as any)[e.kind].label}
                     </small>
                   </span>
                   {e.amount != null ? <b className={e.amount > 0 ? 'pos' : ''}>{money(e.amount)}</b> : null}
@@ -196,7 +196,7 @@ export default function Schedule() {
                     className="day-x"
                     aria-label={`Remove ${e.title}`}
                     onClick={() => {
-                      setEvents((list) => list.filter((x) => x.id !== e.id))
+                      setEvents((list: any) => list.filter((x: any) => x.id !== e.id))
                       toast('Removed from schedule', e.title, { icon: 'trash' })
                     }}
                   >
@@ -207,22 +207,22 @@ export default function Schedule() {
             </div>
             <ReminderForm
               day={sel}
-              onAdd={(e) => {
-                setEvents((list) => [...list, e])
+              onAdd={(e: any) => {
+                setEvents((list: any) => [...list, e])
                 toast('Added to schedule', `${e.title} · ${e.time}`, { icon: 'calendar' })
               }}
             />
           </section>
 
-          <section className="card upcoming-card" style={{ '--d': '170ms' }}>
-            <div className="section-head rv" style={{ '--i': 0 }}>
+          <section className="card upcoming-card" style={{ '--d': '170ms' } as React.CSSProperties}>
+            <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
               <h2 className="card-title">Coming up next</h2>
             </div>
             <ul className="upcoming">
               {upcoming.map((e, i) => {
                 const d = new Date(`${e.date}T00:00`)
                 return (
-                  <li key={e.id} className="rv" style={{ '--i': i + 1 }}>
+                  <li key={e.id} className="rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                     <button
                       type="button"
                       onClick={() => {

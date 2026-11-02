@@ -13,7 +13,7 @@ const CONTROLS = [
   { key: 'contactless', icon: 'contactless', label: 'Contactless', body: 'Tap to pay up to $250 per payment' },
   { key: 'atm', icon: 'bank', label: 'ATM withdrawals', body: 'Up to $1,000 per day' },
   { key: 'abroad', icon: 'plane', label: 'Use abroad', body: 'Payments outside Bangladesh' },
-]
+] as const
 
 export default function Manage() {
   const { cards, setCards, spend, setSpend, wallets, setWallets, setWalletStatus, openModal, toast } = useApp()
@@ -22,10 +22,10 @@ export default function Manage() {
   const [reveal, setReveal] = useState(false)
   const card = cards.find((c) => c.id === selId) ?? cards[0]
 
-  const patchCard = (patch) => setCards((list) => list.map((c) => (c.id === card.id ? { ...c, ...patch } : c)))
+  const patchCard = (patch: any) => setCards((list: any) => list.map((c: any) => (c.id === card.id ? { ...c, ...patch } : c)))
   const pct = Math.min(100, (spend.spent / spend.limit) * 100)
 
-  const pick = (id) => {
+  const pick = (id: string) => {
     setSelId(id)
     setFlipped(false)
     setReveal(false)
@@ -41,18 +41,18 @@ export default function Manage() {
       </PageHead>
 
       <div className="manage-grid">
-        <section className="card card-stage" style={{ '--d': '0ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card card-stage" style={{ '--d': '0ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Your cards</h2>
             <span className="muted">{cards.length} cards</span>
           </div>
 
-          <div className="stage rv" style={{ '--i': 1 }}>
+          <div className="stage rv" style={{ '--i': 1 } as React.CSSProperties}>
             <BankCard key={card.id} card={card} big flipped={flipped} reveal={reveal} onClick={() => setFlipped((f) => !f)} />
             <p className="stage-hint">Tap the card to flip it</p>
           </div>
 
-          <div className="card-picker rv" style={{ '--i': 2 }}>
+          <div className="card-picker rv" style={{ '--i': 2 } as React.CSSProperties}>
             {cards.map((c) => (
               <button key={c.id} type="button" className={`pick ${c.skin} ${c.id === card.id ? 'on' : ''}`} onClick={() => pick(c.id)}>
                 <i />
@@ -65,7 +65,7 @@ export default function Manage() {
             </button>
           </div>
 
-          <div className="card-actions rv" style={{ '--i': 3 }}>
+          <div className="card-actions rv" style={{ '--i': 3 } as React.CSSProperties}>
             <button
               type="button"
               className={`ca ${card.frozen ? 'on' : ''}`}
@@ -107,14 +107,14 @@ export default function Manage() {
           </div>
         </section>
 
-        <section className="card controls-card" style={{ '--d': '90ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card controls-card" style={{ '--d': '90ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Card controls</h2>
             <span className={`pill-tag ${card.frozen ? 'blue' : 'green'}`}>{card.frozen ? 'Frozen' : 'Active'}</span>
           </div>
           <div className="control-list">
             {CONTROLS.map((c, i) => (
-              <div key={c.key} className={`control rv ${card.frozen ? 'disabled' : ''}`} style={{ '--i': i + 1 }}>
+              <div key={c.key} className={`control rv ${card.frozen ? 'disabled' : ''}`} style={{ '--i': i + 1 } as React.CSSProperties}>
                 <span className="control-ic">
                   <Icon name={c.icon} size={19} />
                 </span>
@@ -134,7 +134,7 @@ export default function Manage() {
             ))}
           </div>
 
-          <div className="limit-editor rv" style={{ '--i': 6 }}>
+          <div className="limit-editor rv" style={{ '--i': 6 } as React.CSSProperties}>
             <div className="le-head">
               <span>Monthly spending limit</span>
               <strong>
@@ -147,7 +147,7 @@ export default function Manage() {
               max="20000"
               step="500"
               value={spend.limit}
-              style={{ '--p': `${((spend.limit - 1000) / 19000) * 100}%` }}
+              style={{ '--p': `${((spend.limit - 1000) / 19000) * 100}%` } as React.CSSProperties}
               onChange={(e) => setSpend((s) => ({ ...s, limit: Number(e.target.value) }))}
               aria-label="Monthly spending limit"
             />
@@ -166,8 +166,8 @@ export default function Manage() {
           </div>
         </section>
 
-        <section className="card wallets-card" style={{ '--d': '180ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card wallets-card" style={{ '--d': '180ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <div>
               <h2 className="card-title big">Wallets</h2>
               <p className="card-sub">Switch a currency off and incoming payments in it are held.</p>
@@ -178,7 +178,7 @@ export default function Manage() {
           </div>
           <div className="wallet-rows">
             {wallets.map((w, i) => (
-              <div key={w.id} className={`wallet-row rv ${w.status}`} style={{ '--i': i + 1 }}>
+              <div key={w.id} className={`wallet-row rv ${w.status}`} style={{ '--i': i + 1 } as React.CSSProperties}>
                 <Flag code={w.flag} size={34} />
                 <span className="wr-name">
                   <strong>{w.code}</strong>

@@ -14,13 +14,13 @@ export default function Budget() {
       </PageHead>
 
       <div className="card-grid">
-        {[
+        {([
           { label: 'Monthly Budget', value: '$0.00', progress: 0, icon: 'card' },
           { label: 'Remaining', value: '$0.00', progress: 100, icon: 'layers' },
           { label: 'Spent This Month', value: '$0.00', progress: 0, icon: 'chart' },
-        ].map((item, i) => (
-          <section key={item.label} className="card" style={{ '--d': `${i * 60}ms` }}>
-            <div className="rv" style={{ '--i': 0, padding: '1.5rem' }}>
+        ] as const).map((item, i) => (
+          <section key={item.label} className="card" style={{ '--d': `${i * 60}ms` } as React.CSSProperties}>
+            <div className="rv" style={{ '--i': 0, padding: '1.5rem' } as React.CSSProperties}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
                 <Icon name={item.icon} size={20} style={{ opacity: 0.6 }} />
                 <small style={{ color: 'var(--text-2)', fontWeight: 500 }}>{item.label}</small>
@@ -34,12 +34,12 @@ export default function Budget() {
         ))}
       </div>
 
-      <section className="card" style={{ '--d': '180ms' }}>
-        <div className="section-head rv" style={{ '--i': 0 }}>
+      <section className="card" style={{ '--d': '180ms' } as React.CSSProperties}>
+        <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
           <h2 className="card-title">Budget Categories</h2>
           <p className="card-sub">Track spending by category</p>
         </div>
-        <div className="rv" style={{ '--i': 1, padding: '2rem', textAlign: 'center' }}>
+        <div className="rv" style={{ '--i': 1, padding: '2rem', textAlign: 'center' } as React.CSSProperties}>
           <Icon name="layers" size={48} style={{ opacity: 0.2 }} />
           <p style={{ color: 'var(--text-2)', marginTop: '1rem' }}>No budget categories set up yet</p>
         </div>

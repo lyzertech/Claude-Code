@@ -1,13 +1,24 @@
-import { useState } from 'react'
+import { useState, CSSProperties, ReactNode } from 'react'
 import { motion } from 'framer-motion'
 
 /* ---------------- Profit & Loss stacked bars (Total Income card) ---------------- */
-export function PnlChart({ data, max = 50 }) {
-  const [hover, setHover] = useState(null)
+interface PnlDataPoint {
+  m: string
+  profit: number
+  loss: number
+}
+
+interface PnlChartProps {
+  data: PnlDataPoint[]
+  max?: number
+}
+
+export function PnlChart({ data, max = 50 }: PnlChartProps) {
+  const [hover, setHover] = useState<number | null>(null)
   const [show, setShow] = useState({ profit: true, loss: true })
   const ticks = [50, 40, 30, 20, 10, 0]
 
-  const flip = (k) =>
+  const flip = (k: 'profit' | 'loss') =>
     setShow((s) => {
       const next = { ...s, [k]: !s[k] }
       return next.profit || next.loss ? next : s
@@ -15,7 +26,7 @@ export function PnlChart({ data, max = 50 }) {
 
   return (
     <div className="pnl">
-      <div className="pnl-head rv" style={{ '--i': 2 }}>
+      <div className="pnl-head rv" style={{ '--i': 2 } as CSSProperties}>
         <strong>Profit and Loss</strong>
         <div className="legend">
           <button type="button" className={show.profit ? '' : 'off'} onClick={() => flip('profit')}>
@@ -32,7 +43,7 @@ export function PnlChart({ data, max = 50 }) {
       <div className="pnl-plot">
         <div className="pnl-axis">
           {ticks.map((t) => (
-            <span key={t} className="rv" style={{ bottom: `${(t / max) * 100}%`, '--i': 3 + (5 - t / 10) * 0.4 }}>
+            <span key={t} className="rv" style={{ bottom: `${(t / max) * 100}%`, '--i': 3 + (5 - t / 10) * 0.4 } as CSSProperties}>
               {t ? `${t}k` : '00'}
             </span>
           ))}
@@ -42,7 +53,7 @@ export function PnlChart({ data, max = 50 }) {
             <div
               key={d.m}
               className={`pnl-col ${hover != null && hover !== i ? 'dim' : ''}`}
-              style={{ '--i': i }}
+              style={{ '--i': i } as CSSProperties}
               onMouseEnter={() => setHover(i)}
             >
               <div className="pnl-stack">
@@ -81,7 +92,7 @@ export function PnlChart({ data, max = 50 }) {
       <div className="pnl-months">
         <span />
         {data.map((d, i) => (
-          <em key={d.m} className={`rv ${hover === i ? 'hot' : ''}`} style={{ '--i': 4 + i * 0.3 }}>
+          <em key={d.m} className={`rv ${hover === i ? 'hot' : ''}`} style={{ '--i': 4 + i * 0.3 } as CSSProperties}>
             {d.m}
           </em>
         ))}
@@ -91,7 +102,7 @@ export function PnlChart({ data, max = 50 }) {
 }
 
 /* ---------------- Smooth line chart ---------------- */
-const smooth = (pts) => {
+const smooth = (pts: number[][]): string => {
   if (pts.length < 2) return ''
   let d = `M ${pts[0][0]} ${pts[0][1]}`
   for (let i = 0; i < pts.length - 1; i++) {
@@ -105,28 +116,43 @@ const smooth = (pts) => {
   return d
 }
 
-const niceMax = (v) => {
+const niceMax = (v: number): number => {
   const p = Math.pow(10, Math.floor(Math.log10(v)))
   return Math.ceil((v * 1.1) / p) * p
 }
 
-export function LineChart({ labels, series, height = 260, unit = 'k' }) {
-  const [hover, setHover] = useState(null)
+interface LineSeries {
+  name: string
+  color: string
+  values: number[]
+  fill?: boolean
+  dashed?: boolean
+}
+
+interface LineChartProps {
+  labels: string[]
+  series: LineSeries[]
+  height?: number
+  unit?: string
+}
+
+export function LineChart({ labels, series, height = 260, unit = 'k' }: LineChartProps) {
+  const [hover, setHover] = useState<number | null>(null)
   const W = 1000
   const H = height
   const top = 12
   const bottom = 8
   const max = niceMax(Math.max(...series.flatMap((s) => s.values)))
   const n = labels.length
-  const x = (i) => (i / (n - 1)) * W
-  const y = (v) => top + (1 - v / max) * (H - top - bottom)
+  const x = (i: number) => (i / (n - 1)) * W
+  const y = (v: number) => top + (1 - v / max) * (H - top - bottom)
 
   const lines = series.map((s) => {
     const pts = s.values.map((v, i) => [x(i), y(v)])
     return { ...s, d: smooth(pts), area: `${smooth(pts)} L ${W} ${H} L 0 ${H} Z` }
   })
 
-  const move = (e) => {
+  const move = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const i = Math.round(((e.clientX - r.left) / r.width) * (n - 1))
     setHover(Math.max(0, Math.min(n - 1, i)))
@@ -168,7 +194,7 @@ export function LineChart({ labels, series, height = 260, unit = 'k' }) {
               strokeDasharray={l.dashed ? '0.008 0.012' : undefined}
               vectorEffect="non-scaling-stroke"
               strokeLinecap="round"
-              style={{ '--i': i }}
+              style={{ '--i': i } as CSSProperties}
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
               transition={{ duration: 1.2, delay: i * 0.2, ease: [0.22, 1, 0.36, 1] }}
@@ -182,7 +208,7 @@ export function LineChart({ labels, series, height = 260, unit = 'k' }) {
               <i
                 key={l.name}
                 className="lc-dot"
-                style={{ left: `${(hover / (n - 1)) * 100}%`, top: `${(y(l.values[hover]) / H) * 100}%`, '--c': l.color }}
+                style={{ left: `${(hover / (n - 1)) * 100}%`, top: `${(y(l.values[hover]) / H) * 100}%`, '--c': l.color } as CSSProperties}
               />
             ))}
             <div
@@ -216,7 +242,22 @@ export function LineChart({ labels, series, height = 260, unit = 'k' }) {
 }
 
 /* ---------------- Donut ---------------- */
-export function Donut({ data, colors, size = 210, stroke = 28, active, onActive, children }) {
+interface DonutDataPoint {
+  name: string
+  v: number
+}
+
+interface DonutProps {
+  data: DonutDataPoint[]
+  colors: string[]
+  size?: number
+  stroke?: number
+  active?: number | null
+  onActive?: (index: number | null) => void
+  children?: ReactNode
+}
+
+export function Donut({ data, colors, size = 210, stroke = 28, active, onActive, children }: DonutProps) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const total = data.reduce((s, d) => s + d.v, 0)
@@ -243,7 +284,7 @@ export function Donut({ data, colors, size = 210, stroke = 28, active, onActive,
             strokeDasharray={`${Math.max(0, len - gap)} ${c}`}
             strokeDashoffset={-before}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            style={{ '--i': i, '--len': Math.max(0, len - gap), '--c': c }}
+            style={{ '--i': i, '--len': Math.max(0, len - gap), '--c': c } as CSSProperties}
             onMouseEnter={() => onActive?.(i)}
             onMouseLeave={() => onActive?.(null)}
             initial={{ strokeDasharray: `0 ${c}` }}
@@ -258,13 +299,23 @@ export function Donut({ data, colors, size = 210, stroke = 28, active, onActive,
 }
 
 /* ---------------- Mini bars ---------------- */
-export function MiniBars({ data, format = (v) => v }) {
-  const [hover, setHover] = useState(null)
+interface MiniBarsDataPoint {
+  m: string
+  v: number
+}
+
+interface MiniBarsProps {
+  data: MiniBarsDataPoint[]
+  format?: (v: number) => string | number
+}
+
+export function MiniBars({ data, format = (v) => v }: MiniBarsProps) {
+  const [hover, setHover] = useState<number | null>(null)
   const max = Math.max(...data.map((d) => d.v))
   return (
     <div className="mini-bars" onMouseLeave={() => setHover(null)}>
       {data.map((d, i) => (
-        <div key={d.m} className={`mb-col ${i === data.length - 1 ? 'last' : ''}`} onMouseEnter={() => setHover(i)} style={{ '--i': i }}>
+        <div key={d.m} className={`mb-col ${i === data.length - 1 ? 'last' : ''}`} onMouseEnter={() => setHover(i)} style={{ '--i': i } as CSSProperties}>
           {hover === i ? <span className="mb-tip">{format(d.v)}</span> : null}
           <motion.span
             className="mb-bar"

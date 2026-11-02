@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import Icon from './Icon'
+import { useState, FormEvent, ChangeEvent, CSSProperties } from 'react'
+import Icon, { IconName } from './Icon'
 import BankCard from './BankCard'
 import { ActivityLogo, Persona } from './Brand'
 import { Modal, Segmented, Status } from './ui'
@@ -9,7 +9,13 @@ import { saveFile } from '../lib/csv'
 
 const QUICK = [50, 100, 250, 500, 1000]
 
-function Success({ title, body, onDone }) {
+interface SuccessProps {
+  title: string
+  body: string
+  onDone: () => void
+}
+
+function Success({ title, body, onDone }: SuccessProps) {
   return (
     <div className="success">
       <svg viewBox="0 0 80 80" className="success-mark" aria-hidden="true">
@@ -25,7 +31,26 @@ function Success({ title, body, onDone }) {
   )
 }
 
-function MoneyForm({ mode, initial, onClose }) {
+interface MoneyFormInitial {
+  to?: string
+  from?: string
+  amount?: number
+}
+
+interface MoneyFormProps {
+  mode: 'send' | 'request'
+  initial?: MoneyFormInitial
+  onClose: () => void
+}
+
+interface Contact {
+  id: string
+  name: string
+  hue?: number
+  fav?: boolean
+}
+
+function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
   const { contacts, balance, sendMoney, requestMoney } = useApp()
   const [who, setWho] = useState(initial?.to ?? initial?.from ?? '')
   const [amount, setAmount] = useState(initial?.amount ? String(initial.amount) : '')
@@ -35,7 +60,7 @@ function MoneyForm({ mode, initial, onClose }) {
   const tooMuch = mode === 'send' && value > balance
   const valid = who.trim() && value > 0 && !tooMuch
 
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!valid) return
     if (mode === 'send') sendMoney({ to: who.trim(), amount: value, note })
@@ -52,7 +77,7 @@ function MoneyForm({ mode, initial, onClose }) {
       />
     )
 
-  const favs = contacts.filter((c) => c.fav)
+  const favs = (contacts as Contact[]).filter((c) => c.fav)
   return (
     <form onSubmit={submit} className="form">
       <div className="field">
@@ -65,9 +90,9 @@ function MoneyForm({ mode, initial, onClose }) {
             </button>
           ))}
         </div>
-        <input list="contact-names" value={who} onChange={(e) => setWho(e.target.value)} placeholder="Name, @handle or IBAN" />
+        <input list="contact-names" value={who} onChange={(e: ChangeEvent<HTMLInputElement>) => setWho(e.target.value)} placeholder="Name, @handle or IBAN" />
         <datalist id="contact-names">
-          {contacts.map((c) => (
+          {(contacts as Contact[]).map((c) => (
             <option key={c.id} value={c.name} />
           ))}
         </datalist>
@@ -76,7 +101,7 @@ function MoneyForm({ mode, initial, onClose }) {
         <span>Amount</span>
         <div className={`amount-input ${tooMuch ? 'bad' : ''}`}>
           <b>$</b>
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0.00" />
+          <input inputMode="decimal" value={amount} onChange={(e: ChangeEvent<HTMLInputElement>) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0.00" />
           <em>USD</em>
         </div>
         {tooMuch ? <small className="err">That is more than your available balance.</small> : <small>Available balance {money(balance)}</small>}
@@ -90,7 +115,7 @@ function MoneyForm({ mode, initial, onClose }) {
       </div>
       <label className="field">
         <span>Note (optional)</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What’s it for?" />
+        <input value={note} onChange={(e: ChangeEvent<HTMLInputElement>) => setNote(e.target.value)} placeholder="What's it for?" />
       </label>
       <button type="submit" className="btn solid lg block" disabled={!valid}>
         <Icon name={mode === 'send' ? 'transfer' : 'arrowDown'} size={19} />
@@ -100,7 +125,13 @@ function MoneyForm({ mode, initial, onClose }) {
   )
 }
 
-export function TransferModal({ open, payload, onClose }) {
+interface TransferModalProps {
+  open: boolean
+  payload?: MoneyFormInitial
+  onClose: () => void
+}
+
+export function TransferModal({ open, payload, onClose }: TransferModalProps) {
   return (
     <Modal open={open} onClose={onClose} title="Transfer money" sub="Instant between Vertix accounts, 1–2 days to other banks.">
       {open ? <MoneyForm key={JSON.stringify(payload)} mode="send" initial={payload} onClose={onClose} /> : null}
@@ -108,9 +139,15 @@ export function TransferModal({ open, payload, onClose }) {
   )
 }
 
-export function RequestModal({ open, payload, onClose }) {
+interface RequestModalProps {
+  open: boolean
+  payload?: MoneyFormInitial
+  onClose: () => void
+}
+
+export function RequestModal({ open, payload, onClose }: RequestModalProps) {
   return (
-    <Modal open={open} onClose={onClose} title="Request money" sub="We’ll send them a secure link to pay you.">
+    <Modal open={open} onClose={onClose} title="Request money" sub="We'll send them a secure link to pay you.">
       {open ? <MoneyForm key={JSON.stringify(payload)} mode="request" initial={payload} onClose={onClose} /> : null}
     </Modal>
   )
@@ -122,20 +159,40 @@ const SKINS = [
   { key: 'ocean', label: 'Ocean' },
   { key: 'forest', label: 'Forest' },
   { key: 'violet', label: 'Violet' },
-]
+] as const
 
-const randomDigits = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('')
+const randomDigits = (n: number): string => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('')
 
-function AddCardForm({ onClose }) {
+interface User {
+  name: string
+  email: string
+}
+
+interface CardPreview {
+  id: string
+  skin: string
+  holder: string
+  number: string
+  exp: string
+  cvv: string
+  status: string
+  frozen: boolean
+}
+
+interface AddCardFormProps {
+  onClose: () => void
+}
+
+function AddCardForm({ onClose }: AddCardFormProps) {
   const { user, setCards, toast } = useApp()
   const [skin, setSkin] = useState('ocean')
-  const [kind, setKind] = useState('Virtual')
-  const [holder, setHolder] = useState(user.name)
+  const [kind, setKind] = useState<'Virtual' | 'Physical'>('Virtual')
+  const [holder, setHolder] = useState((user as User).name)
   const [draft] = useState(() => ({
     number: `5${randomDigits(3)} ${randomDigits(4)} ${randomDigits(4)} ${randomDigits(4)}`,
     cvv: randomDigits(3),
   }))
-  const preview = {
+  const preview: CardPreview = {
     id: 'preview',
     skin,
     holder,
@@ -145,9 +202,9 @@ function AddCardForm({ onClose }) {
     status: 'Active',
     frozen: false,
   }
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setCards((c) => [
+    setCards((c: any) => [
       ...c,
       { ...preview, id: uid(), controls: { online: true, contactless: kind === 'Physical', atm: kind === 'Physical', abroad: false } },
     ])
@@ -161,7 +218,7 @@ function AddCardForm({ onClose }) {
       </div>
       <div className="field">
         <span>Card type</span>
-        <Segmented items={['Virtual', 'Physical']} value={kind} onChange={setKind} />
+        <Segmented items={['Virtual', 'Physical']} value={kind} onChange={(v: string) => setKind(v as 'Virtual' | 'Physical')} />
       </div>
       <div className="field">
         <span>Finish</span>
@@ -173,7 +230,7 @@ function AddCardForm({ onClose }) {
       </div>
       <label className="field">
         <span>Name on card</span>
-        <input value={holder} onChange={(e) => setHolder(e.target.value)} />
+        <input value={holder} onChange={(e: ChangeEvent<HTMLInputElement>) => setHolder(e.target.value)} />
       </label>
       <button type="submit" className="btn solid lg block" disabled={!holder.trim()}>
         <Icon name="plus" size={18} />
@@ -183,7 +240,12 @@ function AddCardForm({ onClose }) {
   )
 }
 
-export function AddCardModal({ open, onClose }) {
+interface AddCardModalProps {
+  open: boolean
+  onClose: () => void
+}
+
+export function AddCardModal({ open, onClose }: AddCardModalProps) {
   return (
     <Modal open={open} onClose={onClose} title="Add a new card" sub="Virtual cards are ready instantly. Physical cards ship in 3–5 days." width={480}>
       {open ? <AddCardForm onClose={onClose} /> : null}
@@ -191,9 +253,28 @@ export function AddCardModal({ open, onClose }) {
   )
 }
 
-export function ActivityModal({ open, payload, onClose }) {
+interface Activity {
+  key: string
+  id: string
+  title: string
+  logo: string
+  price: number
+  status: string
+  date: string
+  dir: 'in' | 'out'
+  category: string
+  note?: string
+}
+
+interface ActivityModalProps {
+  open: boolean
+  payload?: { key: string }
+  onClose: () => void
+}
+
+export function ActivityModal({ open, payload, onClose }: ActivityModalProps) {
   const { activities, updateActivity, removeActivities, toast } = useApp()
-  const a = open ? activities.find((x) => x.key === payload?.key) : null
+  const a = open ? (activities as Activity[]).find((x) => x.key === payload?.key) : null
   return (
     <Modal open={open && !!a} onClose={onClose} title="Transaction details" width={440}>
       {a ? (
@@ -278,7 +359,12 @@ export function ActivityModal({ open, payload, onClose }) {
   )
 }
 
-export function LogoutModal({ open, onClose }) {
+interface LogoutModalProps {
+  open: boolean
+  onClose: () => void
+}
+
+export function LogoutModal({ open, onClose }: LogoutModalProps) {
   const { signOut, user } = useApp()
   return (
     <Modal open={open} onClose={onClose} title="Log out of Vertix?" width={400}>
@@ -286,7 +372,7 @@ export function LogoutModal({ open, onClose }) {
         <span className="logout-ic">
           <Icon name="logout" size={26} />
         </span>
-        <p>You’re signed in as {user.email}. You’ll need your password and 2FA code to sign back in.</p>
+        <p>You're signed in as {(user as User).email}. You'll need your password and 2FA code to sign back in.</p>
         <div className="row-btns">
           <button type="button" className="btn lg" onClick={onClose}>
             Stay signed in

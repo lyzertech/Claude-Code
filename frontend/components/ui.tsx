@@ -1,12 +1,20 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import Icon from './Icon'
+import { useEffect, useLayoutEffect, useRef, CSSProperties, ReactNode } from 'react'
+import Icon, { IconName } from './Icon'
 
 /* ---------------- CountUp ----------------
    Writes straight into the DOM on every frame so a counting number never
    re-renders the page. Re-targets smoothly when `value` changes. */
-export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('en-US'), duration = 1400, delay = 0, className }) {
-  const ref = useRef(null)
-  const shown = useRef(null)
+interface CountUpProps {
+  value: number
+  format?: (n: number) => string | number
+  duration?: number
+  delay?: number
+  className?: string
+}
+
+export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('en-US'), duration = 1400, delay = 0, className }: CountUpProps) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const shown = useRef<number | null>(null)
   const fmt = useRef(format)
 
   useLayoutEffect(() => {
@@ -20,8 +28,8 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('e
     const to = value
     let raf = 0
     let start = 0
-    const ease = (t) => 1 - Math.pow(1 - t, 4)
-    const tick = (now) => {
+    const ease = (t: number) => 1 - Math.pow(1 - t, 4)
+    const tick = (now: number) => {
       if (!start) start = now
       const t = Math.min(1, (now - start - delay) / duration)
       if (t < 0) {
@@ -30,10 +38,10 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('e
       }
       const v = from + (to - from) * ease(t)
       shown.current = v
-      el.textContent = fmt.current(v)
+      el.textContent = String(fmt.current(v))
       if (t < 1) raf = requestAnimationFrame(tick)
     }
-    el.textContent = fmt.current(from)
+    el.textContent = String(fmt.current(from))
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [value, duration, delay])
@@ -42,7 +50,13 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('e
 }
 
 /* ---------------- Delta chip ---------------- */
-export function Delta({ value, suffix = '%', glass = false }) {
+interface DeltaProps {
+  value: number
+  suffix?: string
+  glass?: boolean
+}
+
+export function Delta({ value, suffix = '%', glass = false }: DeltaProps) {
   const up = value >= 0
   return (
     <span className={`delta ${up ? 'up' : 'down'} ${glass ? 'glass' : ''}`}>
@@ -60,18 +74,32 @@ const STATUS_TONE = {
   paid: 'green',
   pending: 'amber',
   overdue: 'red',
+} as const
+
+type StatusValue = keyof typeof STATUS_TONE
+
+interface StatusProps {
+  value: StatusValue | string
+  label?: string
 }
 
-export function Status({ value, label }) {
+export function Status({ value, label }: StatusProps) {
   return (
-    <span className={`status ${STATUS_TONE[value] ?? 'muted'}`}>
+    <span className={`status ${STATUS_TONE[value as StatusValue] ?? 'muted'}`}>
       <i />
       {label ?? value}
     </span>
   )
 }
 
-export function Checkbox({ checked, mixed = false, onChange, label }) {
+interface CheckboxProps {
+  checked: boolean
+  mixed?: boolean
+  onChange: (checked: boolean) => void
+  label?: string
+}
+
+export function Checkbox({ checked, mixed = false, onChange, label }: CheckboxProps) {
   return (
     <button
       type="button"
@@ -91,7 +119,13 @@ export function Checkbox({ checked, mixed = false, onChange, label }) {
   )
 }
 
-export function Toggle({ on, onChange, label }) {
+interface ToggleProps {
+  on: boolean
+  onChange: (on: boolean) => void
+  label?: string
+}
+
+export function Toggle({ on, onChange, label }: ToggleProps) {
   return (
     <button
       type="button"
@@ -110,20 +144,29 @@ export function Toggle({ on, onChange, label }) {
 }
 
 /* ---------------- Segmented control with a sliding thumb ---------------- */
-export function Segmented({ items, value, onChange, size = 'md' }) {
-  const wrap = useRef(null)
-  const thumb = useRef(null)
+type SegmentedItem = string | { key: string; label: string; count?: number }
+
+interface SegmentedProps {
+  items: SegmentedItem[]
+  value: string
+  onChange: (key: string) => void
+  size?: 'sm' | 'md' | 'lg'
+}
+
+export function Segmented({ items, value, onChange, size = 'md' }: SegmentedProps) {
+  const wrap = useRef<HTMLDivElement>(null)
+  const thumb = useRef<HTMLSpanElement>(null)
 
   useLayoutEffect(() => {
     const place = () => {
-      const btn = wrap.current?.querySelector(`[data-key="${CSS.escape(String(value))}"]`)
+      const btn = wrap.current?.querySelector(`[data-key="${CSS.escape(String(value))}"]`) as HTMLElement | null
       if (!btn || !thumb.current) return
       thumb.current.style.width = `${btn.offsetWidth}px`
       thumb.current.style.transform = `translateX(${btn.offsetLeft}px)`
     }
     place()
     const ro = new ResizeObserver(place)
-    ro.observe(wrap.current)
+    if (wrap.current) ro.observe(wrap.current)
     return () => ro.disconnect()
   }, [value, items])
 
@@ -153,14 +196,22 @@ export function Segmented({ items, value, onChange, size = 'md' }) {
 }
 
 /* ---------------- Popover ---------------- */
-export function Popover({ open, onClose, anchor = 'right', className = '', children }) {
-  const ref = useRef(null)
+interface PopoverProps {
+  open: boolean
+  onClose: () => void
+  anchor?: 'left' | 'right' | 'top' | 'bottom'
+  className?: string
+  children: ReactNode
+}
+
+export function Popover({ open, onClose, anchor = 'right', className = '', children }: PopoverProps) {
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return undefined
-    const down = (e) => {
-      if (ref.current && !ref.current.parentElement.contains(e.target)) onClose()
+    const down = (e: MouseEvent) => {
+      if (ref.current && ref.current.parentElement && !ref.current.parentElement.contains(e.target as Node)) onClose()
     }
-    const key = (e) => e.key === 'Escape' && onClose()
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('pointerdown', down)
     document.addEventListener('keydown', key)
     return () => {
@@ -176,7 +227,14 @@ export function Popover({ open, onClose, anchor = 'right', className = '', child
   )
 }
 
-export function MenuItem({ icon, children, onClick, tone }) {
+interface MenuItemProps {
+  icon?: IconName
+  children: ReactNode
+  onClick?: () => void
+  tone?: string
+}
+
+export function MenuItem({ icon, children, onClick, tone }: MenuItemProps) {
   return (
     <button type="button" role="menuitem" className={`menu-item ${tone ?? ''}`} onClick={onClick}>
       {icon ? <Icon name={icon} size={17} /> : null}
@@ -186,10 +244,20 @@ export function MenuItem({ icon, children, onClick, tone }) {
 }
 
 /* ---------------- Modal ---------------- */
-export function Modal({ open, onClose, title, sub, width = 460, children, footer }) {
+interface ModalProps {
+  open: boolean
+  onClose: () => void
+  title: string
+  sub?: string
+  width?: number
+  children: ReactNode
+  footer?: ReactNode
+}
+
+export function Modal({ open, onClose, title, sub, width = 460, children, footer }: ModalProps) {
   useEffect(() => {
     if (!open) return undefined
-    const key = (e) => e.key === 'Escape' && onClose()
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   }, [open, onClose])
@@ -214,7 +282,16 @@ export function Modal({ open, onClose, title, sub, width = 460, children, footer
 }
 
 /* ---------------- Progress ring ---------------- */
-export function Ring({ value, size = 96, stroke = 9, color = 'var(--accent)', track = 'var(--soft-2)', children }) {
+interface RingProps {
+  value: number
+  size?: number
+  stroke?: number
+  color?: string
+  track?: string
+  children?: ReactNode
+}
+
+export function Ring({ value, size = 96, stroke = 9, color = 'var(--accent)', track = 'var(--soft-2)', children }: RingProps) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const v = Math.max(0, Math.min(1, value))
@@ -233,7 +310,7 @@ export function Ring({ value, size = 96, stroke = 9, color = 'var(--accent)', tr
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - v)}
-          style={{ '--c': c }}
+          style={{ '--c': c } as CSSProperties}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </svg>
@@ -243,42 +320,60 @@ export function Ring({ value, size = 96, stroke = 9, color = 'var(--accent)', tr
 }
 
 /* ---------------- Page header ---------------- */
-export function PageHead({ title, sub, children }) {
+interface PageHeadProps {
+  title: string
+  sub: string
+  children?: ReactNode
+}
+
+export function PageHead({ title, sub, children }: PageHeadProps) {
   const words = title.split(' ')
   return (
     <header className="page-head">
       <div>
         <h1 aria-label={title}>
           {words.map((w, i) => (
-            <span key={`${w}-${i}`} className="word" style={{ '--i': i }} aria-hidden="true">
+            <span key={`${w}-${i}`} className="word" style={{ '--i': i } as CSSProperties} aria-hidden="true">
               {w}
-              {i < words.length - 1 ? ' ' : ''}
+              {i < words.length - 1 ? ' ' : ''}
             </span>
           ))}
         </h1>
-        <p className="rv" style={{ '--i': words.length }}>
+        <p className="rv" style={{ '--i': words.length } as CSSProperties}>
           {sub}
         </p>
       </div>
-      {children ? <div className="page-actions rv" style={{ '--i': words.length + 1 }}>{children}</div> : null}
+      {children ? <div className="page-actions rv" style={{ '--i': words.length + 1 } as CSSProperties}>{children}</div> : null}
     </header>
   )
 }
 
 /** Small stat tile used across secondary pages. */
-export function Kpi({ icon, label, value, format, delta, note, tone = '', d = 0, delay = 300 }) {
+interface KpiProps {
+  icon: IconName
+  label: string
+  value: number
+  format?: (n: number) => string | number
+  delta?: number
+  note?: string
+  tone?: string
+  d?: number
+  delay?: number
+}
+
+export function Kpi({ icon, label, value, format, delta, note, tone = '', d = 0, delay = 300 }: KpiProps) {
   return (
-    <section className={`card kpi ${tone}`} style={{ '--d': `${d}ms` }}>
-      <div className="kpi-head rv" style={{ '--i': 0 }}>
+    <section className={`card kpi ${tone}`} style={{ '--d': `${d}ms` } as CSSProperties}>
+      <div className="kpi-head rv" style={{ '--i': 0 } as CSSProperties}>
         <span className="kpi-ic">
           <Icon name={icon} size={18} />
         </span>
         <span>{label}</span>
       </div>
-      <strong className="kpi-val rv" style={{ '--i': 1 }}>
+      <strong className="kpi-val rv" style={{ '--i': 1 } as CSSProperties}>
         <CountUp value={value} format={format} delay={delay + d} />
       </strong>
-      <div className="kpi-foot rv" style={{ '--i': 2 }}>
+      <div className="kpi-foot rv" style={{ '--i': 2 } as CSSProperties}>
         {delta != null ? <Delta value={delta} /> : null}
         {note ? <span>{note}</span> : null}
       </div>
@@ -286,7 +381,13 @@ export function Kpi({ icon, label, value, format, delta, note, tone = '', d = 0,
   )
 }
 
-export function Empty({ icon = 'search', title, body }) {
+interface EmptyProps {
+  icon?: IconName
+  title: string
+  body?: string
+}
+
+export function Empty({ icon = 'search', title, body }: EmptyProps) {
   return (
     <div className="empty">
       <span>
@@ -298,7 +399,20 @@ export function Empty({ icon = 'search', title, body }) {
   )
 }
 
-export function Toasts({ items, onDismiss }) {
+interface Toast {
+  id: string
+  title: string
+  body?: string
+  icon?: IconName
+  tone?: string
+}
+
+interface ToastsProps {
+  items: Toast[]
+  onDismiss: (id: string) => void
+}
+
+export function Toasts({ items, onDismiss }: ToastsProps) {
   return (
     <div className="toasts" aria-live="polite">
       {items.map((t) => (

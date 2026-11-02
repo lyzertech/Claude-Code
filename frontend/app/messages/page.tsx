@@ -15,8 +15,8 @@ export default function Messages() {
   const [q, setQ] = useState('')
   const [draft, setDraft] = useState('')
   const [typing, setTyping] = useState(null)
-  const thread = useRef(null)
-  const timers = useRef([])
+  const thread = useRef<HTMLDivElement | null>(null)
+  const timers = useRef<number[]>([])
 
   const active = conversations.find((c) => c.id === activeId) ?? conversations[0]
 
@@ -30,18 +30,18 @@ export default function Messages() {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [active.messages.length, typing, activeId])
 
-  const open = (id) => {
+  const open = (id: string) => {
     setActiveId(id)
-    setConversations((list) => list.map((c) => (c.id === id ? { ...c, unread: 0 } : c)))
+    setConversations((list: any) => list.map((c: any) => (c.id === id ? { ...c, unread: 0 } : c)))
   }
 
-  const send = (e) => {
+  const send = (e: any) => {
     e.preventDefault()
     const text = draft.trim()
     if (!text) return
     const id = active.id
     const now = clock(new Date())
-    setConversations((list) => list.map((c) => (c.id === id ? { ...c, messages: [...c.messages, { from: 'me', text, time: now }] } : c)))
+    setConversations((list: any) => list.map((c: any) => (c.id === id ? { ...c, messages: [...c.messages, { from: 'me', text, time: now }] } : c)))
     setDraft('')
     timers.current.push(
       window.setTimeout(() => setTyping(id), 500),
@@ -63,9 +63,9 @@ export default function Messages() {
     <>
       <PageHead title="Messages" sub="Talk to your bank, your team and the people you pay." />
 
-      <section className="card messenger" style={{ '--d': '0ms' }}>
+      <section className="card messenger" style={{ '--d': '0ms' } as React.CSSProperties}>
         <aside className="convo-pane">
-          <div className="convo-tools rv" style={{ '--i': 0 }}>
+          <div className="convo-tools rv" style={{ '--i': 0 } as React.CSSProperties}>
             <label className="search-box">
               <Icon name="search" size={18} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" />
@@ -76,7 +76,7 @@ export default function Messages() {
             {list.map((c, i) => {
               const last = c.messages[c.messages.length - 1]
               return (
-                <button key={c.id} type="button" className={`convo rv ${c.id === active.id ? 'on' : ''}`} style={{ '--i': i + 1 }} onClick={() => open(c.id)}>
+                <button key={c.id} type="button" className={`convo rv ${c.id === active.id ? 'on' : ''}`} style={{ '--i': i + 1 } as React.CSSProperties} onClick={() => open(c.id)}>
                   <span className="convo-av">
                     <Persona name={c.name} hue={c.hue} brand={c.brand} size={44} />
                     {c.online ? <i className="online" /> : null}
@@ -115,8 +115,8 @@ export default function Messages() {
 
           <div className="thread" ref={thread}>
             <span className="day-divider">Today</span>
-            {active.messages.map((m, i) => (
-              <div key={`${i}-${m.time}`} className={`bubble ${m.from}`} style={{ '--i': i }}>
+            {active.messages.map((m: any, i: number) => (
+              <div key={`${i}-${m.time}`} className={`bubble ${m.from}`} style={{ '--i': i } as React.CSSProperties}>
                 <p>{m.text}</p>
                 <small>{m.time}</small>
               </div>

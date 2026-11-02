@@ -13,9 +13,9 @@ const LIMITS = [
   { label: 'Online payments', used: 4250, cap: 10000 },
 ]
 
-function ProfileForm({ user, onSave, onCancel }) {
+function ProfileForm({ user, onSave, onCancel }: { user: any; onSave: any; onCancel: any }) {
   const [draft, setDraft] = useState(user)
-  const set = (k) => (e) => setDraft((d) => ({ ...d, [k]: e.target.value }))
+  const set = (k: string) => (e: any) => setDraft((d: any) => ({ ...d, [k]: e.target.value }))
   return (
     <form
       className="form profile-form"
@@ -65,8 +65,8 @@ export default function Account() {
       <PageHead title="Account" sub="Your personal details, linked banks and security — all in one place." />
 
       <div className="account-grid">
-        <section className="card profile-card" style={{ '--d': '0ms' }}>
-          <div className="profile-top rv" style={{ '--i': 0 }}>
+        <section className="card profile-card" style={{ '--d': '0ms' } as React.CSSProperties}>
+          <div className="profile-top rv" style={{ '--i': 0 } as React.CSSProperties}>
             <div className="profile-avatar">
               <Avatar size={84} />
               <span className="verified" title="Identity verified">
@@ -100,7 +100,7 @@ export default function Account() {
             <ProfileForm
               user={user}
               onCancel={() => setEditing(false)}
-              onSave={(d) => {
+              onSave={(d: any) => {
                 setUser({ ...d, first: d.name.trim().split(/\s+/)[0] })
                 setEditing(false)
                 toast('Profile updated', 'Your changes are saved.', { icon: 'user' })
@@ -108,13 +108,13 @@ export default function Account() {
             />
           ) : (
             <dl className="profile-facts">
-              {[
+              {([
                 { icon: 'user', k: 'Full name', v: user.name },
                 { icon: 'mail', k: 'Email', v: user.email },
                 { icon: 'phone', k: 'Phone', v: user.phone },
                 { icon: 'pin', k: 'Location', v: user.location },
-              ].map((f, i) => (
-                <div key={f.k} className="rv" style={{ '--i': i + 1 }}>
+              ] as const).map((f, i) => (
+                <div key={f.k} className="rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                   <span className="control-ic">
                     <Icon name={f.icon} size={18} />
                   </span>
@@ -126,15 +126,15 @@ export default function Account() {
           )}
         </section>
 
-        <section className="card banks-card" style={{ '--d': '90ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card banks-card" style={{ '--d': '90ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Linked banks</h2>
             <button
               type="button"
               className="add-new"
               onClick={() => {
                 const n = String(Math.floor(1000 + Math.random() * 9000))
-                setBanks((b) => [...b, { id: uid(), name: 'Atlas Bank', mask: `•••• ${n}`, type: 'Checking', primary: false, hue: 262 }])
+                setBanks((b: any) => [...b, { id: uid(), name: 'Atlas Bank', mask: `•••• ${n}`, type: 'Checking', primary: false, hue: 262 }])
                 toast('Bank linked', `Atlas Bank •••• ${n} is ready for transfers.`, { icon: 'bank' })
               }}
             >
@@ -144,7 +144,7 @@ export default function Account() {
           </div>
           <div className="bank-list">
             {banks.map((b, i) => (
-              <div key={b.id} className="bank-row rv" style={{ '--i': i + 1 }}>
+              <div key={b.id} className="bank-row rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                 <span className="bank-logo" style={{ background: `hsl(${b.hue} 70% 94%)`, color: `hsl(${b.hue} 65% 42%)` }}>
                   <Icon name="bank" size={20} />
                 </span>
@@ -162,7 +162,7 @@ export default function Account() {
                       type="button"
                       className="btn tiny"
                       onClick={() => {
-                        setBanks((list) => list.map((x) => ({ ...x, primary: x.id === b.id })))
+                        setBanks((list: any) => list.map((x: any) => ({ ...x, primary: x.id === b.id })))
                         toast('Primary bank changed', `${b.name} ${b.mask}`, { icon: 'bank' })
                       }}
                     >
@@ -173,7 +173,7 @@ export default function Account() {
                       className="icon-btn"
                       aria-label={`Remove ${b.name}`}
                       onClick={() => {
-                        setBanks((list) => list.filter((x) => x.id !== b.id))
+                        setBanks((list: any) => list.filter((x: any) => x.id !== b.id))
                         toast('Bank removed', `${b.name} ${b.mask}`, { icon: 'trash' })
                       }}
                     >
@@ -186,18 +186,18 @@ export default function Account() {
           </div>
         </section>
 
-        <section className="card security-card" style={{ '--d': '170ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card security-card" style={{ '--d': '170ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Security</h2>
             <span className={`pill-tag ${security.twoFactor ? 'green' : 'amber'}`}>{security.twoFactor ? 'Strong' : 'Needs attention'}</span>
           </div>
           <div className="control-list">
-            {[
+            {([
               { key: 'twoFactor', icon: 'key', label: 'Two-factor authentication', body: 'A code from your phone on every new sign-in' },
               { key: 'biometric', icon: 'eye', label: 'Face ID & Touch ID', body: 'Approve payments with biometrics' },
               { key: 'alerts', icon: 'bell', label: 'Sign-in alerts', body: 'Email me when a new device signs in' },
-            ].map((c, i) => (
-              <div key={c.key} className="control rv" style={{ '--i': i + 1 }}>
+            ] as const).map((c, i) => (
+              <div key={c.key} className="control rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                 <span className="control-ic">
                   <Icon name={c.icon} size={19} />
                 </span>
@@ -205,16 +205,16 @@ export default function Account() {
                   <strong>{c.label}</strong>
                   <small>{c.body}</small>
                 </span>
-                <Toggle on={security[c.key]} label={c.label} onChange={(v) => setSecurity((s) => ({ ...s, [c.key]: v }))} />
+                <Toggle on={security[c.key]} label={c.label} onChange={(v) => setSecurity((s: any) => ({ ...s, [c.key]: v }))} />
               </div>
             ))}
           </div>
-          <h3 className="sub-title rv" style={{ '--i': 4 }}>
+          <h3 className="sub-title rv" style={{ '--i': 4 } as React.CSSProperties}>
             Active sessions
           </h3>
           <div className="session-list">
             {sessions.map((s, i) => (
-              <div key={s.id} className="session rv" style={{ '--i': i + 5 }}>
+              <div key={s.id} className="session rv" style={{ '--i': i + 5 } as React.CSSProperties}>
                 <span className="control-ic">
                   <Icon name={s.icon} size={18} />
                 </span>
@@ -231,7 +231,7 @@ export default function Account() {
                     type="button"
                     className="btn tiny danger"
                     onClick={() => {
-                      setSessions((list) => list.filter((x) => x.id !== s.id))
+                      setSessions((list: any) => list.filter((x: any) => x.id !== s.id))
                       toast('Session revoked', s.device, { icon: 'logout' })
                     }}
                   >
@@ -243,8 +243,8 @@ export default function Account() {
           </div>
         </section>
 
-        <section className="card limits-card" style={{ '--d': '240ms' }}>
-          <div className="section-head rv" style={{ '--i': 0 }}>
+        <section className="card limits-card" style={{ '--d': '240ms' } as React.CSSProperties}>
+          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
             <h2 className="card-title big">Account limits</h2>
             <span className="muted">Resets daily at midnight</span>
           </div>
@@ -252,7 +252,7 @@ export default function Account() {
             {LIMITS.map((l, i) => {
               const p = (l.used / l.cap) * 100
               return (
-                <div key={l.label} className="limit-row rv" style={{ '--i': i + 1 }}>
+                <div key={l.label} className="limit-row rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                   <div className="lr-head">
                     <span>{l.label}</span>
                     <span>

@@ -4,7 +4,7 @@ export default function LimitsPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Limits</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Limits</span>
           </h1>
           <p>Set spending limits and controls</p>
         </div>

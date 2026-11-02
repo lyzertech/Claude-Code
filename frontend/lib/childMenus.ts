@@ -1,5 +1,15 @@
+export interface MenuItem {
+  id: string
+  label: string
+  path: string
+}
+
+export type ChildMenus = {
+  [key: string]: MenuItem[]
+}
+
 // Child menu structure per route
-export const CHILD_MENUS = {
+export const CHILD_MENUS: ChildMenus = {
   activity: [
     { id: 'all', label: 'All Activity', path: '/activity' },
     { id: 'transfers', label: 'Transfers', path: '/activity/transfers' },

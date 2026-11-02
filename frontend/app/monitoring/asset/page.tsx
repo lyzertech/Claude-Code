@@ -943,7 +943,7 @@ export default function AssetManagement() {
             <input
               type="text"
               id="location"
-              name="location"
+              name="pin"
               value={deviceFormData.location}
               onChange={handleDeviceInputChange}
               required

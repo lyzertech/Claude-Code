@@ -12,12 +12,18 @@ const POINTS = 10
 const FRAMES = 30
 const WOBBLE = 0.24
 
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+type Point = [number, number]
+
+interface Frame {
+  clipPath: string
+}
 
 /** Catmull-Rom spline through the points, written as cubic Béziers. */
-const smoothClosedPath = (pts) => {
+const smoothClosedPath = (pts: Point[]): string => {
   const n = pts.length
-  const f = (v) => v.toFixed(1)
+  const f = (v: number) => v.toFixed(1)
   let d = `M ${f(pts[0][0])} ${f(pts[0][1])}`
   for (let i = 0; i < n; i++) {
     const p0 = pts[(i - 1 + n) % n]
@@ -33,19 +39,19 @@ const smoothClosedPath = (pts) => {
   return `${d} Z`
 }
 
-export const blobFrames = (x, y, w, h) => {
+export const blobFrames = (x: number, y: number, w: number, h: number): Frame[] => {
   const far = Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y))
   // the smallest lobe still has to clear the farthest corner on the last frame
   const R = far / (1 - WOBBLE) + 60
   const phase = Array.from({ length: POINTS }, () => Math.random() * Math.PI * 2)
   const spin = Math.random() * Math.PI * 2
 
-  const frames = []
+  const frames: Frame[] = []
   for (let s = 0; s <= FRAMES; s++) {
     const p = s / FRAMES
     const r = Math.max(2, R * easeInOut(p))
     const t = p * Math.PI * 2.2
-    const pts = []
+    const pts: Point[] = []
     for (let i = 0; i < POINTS; i++) {
       const a = (i / POINTS) * Math.PI * 2 + spin + p * 0.9
       const k =
@@ -61,7 +67,7 @@ export const blobFrames = (x, y, w, h) => {
   return frames
 }
 
-const prefersReducedMotion = () =>
+const prefersReducedMotion = (): boolean =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
   document.documentElement.dataset.motion === 'reduced'
 
@@ -69,7 +75,7 @@ const prefersReducedMotion = () =>
  * Run `apply` (which must update the DOM synchronously) inside a liquid
  * reveal centred on (x, y). Falls back to a soft colour cross-fade.
  */
-export const liquidSwitch = (x, y, apply) => {
+export const liquidSwitch = (x: number, y: number, apply: () => void): void => {
   const root = document.documentElement
   if (!document.startViewTransition || prefersReducedMotion()) {
     root.classList.add('theme-fade')

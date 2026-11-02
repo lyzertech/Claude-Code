@@ -4,7 +4,7 @@ export default function PaymentsPage() {
       <header className="page-head">
         <div>
           <h1>
-            <span className="word" style={{ '--i': 0 }}>Payments</span>
+            <span className="word" style={{ '--i': 0 } as React.CSSProperties}>Payments</span>
           </h1>
           <p>View all payment transactions</p>
         </div>

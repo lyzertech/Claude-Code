@@ -11,7 +11,7 @@ const TABS = [
   { id: 'notifications', icon: 'bell', label: 'Notifications', body: 'What we tell you, and how' },
   { id: 'security', icon: 'lock', label: 'Security', body: 'Password and devices' },
   { id: 'appearance', icon: 'palette', label: 'Appearance', body: 'Theme, accent and motion' },
-]
+] as const
 
 const ACCENTS = [
   { id: 'orange', color: '#ef6537' },
@@ -27,7 +27,7 @@ const NOTIFY = [
   { group: 'SMS', items: [{ k: 'smsSecurity', l: 'Sign-in codes' }, { k: 'smsLarge', l: 'Payments over $1,000' }] },
 ]
 
-const strength = (pw) => {
+const strength = (pw: string) => {
   let s = 0
   if (pw.length >= 8) s++
   if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++
@@ -36,7 +36,7 @@ const strength = (pw) => {
   return s
 }
 
-function PasswordForm({ toast }) {
+function PasswordForm({ toast }: { toast: any }) {
   const [cur, setCur] = useState('')
   const [pw, setPw] = useState('')
   const [show, setShow] = useState(false)
@@ -82,30 +82,30 @@ export default function Settings() {
   const app = useApp()
   const { prefs, setPrefs, currency, setCurrency, theme, switchTheme, accent, setAccent, reduceMotion, setReduceMotion, security, setSecurity, sessions, setSessions, toast, replayIntro } = app
   const [tab, setTab] = useState('general')
-  const nav = useRef(null)
-  const ind = useRef(null)
+  const nav = useRef<HTMLElement>(null)
+  const ind = useRef<HTMLSpanElement>(null)
 
   useLayoutEffect(() => {
     const btn = nav.current?.querySelector(`[data-tab="${tab}"]`)
     if (!btn || !ind.current) return
-    ind.current.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`
-    ind.current.style.width = `${btn.offsetWidth}px`
-    ind.current.style.height = `${btn.offsetHeight}px`
+    ind.current.style.transform = `translate(${(btn as HTMLElement).offsetLeft}px, ${(btn as HTMLElement).offsetTop}px)`
+    ind.current.style.width = `${(btn as HTMLElement).offsetWidth}px`
+    ind.current.style.height = `${(btn as HTMLElement).offsetHeight}px`
   }, [tab])
 
-  const setPref = (k) => (e) => setPrefs((p) => ({ ...p, [k]: e.target.value }))
-  const setNotify = (k, v) => setPrefs((p) => ({ ...p, notify: { ...p.notify, [k]: v } }))
+  const setPref = (k: string) => (e: any) => setPrefs((p: any) => ({ ...p, [k]: e.target.value }))
+  const setNotify = (k: string, v: any) => setPrefs((p: any) => ({ ...p, notify: { ...p.notify, [k]: v } }))
 
   return (
     <>
       <PageHead title="Settings" sub="Make Vertix work the way you do." />
 
       <div className="settings-grid">
-        <section className="card settings-nav" style={{ '--d': '0ms' }}>
+        <section className="card settings-nav" style={{ '--d': '0ms' } as React.CSSProperties}>
           <nav ref={nav}>
             <span className="sn-ind" ref={ind} />
             {TABS.map((t, i) => (
-              <button key={t.id} type="button" data-tab={t.id} className={`sn-item rv ${tab === t.id ? 'on' : ''}`} style={{ '--i': i }} onClick={() => setTab(t.id)}>
+              <button key={t.id} type="button" data-tab={t.id} className={`sn-item rv ${tab === t.id ? 'on' : ''}`} style={{ '--i': i } as React.CSSProperties} onClick={() => setTab(t.id)}>
                 <span className="control-ic">
                   <Icon name={t.icon} size={18} />
                 </span>
@@ -118,7 +118,7 @@ export default function Settings() {
           </nav>
         </section>
 
-        <section className="card settings-panel" style={{ '--d': '90ms' }}>
+        <section className="card settings-panel" style={{ '--d': '90ms' } as React.CSSProperties}>
           <div className="panel-body" key={tab}>
             {tab === 'general' ? (
               <>
@@ -259,7 +259,7 @@ export default function Settings() {
                 <h3 className="sub-title">Accent colour</h3>
                 <div className="accents">
                   {ACCENTS.map((a) => (
-                    <button key={a.id} type="button" className={`accent-dot ${accent === a.id ? 'on' : ''}`} style={{ '--c': a.color }} onClick={() => setAccent(a.id)} aria-label={`${a.id} accent`}>
+                    <button key={a.id} type="button" className={`accent-dot ${accent === a.id ? 'on' : ''}`} style={{ '--c': a.color } as React.CSSProperties} onClick={() => setAccent(a.id)} aria-label={`${a.id} accent`}>
                       {accent === a.id ? <Icon name="check" size={16} stroke={2.6} /> : null}
                     </button>
                   ))}

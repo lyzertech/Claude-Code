@@ -233,7 +233,7 @@ export default function Overview() {
                   card={c}
                   flipped={flipped === c.id}
                   onClick={() => setFlipped((f) => (f === c.id ? null : c.id))}
-                  style={{ '--k': i }}
+                  style={{ '--k': i } as React.CSSProperties}
                 />
               ))}
             </div>
