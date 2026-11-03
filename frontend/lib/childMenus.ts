@@ -82,8 +82,14 @@ export const CHILD_MENUS: ChildMenus = {
   ],
   finance: [
     { id: 'overview', label: 'Overview', path: '/finance' },
-    { id: 'transactions', label: 'Transactions', path: '/finance/transactions' },
-    { id: 'budget', label: 'Budget', path: '/finance/budget' },
-    { id: 'forecast', label: 'Forecast', path: '/finance/forecast' },
+    { id: 'bank', label: 'Bank and Account', path: '/finance/bank' },
+    { id: 'transaction', label: 'Transaction', path: '/finance/transaction' },
+    { id: 'reports', label: 'Reports', path: '/finance/reports' },
+  ],
+  design: [
+    { id: 'overview', label: 'Overview', path: '/design' },
+    { id: 'table', label: 'Table', path: '/design/table' },
+    { id: 'chart', label: 'Chart', path: '/design/chart' },
+    { id: 'reports', label: 'Reports', path: '/design/reports' },
   ],
 }

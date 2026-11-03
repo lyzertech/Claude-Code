@@ -18,9 +18,10 @@ const RAIL: RailItem[] = [
   { id: 'contacts', icon: 'users', label: 'Contacts' },
   { id: 'savings', icon: 'layers', label: 'Savings' },
   { id: 'settings', icon: 'gear', label: 'Settings' },
+  { id: 'finance', icon: 'card', label: 'Finance' },
   { id: 'monitoring', icon: 'chart', label: 'Monitoring' },
   { id: 'vehicle', icon: 'car', label: 'Vehicle' },
-  { id: 'finance', icon: 'card', label: 'Finance' },
+  { id: 'design', icon: 'layers', label: 'Design' },
 ]
 
 // Get parent route from pathname (e.g., /invoices/pending -> invoices)
