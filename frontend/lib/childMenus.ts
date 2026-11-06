@@ -86,6 +86,16 @@ export const CHILD_MENUS: ChildMenus = {
     { id: 'transaction', label: 'Transaction', path: '/finance/transaction' },
     { id: 'reports', label: 'Reports', path: '/finance/reports' },
   ],
+  crm: [
+    { id: 'overview', label: 'Overview', path: '/crm' },
+    { id: 'customers', label: 'Customers', path: '/crm/customers' },
+    { id: 'visits', label: 'Visits', path: '/crm/visits' },
+    { id: 'quotations', label: 'Quotations', path: '/crm/quotations' },
+    { id: 'invoices', label: 'Invoices', path: '/crm/invoices' },
+    { id: 'payments', label: 'Payments', path: '/crm/payments' },
+    { id: 'reports', label: 'Reports', path: '/crm/reports' },
+    { id: 'settings', label: 'Settings', path: '/crm/settings' },
+  ],
   design: [
     { id: 'overview', label: 'Overview', path: '/design' },
     { id: 'table', label: 'Table', path: '/design/table' },

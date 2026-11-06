@@ -1,77 +1,84 @@
 'use client'
 
 import { useState } from 'react'
-import Icon, { IconName } from '@/components/Icon'
+import Icon from '@/components/Icon'
+import BankCard from '@/components/BankCard'
+import ActivityTable from '@/components/ActivityTable'
 import { Flag } from '@/components/Brand'
+import { PnlChart } from '@/components/Charts'
 import { CountUp, Delta, PageHead, Popover } from '@/components/ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money } from '@/lib/format'
-import { CURRENCIES, STATS } from '@/data/seed'
+import { CURRENCIES, PNL, STATS } from '@/data/seed'
 
-interface QuickAction {
-  id: string
-  icon: IconName
-  label: string
-  color: string
+function WalletCard({ w, i, delay }: { w: any; i: number; delay: number }) {
+  const { setWalletStatus, go, openModal } = useApp()
+  const [menu, setMenu] = useState(false)
+  return (
+    <div className={`wallet ${w.status} ${menu ? 'menu-open' : ''}`} style={{ '--w': i } as any}>
+      <div className="w-head">
+        <Flag code={w.flag} size={18} />
+        <b>{w.code}</b>
+        <button type="button" className="w-dots" onClick={() => setMenu((m) => !m)} aria-label={`${w.code} wallet options`}>
+          <Icon name={menu ? 'close' : 'dotsV'} size={menu ? 14 : 16} stroke={menu ? 2 : 2.6} />
+        </button>
+      </div>
+      <strong>
+        <CountUp value={w.amount} format={(n: number) => money(n, w.symbol)} delay={delay + i * 80} duration={1200} />
+      </strong>
+      <small>Limit is {w.limit} a month</small>
+      <em>{w.status === 'active' ? 'Active' : 'Inactive'}</em>
+
+      <div className="w-menu" aria-hidden={!menu}>
+        <button
+          type="button"
+          tabIndex={menu ? 0 : -1}
+          onClick={() => {
+            setMenu(false)
+            setWalletStatus(w.id, w.status === 'active' ? 'inactive' : 'active')
+          }}
+        >
+          <Icon name={w.status === 'active' ? 'lock' : 'check'} size={14} />
+          {w.status === 'active' ? 'Deactivate' : 'Activate'}
+        </button>
+        <button
+          type="button"
+          tabIndex={menu ? 0 : -1}
+          disabled={w.status !== 'active'}
+          onClick={() => {
+            setMenu(false)
+            openModal('transfer')
+          }}
+        >
+          <Icon name="send" size={14} />
+          Send
+        </button>
+        <button type="button" tabIndex={menu ? 0 : -1} onClick={() => go('manage')}>
+          <Icon name="gear" size={14} />
+          Manage
+        </button>
+      </div>
+    </div>
+  )
 }
-
-interface Goal {
-  id: string
-  name: string
-  current: number
-  target: number
-  icon: IconName
-}
-
-interface SpendingCategory {
-  name: string
-  amount: number
-  percent: number
-  color: string
-}
-
-const QUICK_ACTIONS: QuickAction[] = [
-  { id: 'pay', icon: 'note', label: 'Pay Bill', color: 'var(--accent)' },
-  { id: 'deposit', icon: 'plus', label: 'Deposit', color: 'var(--green)' },
-  { id: 'withdraw', icon: 'transfer', label: 'Withdraw', color: 'var(--amber)' },
-  { id: 'budget', icon: 'chart', label: 'Set Budget', color: 'var(--blue)' },
-]
-
-const FINANCIAL_GOALS: Goal[] = [
-  { id: 'vacation', name: 'Vacation Fund', current: 3250, target: 5000, icon: 'layers' },
-  { id: 'emergency', name: 'Emergency Fund', current: 8500, target: 10000, icon: 'shield' },
-  { id: 'investment', name: 'Investment Goal', current: 12000, target: 20000, icon: 'chart' },
-]
-
-const SPENDING_CATEGORIES: SpendingCategory[] = [
-  { name: 'Food & Dining', amount: 1240, percent: 28, color: '#6366F1' },
-  { name: 'Transportation', amount: 890, percent: 20, color: '#10B981' },
-  { name: 'Shopping', amount: 780, percent: 18, color: '#F59E0B' },
-  { name: 'Bills & Utilities', amount: 650, percent: 15, color: '#EF4444' },
-  { name: 'Entertainment', amount: 440, percent: 10, color: '#8B5CF6' },
-  { name: 'Others', amount: 400, percent: 9, color: '#6B7280' },
-]
 
 export default function Finance() {
-  const { user, currency, setCurrency, balance, openModal, go, booting } = useApp()
+  const { user, currency, setCurrency, balance, wallets, spend, cards, openModal, go, booting } = useApp()
   const [hot, setHot] = useState('earnings')
   const [curOpen, setCurOpen] = useState(false)
+  const [flipped, setFlipped] = useState<string | null>(null)
   const cur = CURRENCIES[currency]
   const lead = booting ? 1050 : 250
+  const pct = Math.min(100, (spend.spent / spend.limit) * 100)
 
   return (
     <>
-      <PageHead title="Finance Overview" sub="Track your financial performance and key metrics.">
-        <button type="button" className="btn solid lg" onClick={() => openModal('transfer')}>
-          <Icon name="transfer" size={18} />
-          Transfer
-        </button>
-      </PageHead>
+      <PageHead title={`Good morning, ${user.first}`} sub="Stay on top of your tasks, monitor progress, and track status." />
 
       <div className="ov-grid">
         {/* ---------------- Total balance ---------------- */}
-        <section className="card balance-card" style={{ '--d': '0ms' } as React.CSSProperties}>
-          <div className="bal-head rv" style={{ '--i': 0 } as React.CSSProperties}>
+        <section className="card balance-card" style={{ '--d': '0ms' } as any}>
+          <div className="bal-head rv" style={{ '--i': 0 } as any}>
             <span className="card-label">Total Balance</span>
             <div className="anchor">
               <button type="button" className={`cur-btn ${curOpen ? 'on' : ''}`} onClick={() => setCurOpen((o) => !o)} aria-label="Change currency">
@@ -102,15 +109,15 @@ export default function Finance() {
             </div>
           </div>
 
-          <div className="bal-amount rv" style={{ '--i': 1 } as React.CSSProperties}>
+          <div className="bal-amount rv" style={{ '--i': 1 } as any}>
             <CountUp value={balance * cur.rate} format={(n: number) => money(n, cur.symbol)} delay={lead} duration={1700} />
           </div>
-          <div className="bal-delta rv" style={{ '--i': 2 } as React.CSSProperties}>
+          <div className="bal-delta rv" style={{ '--i': 2 } as any}>
             <Delta value={5} />
             <span>than last month</span>
           </div>
 
-          <div className="bal-actions rv" style={{ '--i': 3 } as React.CSSProperties}>
+          <div className="bal-actions rv" style={{ '--i': 3 } as any}>
             <button type="button" className="btn solid xl" onClick={() => openModal('transfer')}>
               <Icon name="transfer" size={20} />
               Transfer
@@ -120,16 +127,29 @@ export default function Finance() {
               Request
             </button>
           </div>
+
+          <div className="wallets rv" style={{ '--i': 4 } as any}>
+            <div className="wallets-head">
+              <b>Wallets</b>
+              <i />
+              <span>Total {wallets.length} wallets</span>
+            </div>
+            <div className="wallet-track">
+              {wallets.map((w: any, i: number) => (
+                <WalletCard key={w.id} w={w} i={i} delay={lead + 300} />
+              ))}
+            </div>
+          </div>
         </section>
 
         {/* ---------------- Stat tiles ---------------- */}
-        <section className="card stats-card" style={{ '--d': '90ms' } as React.CSSProperties}>
+        <section className="card stats-card" style={{ '--d': '90ms' } as any}>
           {STATS.map((s: any, i: number) => (
             <button
               key={s.id}
               type="button"
               className={`stat ${hot === s.id ? 'hot' : ''}`}
-              style={{ '--s': i } as React.CSSProperties}
+              style={{ '--s': i } as any}
               onClick={() => setHot(s.id)}
               aria-pressed={hot === s.id}
             >
@@ -151,87 +171,70 @@ export default function Finance() {
           ))}
         </section>
 
-        {/* ---------------- Quick Actions ---------------- */}
-        <section className="card" style={{ '--d': '180ms', gridColumn: 'span 1' } as React.CSSProperties}>
-          <h2 className="card-title rv" style={{ '--i': 0 } as React.CSSProperties}>
-            Quick Actions
+        {/* ---------------- Total income ---------------- */}
+        <section className="card income-card" style={{ '--d': '180ms' } as any}>
+          <h2 className="card-title big rv" style={{ '--i': 0 } as any}>
+            Total Income
           </h2>
-          <div className="quick-actions-grid rv" style={{ '--i': 1 } as React.CSSProperties}>
-            {QUICK_ACTIONS.map((action, i) => (
-              <button
-                key={action.id}
-                type="button"
-                className="quick-action-btn"
-                style={{ '--qa': i } as React.CSSProperties}
-                onClick={() => openModal('transfer')}
-              >
-                <span className="qa-icon" style={{ backgroundColor: action.color }}>
-                  <Icon name={action.icon} size={20} />
-                </span>
-                <span className="qa-label">{action.label}</span>
+          <p className="card-sub rv" style={{ '--i': 1 } as any}>
+            View your income in a certain period of time
+          </p>
+          <div className="pnl-panel">
+            <PnlChart data={PNL} />
+          </div>
+        </section>
+
+        <div className="ov-left">
+          {/* ---------------- Spending limit ---------------- */}
+          <section className="card limit-card" style={{ '--d': '260ms' } as any}>
+            <h2 className="card-title rv" style={{ '--i': 0 } as any}>
+              Monthly Spending Limit
+            </h2>
+            <button type="button" className="limit-bar rv" style={{ '--i': 1 } as any} onClick={() => go('manage')} aria-label="Adjust spending limit">
+              <span className={`limit-fill ${pct >= 90 ? 'warn' : ''}`} style={{ width: `${pct}%` }}>
+                <em className="limit-tip">{Math.round(pct)}% used · Adjust</em>
+              </span>
+            </button>
+            <div className="limit-foot rv" style={{ '--i': 2 } as any}>
+              <span>
+                <b>
+                  <CountUp value={spend.spent} format={(n: number) => money(n)} delay={lead + 200} />
+                </b>{' '}
+                spent out of
+              </span>
+              <b>{money(spend.limit)}</b>
+            </div>
+          </section>
+
+          {/* ---------------- My cards ---------------- */}
+          <section className="card cards-card" style={{ '--d': '340ms' } as any}>
+            <div className="cards-head rv" style={{ '--i': 0 } as any}>
+              <span className="ring-ic">
+                <Icon name="card" size={20} />
+              </span>
+              <h2 className="card-title">My Cards</h2>
+              <button type="button" className="add-new" onClick={() => openModal('addCard')}>
+                <Icon name="plus" size={16} stroke={2} />
+                Add new
               </button>
-            ))}
-          </div>
-        </section>
+            </div>
+            <div className="cards-track">
+              {cards.map((c: any, i: number) => (
+                <BankCard
+                  key={c.id}
+                  card={c}
+                  flipped={flipped === c.id}
+                  onClick={() => setFlipped((f) => (f === c.id ? null : c.id))}
+                  style={{ '--k': i } as React.CSSProperties}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
 
-        {/* ---------------- Spending Breakdown ---------------- */}
-        <section className="card" style={{ '--d': '270ms', gridColumn: 'span 1' } as React.CSSProperties}>
-          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
-            <h2 className="card-title">Spending Breakdown</h2>
-            <button type="button" className="btn tiny" onClick={() => go('finance/reports')}>
-              View All
-            </button>
-          </div>
-          <div className="spending-list rv" style={{ '--i': 1 } as React.CSSProperties}>
-            {SPENDING_CATEGORIES.map((cat, i) => (
-              <div key={cat.name} className="spending-item" style={{ '--sp': i } as React.CSSProperties}>
-                <div className="sp-info">
-                  <span className="sp-dot" style={{ backgroundColor: cat.color }} />
-                  <span className="sp-name">{cat.name}</span>
-                </div>
-                <div className="sp-amount">
-                  <strong>${cat.amount.toLocaleString()}</strong>
-                  <small>{cat.percent}%</small>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ---------------- Financial Goals ---------------- */}
-        <section className="card" style={{ '--d': '360ms', gridColumn: 'span 2' } as React.CSSProperties}>
-          <div className="section-head rv" style={{ '--i': 0 } as React.CSSProperties}>
-            <h2 className="card-title">Financial Goals</h2>
-            <button type="button" className="btn tiny solid" onClick={() => openModal('transfer')}>
-              <Icon name="plus" size={14} />
-              New Goal
-            </button>
-          </div>
-          <div className="goals-grid rv" style={{ '--i': 1 } as React.CSSProperties}>
-            {FINANCIAL_GOALS.map((goal, i) => {
-              const progress = (goal.current / goal.target) * 100
-              return (
-                <div key={goal.id} className="goal-card" style={{ '--g': i } as React.CSSProperties}>
-                  <div className="goal-head">
-                    <span className="goal-icon">
-                      <Icon name={goal.icon} size={18} />
-                    </span>
-                    <span className="goal-name">{goal.name}</span>
-                  </div>
-                  <div className="goal-progress">
-                    <div className="goal-bar">
-                      <div className="goal-fill" style={{ width: `${progress}%` }} />
-                    </div>
-                    <span className="goal-percent">{Math.round(progress)}%</span>
-                  </div>
-                  <div className="goal-amounts">
-                    <span>${goal.current.toLocaleString()}</span>
-                    <span className="goal-target">of ${goal.target.toLocaleString()}</span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+        {/* ---------------- Recent activities ---------------- */}
+        <section className="card activity-card" style={{ '--d': '300ms' } as any}>
+          <ActivityTable initialSelected={['a4']} />
         </section>
       </div>
     </>
