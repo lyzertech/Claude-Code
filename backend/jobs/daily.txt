@@ -1,0 +1,2 @@
+cd backend
+mysql -u root -p electrical_monitoring < jobs/01_daily_partition_create.sql
