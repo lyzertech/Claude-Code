@@ -57,6 +57,8 @@
 }
 .cur-pop {
   width: 220px;
+  position: absolute;
+  z-index: 1000;
 }
 .cur-opt {
   width: 100%;

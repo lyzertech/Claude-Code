@@ -117,6 +117,12 @@ const FLAG_ART = {
       <rect width="5.6" height="20" fill="#d6303d" />
     </>
   ),
+  id: (
+    <>
+      <rect width="20" height="10" fill="#ff0000" />
+      <rect y="10" width="20" height="10" fill="#fff" />
+    </>
+  ),
 } as const
 
 type FlagCode = keyof typeof FLAG_ART

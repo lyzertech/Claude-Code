@@ -255,6 +255,7 @@ export const CURRENCIES: Record<string, Currency> = {
   USD: { code: 'USD', symbol: '$', rate: 1, flag: 'us', name: 'US Dollar' },
   EUR: { code: 'EUR', symbol: '€', rate: 0.92, flag: 'de', name: 'Euro' },
   GBP: { code: 'GBP', symbol: '£', rate: 0.79, flag: 'gb', name: 'British Pound' },
+  IDR: { code: 'IDR', symbol: 'Rp', rate: 15600, flag: 'id', name: 'Indonesian Rupiah' },
 }
 
 export const BALANCE_USD = 689372

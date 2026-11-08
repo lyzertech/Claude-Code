@@ -1,15 +1,5 @@
-// ============================================
-// Electrical Monitoring System - Prisma Schema
-// ============================================
-// Description: Database schema for Prisma ORM
-// Usage:
-//   1. Set DATABASE_URL in .env
-//   2. Run: npx prisma generate
-//   3. Run: npx prisma db push (to sync schema)
-// ============================================
-
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
   binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
 }
 
@@ -18,490 +8,548 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ============================================
-// Devices Table
-// ============================================
-model devices {
-  id           Int       @id @default(autoincrement()) @db.UnsignedInt
-  device_id    String    @unique @db.VarChar(50)
-  device_name  String    @db.VarChar(100)
-  location     String?   @db.VarChar(200)
-  device_type  DeviceType @default(meter)
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_api_keys {
+  id           Int        @id @default(autoincrement()) @db.UnsignedInt
+  user_id      Int        @db.UnsignedInt
+  name         String     @db.VarChar(100)
+  key_hash     String     @unique(map: "unique_key_hash") @db.VarChar(255)
+  key_prefix   String     @db.VarChar(20)
+  scopes       Json?
+  is_active    Boolean?   @default(true)
+  last_used_at DateTime?  @db.DateTime(0)
+  usage_count  Int?       @default(0)
+  expires_at   DateTime?  @db.DateTime(0)
+  created_at   DateTime?  @default(now()) @db.Timestamp(0)
+  revoked_at   DateTime?  @db.DateTime(0)
+  auth_users   auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_api_keys_ibfk_1")
 
-  // Thresholds
-  voltage_min  Decimal   @default(200.0) @db.Decimal(10, 3)
-  voltage_max  Decimal   @default(240.0) @db.Decimal(10, 3)
-  current_max  Decimal   @default(100.0) @db.Decimal(10, 3)
-
-  // Status
-  is_active    Boolean   @default(true)
-  last_seen_at DateTime? @db.DateTime(0)
-
-  // Audit
-  created_at   DateTime  @default(now()) @db.Timestamp(0)
-  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamp(0)
-
-  @@index([is_active, last_seen_at], map: "idx_active")
-}
-
-// ============================================
-// Electrical Readings Table (Partitioned)
-// ============================================
-// Note: Prisma doesn't natively support partitioning
-// Partitions are created via SQL scripts (02_create_tables.sql)
-// This model matches the table structure
-model electrical_readings {
-  id            BigInt   @default(autoincrement()) @db.UnsignedBigInt
-  device_id     String   @db.VarChar(50)
-  timestamp     DateTime @db.DateTime(3)
-
-  // Electrical parameters
-  voltage       Decimal  @db.Decimal(10, 3)
-  current       Decimal  @db.Decimal(10, 3)
-  power         Decimal  @db.Decimal(12, 3)
-  frequency     Decimal? @db.Decimal(6, 3)
-  power_factor  Decimal? @db.Decimal(4, 3)
-  energy_kwh    Decimal? @db.Decimal(15, 3)
-
-  // Status
-  status        Status   @default(normal)
-
-  // Audit
-  created_at    DateTime @default(now()) @db.Timestamp(0)
-
-  @@id([id, timestamp])
-  @@index([device_id, timestamp(sort: Desc)], map: "idx_device_time")
-  @@index([timestamp, device_id], map: "idx_time_device")
-  @@index([status, timestamp], map: "idx_status")
-}
-
-// ============================================
-// 1-Minute Aggregation Table
-// ============================================
-model electrical_readings_1min {
-  device_id         String   @db.VarChar(50)
-  timestamp         DateTime @db.DateTime(0)
-
-  // Voltage aggregations
-  voltage_avg       Decimal? @db.Decimal(10, 3)
-  voltage_min       Decimal? @db.Decimal(10, 3)
-  voltage_max       Decimal? @db.Decimal(10, 3)
-
-  // Current aggregations
-  current_avg       Decimal? @db.Decimal(10, 3)
-  current_min       Decimal? @db.Decimal(10, 3)
-  current_max       Decimal? @db.Decimal(10, 3)
-
-  // Power aggregations
-  power_avg         Decimal? @db.Decimal(12, 3)
-  power_min         Decimal? @db.Decimal(12, 3)
-  power_max         Decimal? @db.Decimal(12, 3)
-
-  // Other parameters
-  frequency_avg     Decimal? @db.Decimal(6, 3)
-  power_factor_avg  Decimal? @db.Decimal(4, 3)
-
-  // Metadata
-  sample_count      Int?     @db.UnsignedInt
-  created_at        DateTime @default(now()) @db.Timestamp(0)
-
-  @@id([device_id, timestamp])
-  @@index([timestamp], map: "idx_timestamp")
-}
-
-// ============================================
-// 1-Hour Aggregation Table
-// ============================================
-model electrical_readings_1hour {
-  device_id         String   @db.VarChar(50)
-  timestamp         DateTime @db.DateTime(0)
-
-  // Voltage aggregations
-  voltage_avg       Decimal? @db.Decimal(10, 3)
-  voltage_min       Decimal? @db.Decimal(10, 3)
-  voltage_max       Decimal? @db.Decimal(10, 3)
-
-  // Current aggregations
-  current_avg       Decimal? @db.Decimal(10, 3)
-  current_min       Decimal? @db.Decimal(10, 3)
-  current_max       Decimal? @db.Decimal(10, 3)
-
-  // Power aggregations
-  power_avg         Decimal? @db.Decimal(12, 3)
-  power_min         Decimal? @db.Decimal(12, 3)
-  power_max         Decimal? @db.Decimal(12, 3)
-
-  // Energy
-  energy_kwh_total  Decimal? @db.Decimal(15, 3)
-
-  // Metadata
-  sample_count      Int?     @db.UnsignedInt
-  created_at        DateTime @default(now()) @db.Timestamp(0)
-
-  @@id([device_id, timestamp])
-  @@index([timestamp], map: "idx_timestamp")
-}
-
-// ============================================
-// Enums
-// ============================================
-enum Status {
-  normal
-  warning
-  critical
-  offline
-}
-
-enum DeviceType {
-  meter
-  sensor
-  gateway
-}
-
-// ============================================
-// Authentication & Authorization Models
-// ============================================
-
-// ============================================
-// Users Table
-// ============================================
-model auth_users {
-  id                    Int       @id @default(autoincrement()) @db.UnsignedInt
-
-  // Basic info
-  email                 String    @unique @db.VarChar(255)
-  username              String    @unique @db.VarChar(100)
-  password_hash         String    @db.VarChar(255)
-
-  // Personal info
-  first_name            String?   @db.VarChar(100)
-  last_name             String?   @db.VarChar(100)
-  phone                 String?   @db.VarChar(20)
-
-  // Status
-  is_active             Boolean   @default(true)
-  is_verified           Boolean   @default(false)
-  is_locked             Boolean   @default(false)
-
-  // Timestamps
-  email_verified_at     DateTime? @db.DateTime(0)
-  last_login_at         DateTime? @db.DateTime(0)
-  last_login_ip         String?   @db.VarChar(45)
-  password_changed_at   DateTime? @db.DateTime(0)
-  locked_at             DateTime? @db.DateTime(0)
-  locked_until          DateTime? @db.DateTime(0)
-
-  // Security
-  failed_login_attempts Int       @default(0)
-  two_factor_enabled    Boolean   @default(false)
-  two_factor_secret     String?   @db.VarChar(255)
-
-  // Audit
-  created_at            DateTime  @default(now()) @db.Timestamp(0)
-  updated_at            DateTime  @default(now()) @updatedAt @db.Timestamp(0)
-  created_by            Int?      @db.UnsignedInt
-  updated_by            Int?      @db.UnsignedInt
-
-  // Relations
-  creator               auth_users?           @relation("UserCreator", fields: [created_by], references: [id], onDelete: SetNull)
-  updater               auth_users?           @relation("UserUpdater", fields: [updated_by], references: [id], onDelete: SetNull)
-  created_users         auth_users[]          @relation("UserCreator")
-  updated_users         auth_users[]          @relation("UserUpdater")
-  roles                 auth_user_roles[]
-  sessions              auth_sessions[]
-  password_resets       auth_password_resets[]
-  audit_logs            auth_audit_logs[]
-  login_history         auth_login_history[]
-  api_keys              auth_api_keys[]
-  created_roles         auth_user_roles[]     @relation("RoleAssignedBy")
-  revoked_sessions      auth_sessions[]       @relation("SessionRevokedBy")
-
-  @@index([email], map: "idx_email")
-  @@index([username], map: "idx_username")
   @@index([is_active], map: "idx_active")
-  @@index([last_login_at], map: "idx_last_login")
+  @@index([key_prefix], map: "idx_prefix")
+  @@index([user_id], map: "idx_user")
 }
 
-// ============================================
-// Roles Table
-// ============================================
-model auth_roles {
-  id           Int       @id @default(autoincrement()) @db.UnsignedInt
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_audit_logs {
+  id            BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id       Int?                    @db.UnsignedInt
+  username      String?                 @db.VarChar(100)
+  action        String                  @db.VarChar(100)
+  resource      String?                 @db.VarChar(100)
+  resource_id   String?                 @db.VarChar(100)
+  description   String?                 @db.Text
+  metadata      Json?
+  status        auth_audit_logs_status? @default(success)
+  error_message String?                 @db.Text
+  ip_address    String?                 @db.VarChar(45)
+  user_agent    String?                 @db.Text
+  created_at    DateTime?               @default(now()) @db.Timestamp(0)
+  auth_users    auth_users?             @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "auth_audit_logs_ibfk_1")
 
-  name         String    @unique @db.VarChar(50)
-  display_name String    @db.VarChar(100)
-  description  String?   @db.Text
-
-  // Hierarchy
-  level        Int       @default(0)
-
-  // Status
-  is_active    Boolean   @default(true)
-  is_system    Boolean   @default(false)
-
-  // Audit
-  created_at   DateTime  @default(now()) @db.Timestamp(0)
-  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamp(0)
-
-  // Relations
-  permissions  auth_role_permissions[]
-  users        auth_user_roles[]
-
-  @@index([name], map: "idx_name")
-  @@index([level], map: "idx_level")
+  @@index([action], map: "idx_action")
+  @@index([created_at], map: "idx_created")
+  @@index([resource, resource_id], map: "idx_resource")
+  @@index([status], map: "idx_status")
+  @@index([user_id], map: "idx_user")
 }
 
-// ============================================
-// Permissions Table
-// ============================================
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_login_history {
+  id             BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        Int?        @db.UnsignedInt
+  email          String?     @db.VarChar(255)
+  success        Boolean
+  failure_reason String?     @db.VarChar(255)
+  ip_address     String?     @db.VarChar(45)
+  user_agent     String?     @db.Text
+  location       String?     @db.VarChar(255)
+  created_at     DateTime?   @default(now()) @db.Timestamp(0)
+  auth_users     auth_users? @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "auth_login_history_ibfk_1")
+
+  @@index([created_at], map: "idx_created")
+  @@index([email], map: "idx_email")
+  @@index([ip_address], map: "idx_ip")
+  @@index([success], map: "idx_success")
+  @@index([user_id], map: "idx_user")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_password_resets {
+  id         Int        @id @default(autoincrement()) @db.UnsignedInt
+  user_id    Int        @db.UnsignedInt
+  token_hash String     @db.VarChar(255)
+  expires_at DateTime   @db.DateTime(0)
+  used_at    DateTime?  @db.DateTime(0)
+  ip_address String?    @db.VarChar(45)
+  created_at DateTime?  @default(now()) @db.Timestamp(0)
+  auth_users auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_password_resets_ibfk_1")
+
+  @@index([expires_at], map: "idx_expires")
+  @@index([token_hash], map: "idx_token")
+  @@index([user_id], map: "idx_user")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model auth_permissions {
-  id           Int       @id @default(autoincrement()) @db.UnsignedInt
-
-  name         String    @unique @db.VarChar(100)
-  display_name String    @db.VarChar(100)
-  description  String?   @db.Text
-
-  // Grouping
-  resource     String    @db.VarChar(50)
-  action       String    @db.VarChar(50)
-
-  // Status
-  is_active    Boolean   @default(true)
-
-  // Audit
-  created_at   DateTime  @default(now()) @db.Timestamp(0)
-  updated_at   DateTime  @default(now()) @updatedAt @db.Timestamp(0)
-
-  // Relations
-  roles        auth_role_permissions[]
+  id                    Int                     @id @default(autoincrement()) @db.UnsignedInt
+  name                  String                  @unique(map: "name") @db.VarChar(100)
+  display_name          String                  @db.VarChar(100)
+  description           String?                 @db.Text
+  resource              String                  @db.VarChar(50)
+  action                String                  @db.VarChar(50)
+  is_active             Boolean?                @default(true)
+  created_at            DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at            DateTime?               @default(now()) @db.Timestamp(0)
+  auth_role_permissions auth_role_permissions[]
 
   @@index([name], map: "idx_name")
   @@index([resource], map: "idx_resource")
   @@index([resource, action], map: "idx_resource_action")
 }
 
-// ============================================
-// Role-Permission Mapping
-// ============================================
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model auth_role_permissions {
-  id            Int       @id @default(autoincrement()) @db.UnsignedInt
-
-  role_id       Int       @db.UnsignedInt
-  permission_id Int       @db.UnsignedInt
-
-  created_at    DateTime  @default(now()) @db.Timestamp(0)
-
-  // Relations
-  role          auth_roles       @relation(fields: [role_id], references: [id], onDelete: Cascade)
-  permission    auth_permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+  id               Int              @id @default(autoincrement()) @db.UnsignedInt
+  role_id          Int              @db.UnsignedInt
+  permission_id    Int              @db.UnsignedInt
+  created_at       DateTime?        @default(now()) @db.Timestamp(0)
+  auth_roles       auth_roles       @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_role_permissions_ibfk_1")
+  auth_permissions auth_permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_role_permissions_ibfk_2")
 
   @@unique([role_id, permission_id], map: "unique_role_permission")
-  @@index([role_id], map: "idx_role")
   @@index([permission_id], map: "idx_permission")
+  @@index([role_id], map: "idx_role")
 }
 
-// ============================================
-// User-Role Mapping
-// ============================================
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_roles {
+  id                    Int                     @id @default(autoincrement()) @db.UnsignedInt
+  name                  String                  @unique(map: "name") @db.VarChar(50)
+  display_name          String                  @db.VarChar(100)
+  description           String?                 @db.Text
+  level                 Int?                    @default(0)
+  is_active             Boolean?                @default(true)
+  is_system             Boolean?                @default(false)
+  created_at            DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at            DateTime?               @default(now()) @db.Timestamp(0)
+  auth_role_permissions auth_role_permissions[]
+  auth_user_roles       auth_user_roles[]
+
+  @@index([level], map: "idx_level")
+  @@index([name], map: "idx_name")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_sessions {
+  id                                              Int         @id @default(autoincrement()) @db.UnsignedInt
+  user_id                                         Int         @db.UnsignedInt
+  token_hash                                      String      @unique(map: "unique_token_hash") @db.VarChar(255)
+  refresh_token_hash                              String?     @db.VarChar(255)
+  ip_address                                      String?     @db.VarChar(45)
+  user_agent                                      String?     @db.Text
+  device_name                                     String?     @db.VarChar(255)
+  expires_at                                      DateTime    @db.DateTime(0)
+  refresh_expires_at                              DateTime?   @db.DateTime(0)
+  last_activity_at                                DateTime?   @default(now()) @db.DateTime(0)
+  is_revoked                                      Boolean?    @default(false)
+  revoked_at                                      DateTime?   @db.DateTime(0)
+  revoked_by                                      Int?        @db.UnsignedInt
+  revoke_reason                                   String?     @db.VarChar(255)
+  created_at                                      DateTime?   @default(now()) @db.Timestamp(0)
+  auth_users_auth_sessions_user_idToauth_users    auth_users  @relation("auth_sessions_user_idToauth_users", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_sessions_ibfk_1")
+  auth_users_auth_sessions_revoked_byToauth_users auth_users? @relation("auth_sessions_revoked_byToauth_users", fields: [revoked_by], references: [id], onUpdate: NoAction, map: "auth_sessions_ibfk_2")
+
+  @@index([expires_at], map: "idx_expires")
+  @@index([last_activity_at], map: "idx_last_activity")
+  @@index([is_revoked], map: "idx_revoked")
+  @@index([user_id], map: "idx_user")
+  @@index([revoked_by], map: "revoked_by")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 model auth_user_roles {
-  id         Int       @id @default(autoincrement()) @db.UnsignedInt
-
-  user_id    Int       @db.UnsignedInt
-  role_id    Int       @db.UnsignedInt
-
-  expires_at DateTime? @db.DateTime(0)
-
-  created_at DateTime  @default(now()) @db.Timestamp(0)
-  created_by Int?      @db.UnsignedInt
-
-  // Relations
-  user       auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  role       auth_roles @relation(fields: [role_id], references: [id], onDelete: Cascade)
-  creator    auth_users? @relation("RoleAssignedBy", fields: [created_by], references: [id], onDelete: SetNull)
+  id                                                Int         @id @default(autoincrement()) @db.UnsignedInt
+  user_id                                           Int         @db.UnsignedInt
+  role_id                                           Int         @db.UnsignedInt
+  expires_at                                        DateTime?   @db.DateTime(0)
+  created_at                                        DateTime?   @default(now()) @db.Timestamp(0)
+  created_by                                        Int?        @db.UnsignedInt
+  auth_users_auth_user_roles_user_idToauth_users    auth_users  @relation("auth_user_roles_user_idToauth_users", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_user_roles_ibfk_1")
+  auth_roles                                        auth_roles  @relation(fields: [role_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_user_roles_ibfk_2")
+  auth_users_auth_user_roles_created_byToauth_users auth_users? @relation("auth_user_roles_created_byToauth_users", fields: [created_by], references: [id], onUpdate: NoAction, map: "auth_user_roles_ibfk_3")
 
   @@unique([user_id, role_id], map: "unique_user_role")
-  @@index([user_id], map: "idx_user")
+  @@index([created_by], map: "created_by")
+  @@index([expires_at], map: "idx_expires")
   @@index([role_id], map: "idx_role")
-  @@index([expires_at], map: "idx_expires")
-}
-
-// ============================================
-// Sessions Table
-// ============================================
-model auth_sessions {
-  id                  Int       @id @default(autoincrement()) @db.UnsignedInt
-
-  user_id             Int       @db.UnsignedInt
-
-  // Token info
-  token_hash          String    @unique @db.VarChar(255)
-  refresh_token_hash  String?   @db.VarChar(255)
-
-  // Session metadata
-  ip_address          String?   @db.VarChar(45)
-  user_agent          String?   @db.Text
-  device_name         String?   @db.VarChar(255)
-
-  // Expiry
-  expires_at          DateTime  @db.DateTime(0)
-  refresh_expires_at  DateTime? @db.DateTime(0)
-  last_activity_at    DateTime  @default(now()) @db.DateTime(0)
-
-  // Revocation
-  is_revoked          Boolean   @default(false)
-  revoked_at          DateTime? @db.DateTime(0)
-  revoked_by          Int?      @db.UnsignedInt
-  revoke_reason       String?   @db.VarChar(255)
-
-  created_at          DateTime  @default(now()) @db.Timestamp(0)
-
-  // Relations
-  user                auth_users  @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  revoker             auth_users? @relation("SessionRevokedBy", fields: [revoked_by], references: [id], onDelete: SetNull)
-
-  @@unique([token_hash], map: "unique_token_hash")
   @@index([user_id], map: "idx_user")
-  @@index([expires_at], map: "idx_expires")
-  @@index([is_revoked], map: "idx_revoked")
-  @@index([last_activity_at], map: "idx_last_activity")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model auth_users {
+  id                                                     Int                    @id @default(autoincrement()) @db.UnsignedInt
+  email                                                  String                 @unique(map: "email") @db.VarChar(255)
+  username                                               String                 @unique(map: "username") @db.VarChar(100)
+  password_hash                                          String                 @db.VarChar(255)
+  first_name                                             String?                @db.VarChar(100)
+  last_name                                              String?                @db.VarChar(100)
+  phone                                                  String?                @db.VarChar(20)
+  is_active                                              Boolean?               @default(true)
+  is_verified                                            Boolean?               @default(false)
+  is_locked                                              Boolean?               @default(false)
+  email_verified_at                                      DateTime?              @db.DateTime(0)
+  last_login_at                                          DateTime?              @db.DateTime(0)
+  last_login_ip                                          String?                @db.VarChar(45)
+  password_changed_at                                    DateTime?              @db.DateTime(0)
+  locked_at                                              DateTime?              @db.DateTime(0)
+  locked_until                                           DateTime?              @db.DateTime(0)
+  failed_login_attempts                                  Int?                   @default(0)
+  two_factor_enabled                                     Boolean?               @default(false)
+  two_factor_secret                                      String?                @db.VarChar(255)
+  created_at                                             DateTime?              @default(now()) @db.Timestamp(0)
+  updated_at                                             DateTime?              @default(now()) @db.Timestamp(0)
+  created_by                                             Int?                   @db.UnsignedInt
+  updated_by                                             Int?                   @db.UnsignedInt
+  auth_api_keys                                          auth_api_keys[]
+  auth_audit_logs                                        auth_audit_logs[]
+  auth_login_history                                     auth_login_history[]
+  auth_password_resets                                   auth_password_resets[]
+  auth_sessions_auth_sessions_user_idToauth_users        auth_sessions[]        @relation("auth_sessions_user_idToauth_users")
+  auth_sessions_auth_sessions_revoked_byToauth_users     auth_sessions[]        @relation("auth_sessions_revoked_byToauth_users")
+  auth_user_roles_auth_user_roles_user_idToauth_users    auth_user_roles[]      @relation("auth_user_roles_user_idToauth_users")
+  auth_user_roles_auth_user_roles_created_byToauth_users auth_user_roles[]      @relation("auth_user_roles_created_byToauth_users")
+  auth_users_auth_users_created_byToauth_users           auth_users?            @relation("auth_users_created_byToauth_users", fields: [created_by], references: [id], onUpdate: NoAction, map: "auth_users_ibfk_1")
+  other_auth_users_auth_users_created_byToauth_users     auth_users[]           @relation("auth_users_created_byToauth_users")
+  auth_users_auth_users_updated_byToauth_users           auth_users?            @relation("auth_users_updated_byToauth_users", fields: [updated_by], references: [id], onUpdate: NoAction, map: "auth_users_ibfk_2")
+  other_auth_users_auth_users_updated_byToauth_users     auth_users[]           @relation("auth_users_updated_byToauth_users")
+
+  // Finance relations
+  finance_accounts      finance_accounts[]
+  finance_categories    finance_categories[]
+  finance_transactions  finance_transactions[]
+  finance_savings       finance_savings[]
+  finance_budgets       finance_budgets[]
+  finance_recurring     finance_recurring[]
+
+  @@index([created_by], map: "created_by")
+  @@index([is_active], map: "idx_active")
+  @@index([email], map: "idx_email")
+  @@index([last_login_at], map: "idx_last_login")
+  @@index([username], map: "idx_username")
+  @@index([updated_by], map: "updated_by")
+}
+
+enum auth_audit_logs_status {
+  success
+  failure
+  error
 }
 
 // ============================================
-// Password Reset Tokens
+// Cache Table
 // ============================================
-model auth_password_resets {
+model cache {
   id         Int       @id @default(autoincrement()) @db.UnsignedInt
 
-  user_id    Int       @db.UnsignedInt
+  key        String    @unique @db.VarChar(255)
+  value      String    @db.LongText
 
-  token_hash String    @db.VarChar(255)
+  // Expiration
+  expires_at DateTime? @db.DateTime(0)
 
-  expires_at DateTime  @db.DateTime(0)
-  used_at    DateTime? @db.DateTime(0)
-
-  ip_address String?   @db.VarChar(45)
-
+  // Audit
   created_at DateTime  @default(now()) @db.Timestamp(0)
+  updated_at DateTime  @default(now()) @updatedAt @db.Timestamp(0)
 
-  // Relations
-  user       auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-  @@index([user_id], map: "idx_user")
-  @@index([token_hash], map: "idx_token")
+  @@index([key], map: "idx_key")
   @@index([expires_at], map: "idx_expires")
 }
 
 // ============================================
-// Audit Logs
+// Finance Management System
 // ============================================
-model auth_audit_logs {
-  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
 
-  // Actor
-  user_id       Int?      @db.UnsignedInt
-  username      String?   @db.VarChar(100)
+// ============================================
+// Finance Accounts (Rekening/Dompet)
+// ============================================
+model finance_accounts {
+  id             Int                    @id @default(autoincrement()) @db.UnsignedInt
+  user_id        Int                    @db.UnsignedInt
 
-  // Action
-  action        String    @db.VarChar(100)
-  resource      String?   @db.VarChar(100)
-  resource_id   String?   @db.VarChar(100)
+  // Account info
+  name           String                 @db.VarChar(100)
+  account_type   FinanceAccountType     @default(cash)
+
+  // Balance
+  balance        Decimal                @default(0) @db.Decimal(15, 2)
+  currency       String                 @default("IDR") @db.VarChar(10)
 
   // Details
-  description   String?   @db.Text
-  metadata      Json?
+  bank_name      String?                @db.VarChar(100)
+  account_number String?                @db.VarChar(50)
+  description    String?                @db.Text
 
-  // Result
-  status        AuditStatus @default(success)
-  error_message String?   @db.Text
-
-  // Request info
-  ip_address    String?   @db.VarChar(45)
-  user_agent    String?   @db.Text
-
-  created_at    DateTime  @default(now()) @db.Timestamp(0)
-
-  // Relations
-  user          auth_users? @relation(fields: [user_id], references: [id], onDelete: SetNull)
-
-  @@index([user_id], map: "idx_user")
-  @@index([action], map: "idx_action")
-  @@index([resource, resource_id], map: "idx_resource")
-  @@index([created_at], map: "idx_created")
-  @@index([status], map: "idx_status")
-}
-
-// ============================================
-// API Keys
-// ============================================
-model auth_api_keys {
-  id           Int       @id @default(autoincrement()) @db.UnsignedInt
-
-  user_id      Int       @db.UnsignedInt
-
-  name         String    @db.VarChar(100)
-  key_hash     String    @unique @db.VarChar(255)
-  key_prefix   String    @db.VarChar(20)
-
-  // Scope
-  scopes       Json?
+  // Icon/Color for UI
+  icon           String?                @db.VarChar(50)
+  color          String?                @db.VarChar(20)
 
   // Status
-  is_active    Boolean   @default(true)
+  is_active      Boolean                @default(true)
 
-  // Usage
-  last_used_at DateTime? @db.DateTime(0)
-  usage_count  Int       @default(0)
-
-  // Expiry
-  expires_at   DateTime? @db.DateTime(0)
-
-  created_at   DateTime  @default(now()) @db.Timestamp(0)
-  revoked_at   DateTime? @db.DateTime(0)
+  // Audit
+  created_at     DateTime               @default(now()) @db.Timestamp(0)
+  updated_at     DateTime               @default(now()) @updatedAt @db.Timestamp(0)
 
   // Relations
-  user         auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user           auth_users             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions   finance_transactions[]
+  savings        finance_savings[]
 
-  @@unique([key_hash], map: "unique_key_hash")
   @@index([user_id], map: "idx_user")
-  @@index([key_prefix], map: "idx_prefix")
   @@index([is_active], map: "idx_active")
 }
 
 // ============================================
-// Login History
+// Finance Categories (Kategori Transaksi)
 // ============================================
-model auth_login_history {
-  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+model finance_categories {
+  id            Int                     @id @default(autoincrement()) @db.UnsignedInt
+  user_id       Int?                    @db.UnsignedInt
 
-  user_id        Int?      @db.UnsignedInt
-  email          String?   @db.VarChar(255)
+  // Category info
+  name          String                  @db.VarChar(100)
+  category_type FinanceCategoryType
 
-  // Result
-  success        Boolean
-  failure_reason String?   @db.VarChar(255)
+  // UI
+  icon          String?                 @db.VarChar(50)
+  color         String?                 @db.VarChar(20)
 
-  // Request info
-  ip_address     String?   @db.VarChar(45)
-  user_agent     String?   @db.Text
-  location       String?   @db.VarChar(255)
+  // System category (can't be deleted)
+  is_system     Boolean                 @default(false)
+  is_active     Boolean                 @default(true)
 
-  created_at     DateTime  @default(now()) @db.Timestamp(0)
+  // Audit
+  created_at    DateTime                @default(now()) @db.Timestamp(0)
+  updated_at    DateTime                @default(now()) @updatedAt @db.Timestamp(0)
 
   // Relations
-  user           auth_users? @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  user          auth_users?             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions  finance_transactions[]
+  budgets       finance_budgets[]
 
   @@index([user_id], map: "idx_user")
-  @@index([email], map: "idx_email")
-  @@index([success], map: "idx_success")
-  @@index([created_at], map: "idx_created")
-  @@index([ip_address], map: "idx_ip")
+  @@index([category_type], map: "idx_type")
+  @@index([is_active], map: "idx_active")
 }
 
 // ============================================
-// Auth Enums
+// Finance Transactions (Transaksi Harian)
 // ============================================
-enum AuditStatus {
-  success
-  failure
-  error
+model finance_transactions {
+  id               BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          Int                     @db.UnsignedInt
+  account_id       Int                     @db.UnsignedInt
+  category_id      Int                     @db.UnsignedInt
+
+  // Transaction details
+  transaction_type FinanceTransactionType
+  amount           Decimal                 @db.Decimal(15, 2)
+  currency         String                  @default("IDR") @db.VarChar(10)
+
+  // Date and description
+  transaction_date DateTime                @db.Date
+  description      String?                 @db.Text
+  notes            String?                 @db.Text
+
+  // Optional: Receipt/Attachment
+  attachment_url   String?                 @db.VarChar(500)
+
+  // Tags for filtering
+  tags             String?                 @db.VarChar(255)
+
+  // Status
+  is_recurring     Boolean                 @default(false)
+  recurring_id     Int?                    @db.UnsignedInt
+
+  // Audit
+  created_at       DateTime                @default(now()) @db.Timestamp(0)
+  updated_at       DateTime                @default(now()) @updatedAt @db.Timestamp(0)
+
+  // Relations
+  user             auth_users              @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  account          finance_accounts        @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  category         finance_categories      @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  recurring        finance_recurring?      @relation(fields: [recurring_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id], map: "idx_user")
+  @@index([account_id], map: "idx_account")
+  @@index([category_id], map: "idx_category")
+  @@index([transaction_date], map: "idx_date")
+  @@index([transaction_type], map: "idx_type")
+  @@index([user_id, transaction_date], map: "idx_user_date")
+}
+
+// ============================================
+// Finance Savings (Tabungan/Target)
+// ============================================
+model finance_savings {
+  id                  Int                   @id @default(autoincrement()) @db.UnsignedInt
+  user_id             Int                   @db.UnsignedInt
+  account_id          Int?                  @db.UnsignedInt
+
+  // Savings goal info
+  name                String                @db.VarChar(100)
+  description         String?               @db.Text
+
+  // Target
+  target_amount       Decimal               @db.Decimal(15, 2)
+  current_amount      Decimal               @default(0) @db.Decimal(15, 2)
+  currency            String                @default("IDR") @db.VarChar(10)
+
+  // Timeline
+  start_date          DateTime              @db.Date
+  target_date         DateTime?             @db.Date
+
+  // Progress
+  progress_percentage Decimal               @default(0) @db.Decimal(5, 2)
+
+  // UI
+  icon                String?               @db.VarChar(50)
+  color               String?               @db.VarChar(20)
+
+  // Status
+  status              FinanceSavingsStatus  @default(active)
+  completed_at        DateTime?             @db.DateTime(0)
+
+  // Audit
+  created_at          DateTime              @default(now()) @db.Timestamp(0)
+  updated_at          DateTime              @default(now()) @updatedAt @db.Timestamp(0)
+
+  // Relations
+  user                auth_users            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  account             finance_accounts?     @relation(fields: [account_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id], map: "idx_user")
+  @@index([status], map: "idx_status")
+  @@index([target_date], map: "idx_target_date")
+}
+
+// ============================================
+// Finance Budgets (Anggaran Bulanan)
+// ============================================
+model finance_budgets {
+  id              Int                @id @default(autoincrement()) @db.UnsignedInt
+  user_id         Int                @db.UnsignedInt
+  category_id     Int                @db.UnsignedInt
+
+  // Budget period
+  month           Int                @db.TinyInt
+  year            Int                @db.Year
+
+  // Budget amounts
+  budget_amount   Decimal            @db.Decimal(15, 2)
+  spent_amount    Decimal            @default(0) @db.Decimal(15, 2)
+  currency        String             @default("IDR") @db.VarChar(10)
+
+  // Progress
+  percentage_used Decimal            @default(0) @db.Decimal(5, 2)
+
+  // Alert threshold (%)
+  alert_threshold Int?               @db.TinyInt
+
+  // Audit
+  created_at      DateTime           @default(now()) @db.Timestamp(0)
+  updated_at      DateTime           @default(now()) @updatedAt @db.Timestamp(0)
+
+  // Relations
+  user            auth_users         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  category        finance_categories @relation(fields: [category_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, category_id, month, year], map: "unique_user_category_period")
+  @@index([user_id], map: "idx_user")
+  @@index([year, month], map: "idx_period")
+}
+
+// ============================================
+// Finance Recurring (Transaksi Berulang)
+// ============================================
+model finance_recurring {
+  id               Int                        @id @default(autoincrement()) @db.UnsignedInt
+  user_id          Int                        @db.UnsignedInt
+
+  // Template info
+  name             String                     @db.VarChar(100)
+  description      String?                    @db.Text
+
+  // Transaction template
+  transaction_type FinanceTransactionType
+  amount           Decimal                    @db.Decimal(15, 2)
+  currency         String                     @default("IDR") @db.VarChar(10)
+  category_id      Int                        @db.UnsignedInt
+  account_id       Int                        @db.UnsignedInt
+
+  // Recurrence pattern
+  frequency        FinanceRecurringFrequency
+  interval         Int                        @default(1) @db.TinyInt
+
+  // Schedule
+  start_date       DateTime                   @db.Date
+  end_date         DateTime?                  @db.Date
+  next_due_date    DateTime?                  @db.Date
+
+  // Day of month (for monthly)
+  day_of_month     Int?                       @db.TinyInt
+
+  // Status
+  is_active        Boolean                    @default(true)
+  auto_create      Boolean                    @default(false)
+
+  // Audit
+  created_at       DateTime                   @default(now()) @db.Timestamp(0)
+  updated_at       DateTime                   @default(now()) @updatedAt @db.Timestamp(0)
+
+  // Relations
+  user             auth_users                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  transactions     finance_transactions[]
+
+  @@index([user_id], map: "idx_user")
+  @@index([next_due_date], map: "idx_next_due")
+  @@index([is_active], map: "idx_active")
+}
+
+// ============================================
+// Finance Enums
+// ============================================
+
+enum FinanceAccountType {
+  cash
+  bank
+  ewallet
+  credit_card
+  investment
+  other
+}
+
+enum FinanceCategoryType {
+  income
+  expense
+}
+
+enum FinanceTransactionType {
+  income
+  expense
+  transfer
+}
+
+enum FinanceSavingsStatus {
+  active
+  completed
+  cancelled
+}
+
+enum FinanceRecurringFrequency {
+  daily
+  weekly
+  monthly
+  yearly
 }

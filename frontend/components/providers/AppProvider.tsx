@@ -177,6 +177,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [activities, setActivities] = useState(seed.ACTIVITIES)
   const [cards, setCards] = useState(seed.CARDS)
   const [spend, setSpend] = useState(seed.SPEND)
+
+  // Fetch accounts, cards, wallets, and balance from database on mount
+  useEffect(() => {
+    async function loadFinanceData() {
+      try {
+        const { financeAccountsApi } = await import('@/lib/api/financeAccounts')
+        const { financeAccountToCard, financeAccountToWallet, calculateTotalBalance } = await import('@/lib/api/mappers')
+
+        const accounts = await financeAccountsApi.getAll()
+
+        // Map credit card accounts to cards
+        const fetchedCards = accounts
+          .map(financeAccountToCard)
+          .filter((card): card is NonNullable<typeof card> => card !== null)
+        if (fetchedCards.length > 0) {
+          setCards(fetchedCards)
+        }
+
+        // Map all accounts to wallets
+        const fetchedWallets = accounts.map(financeAccountToWallet)
+        if (fetchedWallets.length > 0) {
+          setWallets(fetchedWallets)
+        }
+
+        // Calculate total balance from all active accounts
+        const totalBalance = calculateTotalBalance(accounts, currency)
+        if (totalBalance > 0) {
+          setBalance(totalBalance)
+        }
+      } catch (error) {
+        console.error('Failed to fetch finance data from database:', error)
+        // Keep using seed data as fallback
+      }
+    }
+    loadFinanceData()
+  }, [])
   const [notifications, setNotifications] = useState(seed.NOTIFICATIONS)
   const [contacts, setContacts] = useState(seed.CONTACTS)
   const [conversations, setConversations] = useState(seed.CONVERSATIONS)

@@ -1,16 +1,31 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { env } from './config/env.js';
-import { logger } from './utils/logger.js';
+import { connectDatabase, disconnectDatabase } from './utils/prisma.js';
+import { financeAccountRoutes } from './routes/financeAccountRoutes.js';
 
 async function start() {
   const fastify = Fastify({
-    logger: logger,
+    logger: {
+      level: env.LOG_LEVEL || 'info',
+      transport: env.LOG_PRETTY && env.NODE_ENV === 'development'
+        ? {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'HH:MM:ss',
+              ignore: 'pid,hostname',
+            },
+          }
+        : undefined,
+    },
   });
 
   await fastify.register(cors, {
     origin: env.WS_CORS_ORIGIN,
   });
+
+  await connectDatabase();
 
   fastify.get('/health', async () => {
     return {
@@ -28,26 +43,29 @@ async function start() {
     };
   });
 
+  await fastify.register(financeAccountRoutes, { prefix: '/api/finance' });
+
   try {
     await fastify.listen({
       port: env.PORT,
       host: env.HOST
     });
 
-    logger.info(`Server listening on ${env.HOST}:${env.PORT}`);
-    logger.info(`Environment: ${env.NODE_ENV}`);
-    logger.info(`Health check: http://${env.HOST}:${env.PORT}/health`);
+    fastify.log.info(`Server listening on ${env.HOST}:${env.PORT}`);
+    fastify.log.info(`Environment: ${env.NODE_ENV}`);
+    fastify.log.info(`Health check: http://${env.HOST}:${env.PORT}/health`);
   } catch (err) {
-    logger.error(err);
+    fastify.log.error(err);
     process.exit(1);
   }
 
   const shutdown = async (signal: string) => {
-    logger.info(`${signal} received, shutting down gracefully...`);
+    fastify.log.info(`${signal} received, shutting down gracefully...`);
 
     await fastify.close();
+    await disconnectDatabase();
 
-    logger.info('Shutdown complete');
+    fastify.log.info('Shutdown complete');
     process.exit(0);
   };
 
@@ -56,6 +74,6 @@ async function start() {
 }
 
 start().catch((err) => {
-  logger.error({ err }, 'Failed to start server');
+  console.error('Failed to start server:', err);
   process.exit(1);
 });

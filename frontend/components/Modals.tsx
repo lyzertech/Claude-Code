@@ -188,28 +188,64 @@ function AddCardForm({ onClose }: AddCardFormProps) {
   const [skin, setSkin] = useState('ocean')
   const [kind, setKind] = useState<'Virtual' | 'Physical'>('Virtual')
   const [holder, setHolder] = useState((user as User).name)
+  const [accountNumber, setAccountNumber] = useState('')
+  const [loading, setLoading] = useState(false)
   const [draft] = useState(() => ({
-    number: `5${randomDigits(3)} ${randomDigits(4)} ${randomDigits(4)} ${randomDigits(4)}`,
     cvv: randomDigits(3),
   }))
   const preview: CardPreview = {
     id: 'preview',
     skin,
     holder,
-    number: draft.number,
+    number: accountNumber || '•••• •••• •••• ••••',
     exp: '10/31',
     cvv: draft.cvv,
     status: 'Active',
     frozen: false,
   }
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setCards((c: any) => [
-      ...c,
-      { ...preview, id: uid(), controls: { online: true, contactless: kind === 'Physical', atm: kind === 'Physical', abroad: false } },
-    ])
-    toast(`${kind} card added`, `Card •••• ${draft.number.slice(-4)} is ready to use.`, { icon: 'card' })
-    onClose()
+    setLoading(true)
+    try {
+      const { financeAccountsApi } = await import('@/lib/api/financeAccounts')
+      const account = await financeAccountsApi.create({
+        name: holder,
+        account_type: 'credit_card',
+        account_number: accountNumber,
+        bank_name: kind === 'Virtual' ? 'Virtual Card' : 'Physical Card',
+        description: JSON.stringify({
+          skin,
+          kind,
+          cvv: draft.cvv,
+          exp: '10/31',
+          controls: { online: true, contactless: kind === 'Physical', atm: kind === 'Physical', abroad: false }
+        }),
+        color: skin,
+        balance: 0,
+      })
+
+      setCards((c: any) => [
+        ...c,
+        {
+          id: account.id.toString(),
+          skin,
+          holder,
+          number: accountNumber,
+          exp: '10/31',
+          cvv: draft.cvv,
+          status: 'Active',
+          frozen: false,
+          controls: { online: true, contactless: kind === 'Physical', atm: kind === 'Physical', abroad: false }
+        },
+      ])
+      toast(`${kind} card added`, `Card •••• ${accountNumber.slice(-4)} is ready to use.`, { icon: 'card' })
+      onClose()
+    } catch (error) {
+      console.error('Failed to create card:', error)
+      toast('Error', 'Failed to create card. Please try again.', { icon: 'alert' })
+    } finally {
+      setLoading(false)
+    }
   }
   return (
     <form className="form" onSubmit={submit}>
@@ -232,9 +268,18 @@ function AddCardForm({ onClose }: AddCardFormProps) {
         <span>Name on card</span>
         <input value={holder} onChange={(e: ChangeEvent<HTMLInputElement>) => setHolder(e.target.value)} />
       </label>
-      <button type="submit" className="btn solid lg block" disabled={!holder.trim()}>
+      <label className="field">
+        <span>Card number</span>
+        <input
+          value={accountNumber}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setAccountNumber(e.target.value)}
+          placeholder="1234 5678 9012 3456"
+          maxLength={19}
+        />
+      </label>
+      <button type="submit" className="btn solid lg block" disabled={!holder.trim() || !accountNumber.trim() || loading}>
         <Icon name="plus" size={18} />
-        Create card
+        {loading ? 'Creating...' : 'Create card'}
       </button>
     </form>
   )
