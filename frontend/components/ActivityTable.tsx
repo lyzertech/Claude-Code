@@ -9,12 +9,13 @@ import { saveFile, toCsv } from '../lib/csv'
 const STATUSES = ['Completed', 'Pending', 'In Progress'] as const
 type StatusType = typeof STATUSES[number]
 
-interface Activity {
+export interface Activity {
   key: string
   id: string
   title: string
   logo: string
   price: number
+  currency?: string
   status: StatusType
   date: string
   dir: 'in' | 'out'
@@ -98,10 +99,13 @@ function RowMenu({ row }: RowMenuProps) {
 interface ActivityTableProps {
   variant?: 'compact' | 'full'
   initialSelected?: string[]
+  data?: Activity[]
 }
 
-export default function ActivityTable({ variant = 'compact', initialSelected = [] }: ActivityTableProps) {
+export default function ActivityTable({ variant = 'compact', initialSelected = [], data }: ActivityTableProps) {
   const { activities, openModal, updateActivity, removeActivities, toast } = useApp()
+  const tableActivities = data ?? activities
+  const tableKeys = tableActivities.map((activity) => activity.key)
   const full = variant === 'full'
   const [q, setQ] = useState('')
   const [statuses, setStatuses] = useState<StatusType[]>([...STATUSES])
@@ -114,7 +118,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase()
-    let rows = (activities as Activity[]).filter((a) => !term || a.title.toLowerCase().includes(term) || a.id.toLowerCase().includes(term))
+    let rows = (tableActivities as Activity[]).filter((a) => !term || a.title.toLowerCase().includes(term) || a.id.toLowerCase().includes(term))
     rows = full ? rows.filter((a) => tab === 'All' || a.status === tab) : rows.filter((a) => statuses.includes(a.status))
     if (sort.by) {
       const k = sort.by
@@ -125,13 +129,13 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
       })
     }
     return rows
-  }, [activities, q, statuses, tab, sort, full])
+  }, [tableActivities, q, statuses, tab, sort, full])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const current = Math.min(page, pages)
   const rows = full ? filtered.slice((current - 1) * pageSize, current * pageSize) : filtered.slice(0, 5)
   const visibleKeys = rows.map((r) => r.key)
-  const live = selected.filter((k) => (activities as Activity[]).some((a) => a.key === k))
+  const live = selected.filter((k) => tableKeys.includes(k))
   const allOn = rows.length > 0 && visibleKeys.every((k) => live.includes(k))
   const someOn = visibleKeys.some((k) => live.includes(k))
 
@@ -139,7 +143,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
   const toggle = (k: string) => setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))
   const sortBy = (by: string) => setSort((s) => (s.by === by ? { by, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { by, dir: 'desc' }))
 
-  const counts: Record<string, number> = STATUSES.reduce((m, s) => ({ ...m, [s]: (activities as Activity[]).filter((a) => a.status === s).length }), {})
+  const counts: Record<string, number> = STATUSES.reduce((m, s) => ({ ...m, [s]: (tableActivities as Activity[]).filter((a) => a.status === s).length }), {})
 
   const exportCsv = () => {
     const rows = filtered.map(a => ({ ...a, price: money(a.price) }))
@@ -276,7 +280,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
             </span>
             <span role="cell" className={r.dir === 'in' && full ? 'pos' : ''}>
               {full && r.dir === 'in' ? '+' : ''}
-              {money(r.price, '$', 0)}
+              {money(r.price, r.currency === 'IDR' ? 'Rp' : '$', 0)}
             </span>
             <span role="cell">
               <Status value={r.status} />
@@ -315,7 +319,7 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
         <button
           type="button"
           onClick={() => {
-            updateActivity(live, { status: 'Completed' })
+            if (!data) updateActivity(live, { status: 'Completed' })
             toast('Updated', `${live.length} transactions marked as completed.`)
             setSelected([])
           }}
@@ -327,8 +331,8 @@ export default function ActivityTable({ variant = 'compact', initialSelected = [
           type="button"
           className="danger"
           onClick={() => {
-            removeActivities(live)
-            toast('Removed', `${live.length} transactions deleted.`, { icon: 'trash' })
+            if (!data) removeActivities(live)
+            toast(data ? 'Database transactions cannot be deleted here' : 'Removed', data ? 'Transaction deletion is not available.' : `${live.length} transactions deleted.`, { icon: 'trash' })
             setSelected([])
           }}
         >

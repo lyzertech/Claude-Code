@@ -9,7 +9,7 @@ import SideRail from '@/components/SideRail'
 // @ts-ignore
 import CommandPalette from '@/components/CommandPalette'
 // @ts-ignore
-import { ActivityModal, AddCardModal, LogoutModal, RequestModal, TransferModal } from '@/components/Modals'
+import { ActivityModal, AddCardModal, LogoutModal, RequestModal, TransactionModal, TransferModal } from '@/components/Modals'
 // @ts-ignore
 import { Toasts } from '@/components/ui'
 // @ts-ignore
@@ -96,6 +96,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
       <TransferModal open={modal?.type === 'transfer'} payload={modal?.payload} onClose={closeModal} />
       <RequestModal open={modal?.type === 'request'} payload={modal?.payload} onClose={closeModal} />
+      <TransactionModal open={modal?.type === 'transaction'} onClose={closeModal} />
       <AddCardModal open={modal?.type === 'addCard'} onClose={closeModal} />
       <ActivityModal open={modal?.type === 'activity'} payload={modal?.payload} onClose={closeModal} />
       <LogoutModal open={modal?.type === 'logout'} onClose={closeModal} />

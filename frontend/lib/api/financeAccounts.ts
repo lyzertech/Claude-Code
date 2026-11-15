@@ -95,6 +95,35 @@ export const financeAccountsApi = {
     }
   },
 
+  async createTransfer(input: { account_id: number; destination_account_id: number; amount: number; note?: string }) {
+    const response = await fetch(`${API_BASE_URL}/api/finance/transfers`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Failed to record transfer');
+    return data.data;
+  },
+
+  async getTransactions() {
+    const response = await fetch(`${API_BASE_URL}/api/finance/transactions`);
+    if (!response.ok) throw new Error('Failed to fetch transactions');
+    const data = await response.json();
+    return data.data;
+  },
+
+  async createTransaction(input: { account_id: number; transaction_type: 'income' | 'expense'; amount: number; category: string; note?: string }) {
+    const response = await fetch(`${API_BASE_URL}/api/finance/transactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Failed to record transaction');
+    return data.data;
+  },
+
   async getTotalBalance(): Promise<Record<string, number>> {
     const response = await fetch(`${API_BASE_URL}/api/finance/accounts/balance`);
     if (!response.ok) {

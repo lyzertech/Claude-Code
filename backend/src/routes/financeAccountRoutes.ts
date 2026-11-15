@@ -6,6 +6,9 @@ export async function financeAccountRoutes(fastify: FastifyInstance) {
   fastify.get('/accounts/balance', financeAccountController.getTotalBalance);
   fastify.get('/accounts/:id', financeAccountController.getAccount);
   fastify.post('/accounts', financeAccountController.createAccount);
+  fastify.post('/transfers', financeAccountController.createTransfer);
+  fastify.get('/transactions', financeAccountController.getTransactions);
+  fastify.post('/transactions', financeAccountController.createTransaction);
   fastify.put('/accounts/:id', financeAccountController.updateAccount);
   fastify.delete('/accounts/:id', financeAccountController.deleteAccount);
 }

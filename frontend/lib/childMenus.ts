@@ -102,4 +102,5 @@ export const CHILD_MENUS: ChildMenus = {
     { id: 'chart', label: 'Chart', path: '/design/chart' },
     { id: 'reports', label: 'Reports', path: '/design/reports' },
   ],
+  chat: [{ id: 'overview', label: 'Chat', path: '/chat' }],
 }

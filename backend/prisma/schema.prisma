@@ -518,6 +518,23 @@ model finance_recurring {
 }
 
 // ============================================
+// Claude Code Chat Configuration
+// ============================================
+model chat_config {
+  id              Int      @id @default(autoincrement()) @db.UnsignedInt
+  provider        String   @default("claude_code_cli") @db.VarChar(50)
+  api_url         String?  @db.VarChar(2048)
+  model           String   @default("claude-sonnet-5-5") @db.VarChar(100)
+  max_tokens      Int?     @default(4096) @db.UnsignedInt
+  timeout_seconds Int      @default(120) @db.UnsignedInt
+  is_active       Boolean  @default(false)
+  created_at      DateTime @default(now()) @db.Timestamp(0)
+  updated_at      DateTime @updatedAt @db.Timestamp(0)
+
+  @@index([is_active], map: "idx_chat_config_active")
+}
+
+// ============================================
 // Finance Enums
 // ============================================
 

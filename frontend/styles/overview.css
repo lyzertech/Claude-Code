@@ -25,6 +25,8 @@
   flex-direction: column;
 }
 .bal-head {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -768,11 +770,9 @@
   gap: 14px;
   overflow-x: auto;
   padding: 2px 20px 4px 0;
-  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   scroll-snap-type: x mandatory;
-}
-.cards-track::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 .cards-track .bank-card {
   scroll-snap-align: start;

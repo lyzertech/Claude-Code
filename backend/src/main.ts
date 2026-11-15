@@ -3,6 +3,7 @@ import cors from '@fastify/cors';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './utils/prisma.js';
 import { financeAccountRoutes } from './routes/financeAccountRoutes.js';
+import { chatConfigRoutes } from './routes/chatConfigRoutes.js';
 
 async function start() {
   const fastify = Fastify({
@@ -44,6 +45,7 @@ async function start() {
   });
 
   await fastify.register(financeAccountRoutes, { prefix: '/api/finance' });
+  await fastify.register(chatConfigRoutes, { prefix: '/api/chat' });
 
   try {
     await fastify.listen({

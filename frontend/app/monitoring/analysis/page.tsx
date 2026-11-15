@@ -672,12 +672,7 @@ export default function Analysis() {
 
   return (
     <>
-      <PageHead title="Analysis" sub="Energy analysis and consumption monitoring.">
-        <button type="button" className="btn solid lg">
-          <Icon name="chart" size={18} />
-          Generate Report
-        </button>
-      </PageHead>
+      <PageHead title="Analysis" sub="Energy analysis and consumption monitoring." />
 
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented

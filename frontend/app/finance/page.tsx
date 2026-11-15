@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Icon from '@/components/Icon'
 import BankCard from '@/components/BankCard'
 import ActivityTable from '@/components/ActivityTable'
@@ -9,6 +9,8 @@ import { PnlChart } from '@/components/Charts'
 import { CountUp, Delta, PageHead, Popover } from '@/components/ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money } from '@/lib/format'
+import { financeAccountsApi } from '@/lib/api/financeAccounts'
+import type { Activity } from '@/components/ActivityTable'
 import { CURRENCIES, PNL, STATS } from '@/data/seed'
 
 function WalletCard({ w, i, delay }: { w: any; i: number; delay: number }) {
@@ -63,8 +65,25 @@ function WalletCard({ w, i, delay }: { w: any; i: number; delay: number }) {
 }
 
 export default function Finance() {
-  const { user, currency, setCurrency, balance, wallets, spend, cards, openModal, go, booting } = useApp()
+  const { user, currency, setCurrency, balance, balancesByCurrency, wallets, spend, cards, openModal, go, booting, modal } = useApp()
+  const [transactions, setTransactions] = useState<Activity[]>([])
   const [hot, setHot] = useState('earnings')
+
+  useEffect(() => {
+    financeAccountsApi.getTransactions().then((rows) => {
+      setTransactions(rows.map((row: any) => ({
+        key: String(row.id),
+        id: String(row.id),
+        title: row.description || row.category?.name || 'Transaction',
+        logo: row.transaction_type === 'income' ? 'arrowDown' : 'transfer',
+        price: Number(row.amount),
+        currency: row.currency,
+        status: 'Completed',
+        date: row.transaction_date,
+        dir: row.transaction_type === 'income' ? 'in' : 'out',
+      })))
+    }).catch((error) => console.error('Failed to fetch finance transactions:', error))
+  }, [modal?.type])
   const [curOpen, setCurOpen] = useState(false)
   const [flipped, setFlipped] = useState<string | null>(null)
   const cur = CURRENCIES[currency]
@@ -110,7 +129,7 @@ export default function Finance() {
           </div>
 
           <div className="bal-amount rv" style={{ '--i': 1 } as any}>
-            <CountUp value={balance * cur.rate} format={(n: number) => money(n, cur.symbol)} delay={lead} duration={1700} />
+            <CountUp value={currency === 'IDR' ? balancesByCurrency.IDR || 0 : balance * cur.rate} format={(n: number) => money(n, cur.symbol)} delay={lead} duration={1700} />
           </div>
           <div className="bal-delta rv" style={{ '--i': 2 } as any}>
             <Delta value={5} />
@@ -122,7 +141,7 @@ export default function Finance() {
               <Icon name="transfer" size={20} />
               Transfer
             </button>
-            <button type="button" className="btn soft xl" onClick={() => openModal('request')}>
+            <button type="button" className="btn soft xl" onClick={() => openModal('transaction')}>
               <Icon name="transfer" size={20} />
               Request
             </button>
@@ -234,7 +253,7 @@ export default function Finance() {
 
         {/* ---------------- Recent activities ---------------- */}
         <section className="card activity-card" style={{ '--d': '300ms' } as any}>
-          <ActivityTable initialSelected={['a4']} />
+          <ActivityTable initialSelected={[]} data={transactions} />
         </section>
       </div>
     </>

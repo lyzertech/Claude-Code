@@ -1,4 +1,4 @@
-import { useState, FormEvent, ChangeEvent, CSSProperties } from 'react'
+import { useState, useEffect, FormEvent, ChangeEvent, CSSProperties } from 'react'
 import Icon, { IconName } from './Icon'
 import BankCard from './BankCard'
 import { ActivityLogo, Persona } from './Brand'
@@ -6,8 +6,19 @@ import { Modal, Segmented, Status } from './ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money, stamp, uid } from '../lib/format'
 import { saveFile } from '../lib/csv'
+import { FinanceAccount, financeAccountsApi } from '@/lib/api/financeAccounts'
 
 const QUICK = [50, 100, 250, 500, 1000]
+const QUICK_IDR = [50000, 100000, 250000, 500000, 1000000]
+const formatAmount = (amount: string) => {
+  const [whole, fraction] = amount.split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return fraction === undefined ? grouped : `${grouped},${fraction}`
+}
+const parseAmount = (display: string) => {
+  const normalized = display.replace(/\./g, '').replace(',', '.')
+  return /^\d*\.?\d*$/.test(normalized) ? normalized : ''
+}
 
 interface SuccessProps {
   title: string
@@ -51,20 +62,50 @@ interface Contact {
 }
 
 function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
-  const { contacts, balance, sendMoney, requestMoney } = useApp()
+  const { contacts, balance, sendMoney, requestMoney, toast, refreshFinanceData } = useApp()
+  const [accounts, setAccounts] = useState<FinanceAccount[]>([])
   const [who, setWho] = useState(initial?.to ?? initial?.from ?? '')
+  const [sourceId, setSourceId] = useState('')
   const [amount, setAmount] = useState(initial?.amount ? String(initial.amount) : '')
   const [note, setNote] = useState('')
   const [done, setDone] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const value = Number(amount)
-  const tooMuch = mode === 'send' && value > balance
-  const valid = who.trim() && value > 0 && !tooMuch
+  const source = accounts.find((account) => String(account.id) === sourceId)
+  const destination = accounts.find((account) => String(account.id) === who && account.id !== source?.id)
+  const tooMuch = mode === 'send' && value > Number(source?.balance ?? 0)
+  const valid = mode === 'send' ? Boolean(source && destination && Number.isInteger(value) && value > 0 && !tooMuch) : Boolean(who.trim() && value > 0)
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    if (mode !== 'send') return
+    financeAccountsApi.getAll().then((rows) => {
+      const idrAccounts = rows.filter((account) => account.currency.trim().toUpperCase() === 'IDR')
+      setAccounts(idrAccounts)
+      setSourceId(String(idrAccounts[0]?.id ?? ''))
+    }).catch(() => setError('Could not load bank accounts.'))
+  }, [mode])
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!valid) return
-    if (mode === 'send') sendMoney({ to: who.trim(), amount: value, note })
-    else requestMoney({ from: who.trim(), amount: value, note })
+    if (mode === 'send') {
+      setLoading(true)
+      setError('')
+      try {
+        await financeAccountsApi.createTransfer({ account_id: Number(sourceId), destination_account_id: Number(who), amount: value, note })
+        await refreshFinanceData()
+        setDone(true)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to record transfer.'
+        setError(message)
+        toast('Transfer failed', message, { icon: 'alert' })
+      } finally {
+        setLoading(false)
+      }
+      return
+    }
+    requestMoney({ from: who.trim(), amount: value, note })
     setDone(true)
   }
 
@@ -72,7 +113,7 @@ function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
     return (
       <Success
         title={mode === 'send' ? 'Money sent' : 'Request sent'}
-        body={mode === 'send' ? `${money(value)} is on its way to ${who}.` : `${who} will be asked to pay ${money(value)}.`}
+        body={mode === 'send' ? `${money(value, 'Rp', 0)} was transferred to ${accounts.find((account) => String(account.id) === who)?.name || 'the selected account'}.` : `${who} will be asked to pay ${money(value)}.`}
         onDone={onClose}
       />
     )
@@ -80,36 +121,58 @@ function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
   const favs = (contacts as Contact[]).filter((c) => c.fav)
   return (
     <form onSubmit={submit} className="form">
-      <div className="field">
-        <span>{mode === 'send' ? 'Send to' : 'Request from'}</span>
-        <div className="quick-people">
-          {favs.map((c) => (
-            <button key={c.id} type="button" className={`qp ${who === c.name ? 'on' : ''}`} onClick={() => setWho(c.name)}>
-              <Persona name={c.name} hue={c.hue} size={38} />
-              <small>{c.name.split(' ')[0]}</small>
-            </button>
-          ))}
+      {mode === 'send' ? (
+        <>
+          <label className="field">
+            <span>Send from</span>
+            <select value={sourceId} onChange={(e) => setSourceId(e.target.value)} disabled={!accounts.length}>
+              {!accounts.length ? <option value="">No IDR accounts available</option> : null}
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>{account.name} · {account.account_number || 'Account'} · {money(Number(account.balance), 'Rp', 0)}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Send to</span>
+            <select value={who} onChange={(e) => setWho(e.target.value)} disabled={!accounts.length}>
+              <option value="">{accounts.length ? 'Select destination bank' : 'No IDR accounts available'}</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>{account.name} · {account.account_number || 'Account'} · {money(Number(account.balance), 'Rp', 0)}</option>
+              ))}
+            </select>
+          </label>
+          {!accounts.length && !error ? <small>No active IDR bank accounts are available.</small> : null}
+        </>
+      ) : (
+        <div className="field">
+          <span>Request from</span>
+          <div className="quick-people">
+            {favs.map((c) => (
+              <button key={c.id} type="button" className={`qp ${who === c.name ? 'on' : ''}`} onClick={() => setWho(c.name)}>
+                <Persona name={c.name} hue={c.hue} size={38} />
+                <small>{c.name.split(' ')[0]}</small>
+              </button>
+            ))}
+          </div>
+          <input list="contact-names" value={who} onChange={(e: ChangeEvent<HTMLInputElement>) => setWho(e.target.value)} placeholder="Name, @handle or IBAN" />
+          <datalist id="contact-names">
+            {(contacts as Contact[]).map((c) => <option key={c.id} value={c.name} />)}
+          </datalist>
         </div>
-        <input list="contact-names" value={who} onChange={(e: ChangeEvent<HTMLInputElement>) => setWho(e.target.value)} placeholder="Name, @handle or IBAN" />
-        <datalist id="contact-names">
-          {(contacts as Contact[]).map((c) => (
-            <option key={c.id} value={c.name} />
-          ))}
-        </datalist>
-      </div>
+      )}
       <label className="field">
         <span>Amount</span>
         <div className={`amount-input ${tooMuch ? 'bad' : ''}`}>
-          <b>$</b>
-          <input inputMode="decimal" value={amount} onChange={(e: ChangeEvent<HTMLInputElement>) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0.00" />
-          <em>USD</em>
+          <b>{mode === 'send' ? 'Rp' : '$'}</b>
+          <input inputMode="numeric" value={formatAmount(amount)} onChange={(e: ChangeEvent<HTMLInputElement>) => setAmount(parseAmount(e.target.value))} placeholder="0" />
+          <em>{mode === 'send' ? 'IDR' : 'USD'}</em>
         </div>
-        {tooMuch ? <small className="err">That is more than your available balance.</small> : <small>Available balance {money(balance)}</small>}
+        {tooMuch ? <small className="err">That is more than the selected bank balance.</small> : mode === 'send' ? <small>Available balance {money(Number(source?.balance ?? 0), 'Rp', 0)}</small> : <small>Available balance {money(balance)}</small>}
       </label>
       <div className="chips">
-        {QUICK.map((q) => (
+        {(mode === 'send' ? QUICK_IDR : QUICK).map((q) => (
           <button key={q} type="button" className={`chip ${value === q ? 'on' : ''}`} onClick={() => setAmount(String(q))}>
-            ${q}
+            {mode === 'send' ? 'Rp' : '$'}{q.toLocaleString('en-US')}
           </button>
         ))}
       </div>
@@ -117,9 +180,10 @@ function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
         <span>Note (optional)</span>
         <input value={note} onChange={(e: ChangeEvent<HTMLInputElement>) => setNote(e.target.value)} placeholder="What's it for?" />
       </label>
-      <button type="submit" className="btn solid lg block" disabled={!valid}>
+      {error ? <small className="err">{error}</small> : null}
+      <button type="submit" className="btn solid lg block" disabled={!valid || loading}>
         <Icon name={mode === 'send' ? 'transfer' : 'arrowDown'} size={19} />
-        {mode === 'send' ? `Send ${value > 0 ? money(value) : ''}` : `Request ${value > 0 ? money(value) : ''}`}
+        {mode === 'send' ? `Send ${value > 0 ? money(value, 'Rp', 0) : ''}` : `Request ${value > 0 ? money(value) : ''}`}
       </button>
     </form>
   )
@@ -139,10 +203,120 @@ export function TransferModal({ open, payload, onClose }: TransferModalProps) {
   )
 }
 
+const TRANSACTION_CATEGORIES = {
+  income: ['Salary', 'Personal fund', 'Business', 'Investment', 'Other'],
+  expense: ['Shopping', 'Rent', 'Utility', 'Food', 'Transport', 'Healthcare', 'Entertainment', 'Other'],
+} as const
+
 interface RequestModalProps {
   open: boolean
   payload?: MoneyFormInitial
   onClose: () => void
+}
+
+function TransactionForm({ onClose }: { onClose: () => void }) {
+  const { toast, refreshFinanceData } = useApp()
+  const [accounts, setAccounts] = useState<FinanceAccount[]>([])
+  const [accountId, setAccountId] = useState('')
+  const [transactionType, setTransactionType] = useState<'income' | 'expense'>('income')
+  const [category, setCategory] = useState<string>(TRANSACTION_CATEGORIES.income[0])
+  const [amount, setAmount] = useState('')
+  const [note, setNote] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const value = Number(amount)
+  const selectedAccount = accounts.find((account) => String(account.id) === accountId)
+  const categories = TRANSACTION_CATEGORIES[transactionType]
+  const tooMuch = transactionType === 'expense' && value > Number(selectedAccount?.balance ?? 0)
+  const valid = Boolean(selectedAccount && value > 0 && Number.isInteger(value) && !tooMuch && category)
+
+  useEffect(() => {
+    financeAccountsApi.getAll().then((rows) => {
+      const idrAccounts = rows.filter((account) => account.currency.trim().toUpperCase() === 'IDR')
+      setAccounts(idrAccounts)
+      setAccountId(String(idrAccounts[0]?.id ?? ''))
+    }).catch(() => setError('Could not load accounts.'))
+  }, [])
+
+  const changeType = (type: 'income' | 'expense') => {
+    setTransactionType(type)
+    setCategory(TRANSACTION_CATEGORIES[type][0])
+  }
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!valid || !selectedAccount) return
+    setLoading(true)
+    setError('')
+    try {
+      await financeAccountsApi.createTransaction({
+        account_id: selectedAccount.id,
+        transaction_type: transactionType,
+        amount: value,
+        category,
+        note,
+      })
+      await refreshFinanceData()
+      setDone(true)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to record transaction.'
+      setError(message)
+      toast('Transaction failed', message, { icon: 'alert' })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (done) return <Success title="Transaction recorded" body={`${category} · ${money(value, 'Rp', 0)}`} onDone={onClose} />
+
+  return (
+    <form onSubmit={submit} className="form">
+      <label className="field">
+        <span>Account</span>
+        <select value={accountId} onChange={(event) => setAccountId(event.target.value)} disabled={!accounts.length}>
+          {!accounts.length ? <option value="">No IDR accounts available</option> : null}
+          {accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {account.account_number || 'Account'} · {money(Number(account.balance), 'Rp', 0)}</option>)}
+        </select>
+      </label>
+      <div className="field">
+        <span>Transaction type</span>
+        <Segmented items={['Income', 'Outcome']} value={transactionType === 'income' ? 'Income' : 'Outcome'} onChange={(value: string) => changeType(value === 'Income' ? 'income' : 'expense')} />
+      </div>
+      <label className="field">
+        <span>Category</span>
+        <select value={category} onChange={(event) => setCategory(event.target.value)}>
+          {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>Amount</span>
+        <div className={`amount-input ${tooMuch ? 'bad' : ''}`}>
+          <b>Rp</b>
+          <input inputMode="numeric" value={formatAmount(amount)} onChange={(event) => setAmount(parseAmount(event.target.value).replace(/\./g, ''))} placeholder="0" />
+          <em>IDR</em>
+        </div>
+        {tooMuch ? <small className="err">That is more than the selected account balance.</small> : null}
+      </label>
+      <label className="field">
+        <span>Note (optional)</span>
+        <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add a note" />
+      </label>
+      {error ? <small className="err">{error}</small> : null}
+      <button type="submit" className="btn solid lg block" disabled={!valid || loading}>
+        <Icon name={transactionType === 'income' ? 'arrowDown' : 'transfer'} size={19} />
+        {transactionType === 'income' ? 'Record income' : 'Record outcome'}
+      </button>
+    </form>
+  )
+}
+
+export function TransactionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Record transaction" sub="Add income or an expense to an IDR account.">
+      {open ? <TransactionForm onClose={onClose} /> : null}
+    </Modal>
+  )
 }
 
 export function RequestModal({ open, payload, onClose }: RequestModalProps) {

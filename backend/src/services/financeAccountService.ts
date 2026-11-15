@@ -70,6 +70,94 @@ export const financeAccountService = {
     });
   },
 
+  async createTransfer(userId: number, input: { account_id: number; destination_account_id: number; amount: number; note?: string }) {
+    return prisma.$transaction(async (tx) => {
+      const source = await tx.finance_accounts.findFirst({
+        where: { id: input.account_id, user_id: userId, currency: 'IDR' },
+      });
+      const destination = await tx.finance_accounts.findFirst({
+        where: { id: input.destination_account_id, user_id: userId, currency: 'IDR' },
+      });
+      if (!source || !destination || source.id === destination.id) throw new Error('Invalid transfer accounts');
+      if (Number(source.balance) < input.amount) throw new Error('Insufficient account balance');
+
+      const category = await tx.finance_categories.findFirst({
+        where: { user_id: userId, name: 'Transfer', category_type: 'expense' },
+      }) ?? await tx.finance_categories.create({
+        data: { user_id: userId, name: 'Transfer', category_type: 'expense', icon: 'transfer' },
+      });
+
+      const debit = await tx.finance_accounts.updateMany({
+        where: { id: source.id, user_id: userId, balance: { gte: input.amount } },
+        data: { balance: { decrement: input.amount } },
+      });
+      if (debit.count !== 1) throw new Error('Insufficient account balance');
+      await tx.finance_accounts.update({ where: { id: destination.id }, data: { balance: { increment: input.amount } } });
+      return tx.finance_transactions.create({
+        data: {
+          user_id: userId,
+          account_id: source.id,
+          category_id: category.id,
+          transaction_type: 'transfer',
+          amount: input.amount,
+          currency: 'IDR',
+          transaction_date: new Date(),
+          description: `Transfer to ${destination.name}`,
+          notes: input.note,
+          tags: `destination_account:${destination.id}`,
+        },
+      });
+    });
+  },
+
+  async createTransaction(userId: number, input: { account_id: number; transaction_type: 'income' | 'expense'; amount: number; category: string; note?: string }) {
+    return prisma.$transaction(async (tx) => {
+      const account = await tx.finance_accounts.findFirst({
+        where: { id: input.account_id, user_id: userId, currency: 'IDR' },
+      });
+      if (!account) throw new Error('Invalid transaction account');
+      if (input.transaction_type === 'expense' && Number(account.balance) < input.amount) {
+        throw new Error('Insufficient account balance');
+      }
+      const category = await tx.finance_categories.findFirst({
+        where: { user_id: userId, name: input.category, category_type: input.transaction_type },
+      }) ?? await tx.finance_categories.create({
+        data: { user_id: userId, name: input.category, category_type: input.transaction_type },
+      });
+      if (input.transaction_type === 'expense') {
+        const debit = await tx.finance_accounts.updateMany({
+          where: { id: account.id, user_id: userId, balance: { gte: input.amount } },
+          data: { balance: { decrement: input.amount } },
+        });
+        if (debit.count !== 1) throw new Error('Insufficient account balance');
+      } else {
+        await tx.finance_accounts.update({ where: { id: account.id }, data: { balance: { increment: input.amount } } });
+      }
+      return tx.finance_transactions.create({
+        data: {
+          user_id: userId,
+          account_id: account.id,
+          category_id: category.id,
+          transaction_type: input.transaction_type,
+          amount: input.amount,
+          currency: 'IDR',
+          transaction_date: new Date(),
+          description: input.category,
+          notes: input.note,
+        },
+      });
+    });
+  },
+
+  async getTransactions(userId: number) {
+    return prisma.finance_transactions.findMany({
+      where: { user_id: userId },
+      include: { category: true, account: true },
+      orderBy: [{ transaction_date: 'desc' }, { created_at: 'desc' }, { id: 'desc' }],
+      take: 50,
+    });
+  },
+
   async getTotalBalance(userId: number) {
     const accounts = await prisma.finance_accounts.findMany({
       where: { user_id: userId, is_active: true },

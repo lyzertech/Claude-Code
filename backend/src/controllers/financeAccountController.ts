@@ -14,6 +14,21 @@ const createAccountSchema = z.object({
   color: z.string().max(20).optional(),
 });
 
+const transferSchema = z.object({
+  account_id: z.number().int().positive(),
+  destination_account_id: z.number().int().positive(),
+  amount: z.number().int().positive().finite(),
+  note: z.string().max(1000).optional(),
+});
+
+const transactionSchema = z.object({
+  account_id: z.number().int().positive(),
+  transaction_type: z.enum(['income', 'expense']),
+  amount: z.number().int().positive().finite(),
+  category: z.string().min(1).max(100),
+  note: z.string().max(1000).optional(),
+});
+
 const updateAccountSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   account_type: z.enum(['cash', 'bank', 'ewallet', 'credit_card', 'investment', 'other']).optional(),
@@ -73,7 +88,7 @@ export const financeAccountController = {
       return reply.status(201).send({ success: true, data: account });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return reply.status(400).send({ success: false, error: 'Validation error', details: error.errors });
+        return reply.status(400).send({ success: false, error: 'Validation error', details: error.issues });
       }
       req.log.error(error);
       return reply.status(500).send({ success: false, error: 'Failed to create account' });
@@ -95,7 +110,7 @@ export const financeAccountController = {
       return reply.send({ success: true, data: account });
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return reply.status(400).send({ success: false, error: 'Validation error', details: error.errors });
+        return reply.status(400).send({ success: false, error: 'Validation error', details: error.issues });
       }
       req.log.error(error);
       return reply.status(500).send({ success: false, error: 'Failed to update account' });
@@ -116,6 +131,59 @@ export const financeAccountController = {
     } catch (error) {
       req.log.error(error);
       return reply.status(500).send({ success: false, error: 'Failed to delete account' });
+    }
+  },
+
+  async createTransfer(req: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = 1; // TODO: Get from auth session
+      const input = transferSchema.parse(req.body);
+      const transaction = await financeAccountService.createTransfer(userId, input);
+      return reply.status(201).send({ success: true, data: { ...transaction, id: transaction.id.toString() } });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ success: false, error: 'Validation error', details: error.issues });
+      }
+      if (error instanceof Error && error.message === 'Invalid transfer accounts') {
+        return reply.status(400).send({ success: false, error: error.message });
+      }
+      if (error instanceof Error && error.message === 'Insufficient account balance') {
+        return reply.status(409).send({ success: false, error: error.message });
+      }
+      req.log.error(error);
+      return reply.status(500).send({ success: false, error: 'Failed to record transfer' });
+    }
+  },
+
+  async getTransactions(req: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = 1; // TODO: Get from auth session
+      const transactions = await financeAccountService.getTransactions(userId);
+      return reply.send({ success: true, data: transactions.map((transaction) => ({ ...transaction, id: transaction.id.toString() })) });
+    } catch (error) {
+      req.log.error(error);
+      return reply.status(500).send({ success: false, error: 'Failed to fetch transactions' });
+    }
+  },
+
+  async createTransaction(req: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = 1; // TODO: Get from auth session
+      const input = transactionSchema.parse(req.body);
+      const transaction = await financeAccountService.createTransaction(userId, input);
+      return reply.status(201).send({ success: true, data: { ...transaction, id: transaction.id.toString() } });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ success: false, error: 'Validation error', details: error.issues });
+      }
+      if (error instanceof Error && error.message === 'Invalid transaction account') {
+        return reply.status(400).send({ success: false, error: error.message });
+      }
+      if (error instanceof Error && error.message === 'Insufficient account balance') {
+        return reply.status(409).send({ success: false, error: error.message });
+      }
+      req.log.error(error);
+      return reply.status(500).send({ success: false, error: 'Failed to record transaction' });
     }
   },
 

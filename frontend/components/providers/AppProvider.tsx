@@ -29,9 +29,11 @@ interface AppContextType {
   setCurrency: (currency: string) => void
   balance: number
   setBalance: (balance: number | ((prev: number) => number)) => void
+  balancesByCurrency: Record<string, number>
   wallets: any[]
   setWallets: (wallets: any[] | ((prev: any[]) => any[])) => void
   setWalletStatus: (id: string, status: string) => void
+  refreshFinanceData: () => Promise<void>
   activities: any[]
   addActivity: (row: any) => void
   updateActivity: (keys: string[], patch: any) => void
@@ -171,48 +173,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   /* ---------- data ---------- */
   const [user, setUser] = useState(seed.USER)
-  const [currency, setCurrency] = useState('USD')
+  const [currency, setCurrency] = useState('IDR')
   const [balance, setBalance] = useState(seed.BALANCE_USD)
+  const [balancesByCurrency, setBalancesByCurrency] = useState<Record<string, number>>({})
   const [wallets, setWallets] = useState(seed.WALLETS)
   const [activities, setActivities] = useState(seed.ACTIVITIES)
   const [cards, setCards] = useState(seed.CARDS)
   const [spend, setSpend] = useState(seed.SPEND)
 
-  // Fetch accounts, cards, wallets, and balance from database on mount
-  useEffect(() => {
-    async function loadFinanceData() {
-      try {
-        const { financeAccountsApi } = await import('@/lib/api/financeAccounts')
-        const { financeAccountToCard, financeAccountToWallet, calculateTotalBalance } = await import('@/lib/api/mappers')
+  const refreshFinanceData = useCallback(async () => {
+    try {
+      const { financeAccountsApi } = await import('@/lib/api/financeAccounts')
+      const { financeAccountToCard, financeAccountToWallet } = await import('@/lib/api/mappers')
+      const accounts = await financeAccountsApi.getAll()
 
-        const accounts = await financeAccountsApi.getAll()
+      const fetchedCards = accounts
+        .map(financeAccountToCard)
+        .filter((card): card is NonNullable<typeof card> => card !== null)
+      if (fetchedCards.length > 0) setCards(fetchedCards)
 
-        // Map credit card accounts to cards
-        const fetchedCards = accounts
-          .map(financeAccountToCard)
-          .filter((card): card is NonNullable<typeof card> => card !== null)
-        if (fetchedCards.length > 0) {
-          setCards(fetchedCards)
-        }
+      const fetchedWallets = accounts.map(financeAccountToWallet)
+      if (fetchedWallets.length > 0) setWallets(fetchedWallets)
 
-        // Map all accounts to wallets
-        const fetchedWallets = accounts.map(financeAccountToWallet)
-        if (fetchedWallets.length > 0) {
-          setWallets(fetchedWallets)
-        }
-
-        // Calculate total balance from all active accounts
-        const totalBalance = calculateTotalBalance(accounts, currency)
-        if (totalBalance > 0) {
-          setBalance(totalBalance)
-        }
-      } catch (error) {
-        console.error('Failed to fetch finance data from database:', error)
-        // Keep using seed data as fallback
-      }
+      const totals = accounts.reduce<Record<string, number>>((result, account) => {
+        if (account.is_active) result[account.currency] = (result[account.currency] || 0) + Number(account.balance)
+        return result
+      }, {})
+      setBalancesByCurrency(totals)
+      setBalance(totals.USD || 0)
+    } catch (error) {
+      console.error('Failed to fetch finance data from database:', error)
     }
-    loadFinanceData()
   }, [])
+
+  useEffect(() => {
+    refreshFinanceData().catch(() => {})
+  }, [refreshFinanceData])
   const [notifications, setNotifications] = useState(seed.NOTIFICATIONS)
   const [contacts, setContacts] = useState(seed.CONTACTS)
   const [conversations, setConversations] = useState(seed.CONVERSATIONS)
@@ -369,9 +365,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCurrency,
       balance,
       setBalance,
+      balancesByCurrency,
       wallets,
       setWallets,
       setWalletStatus,
+      refreshFinanceData,
       activities,
       addActivity,
       updateActivity,
@@ -422,8 +420,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signIn,
     }),
     [
-      view, params, go, booting, theme, switchTheme, accent, reduceMotion, replayIntro, user, currency, balance, wallets,
-      setWalletStatus, activities, addActivity, updateActivity, removeActivities, cards, spend, notifications, contacts,
+      view, params, go, booting, theme, switchTheme, accent, reduceMotion, replayIntro, user, currency, balance, balancesByCurrency, wallets,
+      setWalletStatus, refreshFinanceData, activities, addActivity, updateActivity, removeActivities, cards, spend, notifications, contacts,
       conversations, invoices, events, goals, autosave, offers, points, banks, sessions, security, prefs, sendMoney,
       requestMoney, toast, toasts, dismissToast, openModal, modal, closeModal, paletteOpen, signOut, signedOut, signIn,
     ],
