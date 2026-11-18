@@ -1,21 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { PageHead, Segmented } from '@/components/ui'
-import Icon from '@/components/Icon'
+import { Segmented, Icon } from '@/components/ui'
 
 export default function ReportAnalytics() {
   const [activeTab, setActiveTab] = useState('configs')
 
   return (
     <>
-      <PageHead title="Report Analytics" sub="Configure, generate, and manage analytics reports.">
-        <button type="button" className="btn solid lg">
-          <Icon name="plus" size={18} />
-          New Report
-        </button>
-      </PageHead>
-
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented
           items={[

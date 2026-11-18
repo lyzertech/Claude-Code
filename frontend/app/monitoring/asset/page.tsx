@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { PageHead, Segmented, Modal } from '@/components/ui'
-import Icon from '@/components/Icon'
+import { Segmented, Modal, Icon } from '@/components/ui'
 
 interface Facility {
   id: string
@@ -306,8 +305,6 @@ export default function AssetManagement() {
 
   return (
     <>
-      <PageHead title="Asset Management" sub="Manage facilities, devices, and monitoring infrastructure." />
-
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented
           items={[

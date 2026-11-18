@@ -1,21 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { PageHead, Segmented } from '@/components/ui'
-import Icon from '@/components/Icon'
+import { Segmented, Icon } from '@/components/ui'
 
 export default function Admin() {
   const [activeTab, setActiveTab] = useState('users')
 
   return (
     <>
-      <PageHead title="Admin" sub="Administrative settings and system configuration.">
-        <button type="button" className="btn solid lg">
-          <Icon name="gear" size={18} />
-          System Settings
-        </button>
-      </PageHead>
-
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented
           items={[

@@ -1,21 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { PageHead, Segmented } from '@/components/ui'
-import Icon from '@/components/Icon'
+import { Segmented, Icon } from '@/components/ui'
 
 export default function DataManagement() {
   const [activeTab, setActiveTab] = useState('exports')
 
   return (
     <>
-      <PageHead title="Data Management" sub="Import, export, and manage energy data and logs.">
-        <button type="button" className="btn solid lg">
-          <Icon name="download" size={18} />
-          Export Data
-        </button>
-      </PageHead>
-
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented
           items={[

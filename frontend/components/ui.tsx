@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, CSSProperties, ReactNode } from 'react'
 import Icon, { IconName } from './Icon'
+export { Icon }
 
 /* ---------------- CountUp ----------------
    Writes straight into the DOM on every frame so a counting number never

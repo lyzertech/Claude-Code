@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { PageHead, Segmented, Modal } from '@/components/ui'
+import { Segmented, Modal } from '@/components/ui'
 import Icon from '@/components/Icon'
 import * as echarts from 'echarts'
 import '@/styles/analysis-responsive.css'
@@ -368,7 +368,7 @@ export default function Analysis() {
 
   // Initialize chart data on mount
   useEffect(() => {
-    const now = new Date()
+    const now = new Date
 
     // Generate frequency data (single value, not 3-phase)
     const timestamps: string[] = []
@@ -672,7 +672,6 @@ export default function Analysis() {
 
   return (
     <>
-      <PageHead title="Analysis" sub="Energy analysis and consumption monitoring." />
 
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented

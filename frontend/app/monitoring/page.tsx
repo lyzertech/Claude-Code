@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { PageHead, Segmented } from '@/components/ui'
+import { Segmented } from '@/components/ui'
 import Icon from '@/components/Icon'
 
 export default function Monitoring() {
@@ -9,14 +9,7 @@ export default function Monitoring() {
 
   return (
     <>
-      <PageHead title="Monitoring" sub="Monitor system performance and analytics in real-time.">
-        <button type="button" className="btn solid lg">
-          <Icon name="refresh" size={18} />
-          Refresh Data
-        </button>
-      </PageHead>
-
-      <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
+      <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' }}>
         <Segmented
           items={[
             { key: 'custom-dashboards', label: 'Custom Dashboards' },
