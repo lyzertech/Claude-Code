@@ -158,6 +158,22 @@ export const financeAccountService = {
     });
   },
 
+  async getTotalIncome(userId: number) {
+    const result = await prisma.finance_transactions.aggregate({
+      where: { user_id: userId, transaction_type: 'income' },
+      _sum: { amount: true },
+    });
+    return Number(result._sum.amount ?? 0);
+  },
+
+  async getTotalExpenses(userId: number) {
+    const result = await prisma.finance_transactions.aggregate({
+      where: { user_id: userId, transaction_type: 'expense' },
+      _sum: { amount: true },
+    });
+    return Number(result._sum.amount ?? 0);
+  },
+
   async getTotalBalance(userId: number) {
     const accounts = await prisma.finance_accounts.findMany({
       where: { user_id: userId, is_active: true },

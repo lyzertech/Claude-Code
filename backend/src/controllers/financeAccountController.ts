@@ -187,6 +187,28 @@ export const financeAccountController = {
     }
   },
 
+  async getTotalIncome(req: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = 1; // TODO: Get from auth session
+      const total = await financeAccountService.getTotalIncome(userId);
+      return reply.send({ success: true, data: total });
+    } catch (error) {
+      req.log.error(error);
+      return reply.status(500).send({ success: false, error: 'Failed to fetch total income' });
+    }
+  },
+
+  async getTotalExpenses(req: FastifyRequest, reply: FastifyReply) {
+    try {
+      const userId = 1; // TODO: Get from auth session
+      const total = await financeAccountService.getTotalExpenses(userId);
+      return reply.send({ success: true, data: total });
+    } catch (error) {
+      req.log.error(error);
+      return reply.status(500).send({ success: false, error: 'Failed to fetch total expenses' });
+    }
+  },
+
   async getTotalBalance(req: FastifyRequest, reply: FastifyReply) {
     try {
       const userId = 1; // TODO: Get from auth session

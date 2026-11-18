@@ -67,9 +67,17 @@ function WalletCard({ w, i, delay }: { w: any; i: number; delay: number }) {
 export default function Finance() {
   const { user, currency, setCurrency, balance, balancesByCurrency, wallets, spend, cards, openModal, go, booting, modal } = useApp()
   const [transactions, setTransactions] = useState<Activity[]>([])
+  const [totalIncome, setTotalIncome] = useState(0)
+  const [totalExpenses, setTotalExpenses] = useState(0)
   const [hot, setHot] = useState('earnings')
 
   useEffect(() => {
+    financeAccountsApi.getTotalIncome()
+      .then(setTotalIncome)
+      .catch((error) => console.error('Failed to fetch total income:', error))
+    financeAccountsApi.getTotalExpenses()
+      .then(setTotalExpenses)
+      .catch((error) => console.error('Failed to fetch total expenses:', error))
     financeAccountsApi.getTransactions().then((rows) => {
       setTransactions(rows.map((row: any) => ({
         key: String(row.id),
@@ -92,7 +100,7 @@ export default function Finance() {
 
   return (
     <>
-      <PageHead title={`Good morning, ${user.first}`} sub="Stay on top of your tasks, monitor progress, and track status." />
+      <PageHead title="Finance Overview" sub="Stay on top of your tasks, monitor progress, and track status." />
 
       <div className="ov-grid">
         {/* ---------------- Total balance ---------------- */}
@@ -180,7 +188,11 @@ export default function Finance() {
                 </i>
               </span>
               <strong className="stat-val">
-                <CountUp value={s.value} format={(n: number) => `$${Math.round(n).toLocaleString('en-US')}`} delay={lead + 150 + i * 90} />
+                <CountUp
+                  value={['earnings', 'income', 'revenue'].includes(s.id) ? totalIncome : s.id === 'spending' ? totalExpenses : s.value}
+                  format={(n: number) => ['earnings', 'income', 'revenue', 'spending'].includes(s.id) ? `Rp${new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n)}` : `$${Math.round(n).toLocaleString('en-US')}`}
+                  delay={lead + 150 + i * 90}
+                />
               </strong>
               <span className="stat-foot">
                 <Delta value={s.delta} glass={hot === s.id} />

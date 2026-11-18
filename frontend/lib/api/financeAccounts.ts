@@ -113,6 +113,20 @@ export const financeAccountsApi = {
     return data.data;
   },
 
+  async getTotalIncome(): Promise<number> {
+    const response = await fetch(`${API_BASE_URL}/api/finance/transactions/income-total`);
+    if (!response.ok) throw new Error('Failed to fetch total income');
+    const data = await response.json();
+    return Number(data.data);
+  },
+
+  async getTotalExpenses(): Promise<number> {
+    const response = await fetch(`${API_BASE_URL}/api/finance/transactions/expense-total`);
+    if (!response.ok) throw new Error('Failed to fetch total expenses');
+    const data = await response.json();
+    return Number(data.data);
+  },
+
   async createTransaction(input: { account_id: number; transaction_type: 'income' | 'expense'; amount: number; category: string; note?: string }) {
     const response = await fetch(`${API_BASE_URL}/api/finance/transactions`, {
       method: 'POST',
