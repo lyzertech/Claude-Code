@@ -49,6 +49,7 @@ export default function Analysis() {
   const [expandedNodes, setExpandedNodes] = useState<string[]>(['FAC001']) // Only expand first facility by default
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null)
   const [voltageMode, setVoltageMode] = useState<'L-L' | 'L-N'>('L-L') // Line-to-Line or Line-to-Neutral
+  const [dataInterval, setDataInterval] = useState(15) // Minutes between data points
 
   // Device tree structure - 12 facilities with 200+ devices
   const deviceTree: TreeNode[] = [
@@ -187,7 +188,7 @@ export default function Analysis() {
   ]
 
   // Generate 24 hours dummy data for 3-phase with independent system value
-  const generateThreePhaseData = (baseValue: number, variance: number, now: Date): ThreePhaseChartData => {
+  const generateThreePhaseData = (baseValue: number, variance: number, now: Date, interval: number = 5): ThreePhaseChartData => {
     const timestamps: string[] = []
     const phase1: number[] = []
     const phase2: number[] = []
@@ -197,8 +198,10 @@ export default function Analysis() {
     const startOfDay = new Date(now)
     startOfDay.setHours(0, 0, 0, 0)
 
-    for (let i = 0; i < 288; i++) {
-      const time = new Date(startOfDay.getTime() + i * 5 * 60 * 1000)
+    const pointsPerDay = Math.floor(1440 / interval) // 1440 minutes per day
+
+    for (let i = 0; i < pointsPerDay; i++) {
+      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
       timestamps.push(time.toISOString())
 
       if (time <= now) {
@@ -237,7 +240,7 @@ export default function Analysis() {
   }
 
   // Generate voltage data with independent system average (not calculated from phases)
-  const generateVoltageData = (now: Date): VoltageChartData => {
+  const generateVoltageData = (now: Date, interval: number = 5): VoltageChartData => {
     const timestamps: string[] = []
     const lineToLine = { L1L2: [] as number[], L2L3: [] as number[], L3L1: [] as number[], avg: [] as number[] }
     const lineToNeutral = { L1N: [] as number[], L2N: [] as number[], L3N: [] as number[], avg: [] as number[] }
@@ -245,8 +248,10 @@ export default function Analysis() {
     const startOfDay = new Date(now)
     startOfDay.setHours(0, 0, 0, 0)
 
-    for (let i = 0; i < 288; i++) {
-      const time = new Date(startOfDay.getTime() + i * 5 * 60 * 1000)
+    const pointsPerDay = Math.floor(1440 / interval)
+
+    for (let i = 0; i < pointsPerDay; i++) {
+      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
       timestamps.push(time.toISOString())
 
       if (time <= now) {
@@ -309,7 +314,7 @@ export default function Analysis() {
   }
 
   // Generate energy data with independent system total (not sum of phases)
-  const generateEnergyData = (now: Date): ThreePhaseChartData => {
+  const generateEnergyData = (now: Date, interval: number = 5): ThreePhaseChartData => {
     const timestamps: string[] = []
     const phase1: number[] = []
     const phase2: number[] = []
@@ -319,8 +324,10 @@ export default function Analysis() {
     const startOfDay = new Date(now)
     startOfDay.setHours(0, 0, 0, 0)
 
-    for (let i = 0; i < 288; i++) {
-      const time = new Date(startOfDay.getTime() + i * 5 * 60 * 1000)
+    const pointsPerDay = Math.floor(1440 / interval)
+
+    for (let i = 0; i < pointsPerDay; i++) {
+      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
       timestamps.push(time.toISOString())
 
       if (time <= now) {
@@ -366,9 +373,10 @@ export default function Analysis() {
     energy: ThreePhaseChartData
   } | null>(null)
 
-  // Initialize chart data on mount
+  // Initialize / Regenerate chart data
   useEffect(() => {
     const now = new Date
+    const interval = dataInterval
 
     // Generate frequency data (single value, not 3-phase)
     const timestamps: string[] = []
@@ -376,8 +384,10 @@ export default function Analysis() {
     const startOfDay = new Date(now)
     startOfDay.setHours(0, 0, 0, 0)
 
-    for (let i = 0; i < 288; i++) {
-      const time = new Date(startOfDay.getTime() + i * 5 * 60 * 1000)
+    const pointsPerDay = Math.floor(1440 / interval)
+
+    for (let i = 0; i < pointsPerDay; i++) {
+      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
       timestamps.push(time.toISOString())
       if (time <= now) {
         freqValues.push(50 + (Math.random() - 0.5) * 0.1)
@@ -387,14 +397,14 @@ export default function Analysis() {
     }
 
     setChartData({
-      voltage: generateVoltageData(now),
-      current: generateThreePhaseData(45, 5, now),
-      power: generateThreePhaseData(9.9, 2, now),
+      voltage: generateVoltageData(now, interval),
+      current: generateThreePhaseData(45, 5, now, interval),
+      power: generateThreePhaseData(9.9, 2, now, interval),
       frequency: { timestamps, values: freqValues },
-      powerFactor: generateThreePhaseData(0.97, 0.03, now),
-      energy: generateEnergyData(now)
+      powerFactor: generateThreePhaseData(0.97, 0.03, now, interval),
+      energy: generateEnergyData(now, interval)
     })
-  }, [])
+  }, [dataInterval])
 
   // Current real-time values (averaged from 3-phase for display)
   const [realtimeData, setRealtimeData] = useState({
@@ -479,7 +489,7 @@ export default function Analysis() {
     return (
       <div key={node.id} style={{
         position: 'relative',
-        marginBottom: isFacility ? '0.375rem' : '0.125rem'
+        marginBottom: isFacility ? '0.375rem' : '0.0625rem'
       }}>
         {/* Facility Node */}
         {isFacility ? (
@@ -518,21 +528,6 @@ export default function Analysis() {
                 }
               }}
             >
-              <div style={{
-                width: '28px',
-                height: '28px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '6px',
-                background: isExpanded ? 'var(--accent)' : 'var(--soft-2)',
-                border: '1px solid',
-                borderColor: isExpanded ? 'var(--accent)' : 'var(--border)',
-                transition: 'all 0.15s',
-                flexShrink: 0
-              }}>
-                <Icon name="pin" size={14} style={{ color: isExpanded ? '#fff' : 'var(--muted)' }} />
-              </div>
               <Icon
                 name={isExpanded ? 'chevDown' : 'chevRight'}
                 size={12}
@@ -695,7 +690,7 @@ export default function Analysis() {
         <div className="analysis-layout">
           {/* Sidebar - Device Tree */}
           <aside className="card rv analysis-sidebar" style={{ '--d': '60ms', '--i': 0 } as any}>
-            <div style={{ padding: '0.75rem 0.75rem 0.5rem' }}>
+            <div style={{ padding: '0.75rem 0.5rem 0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', marginBottom: '0.625rem' }}>
                 <Icon name="database" size={16} style={{ color: 'var(--accent)' }} />
                 <h3 style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--ink)' }}>Devices</h3>
@@ -711,7 +706,7 @@ export default function Analysis() {
                 <span>Live Monitoring</span>
               </div>
             </div>
-            <div className="device-tree-scroll">
+            <div className="device-tree-scroll" style={{ padding: '0 0.5rem' }}>
               {deviceTree.map(node => renderTreeNode(node))}
             </div>
           </aside>
@@ -747,15 +742,26 @@ export default function Analysis() {
                   <span className={`status ${realtimeData.status === 'normal' ? 'green' : 'amber'}`}>
                     {realtimeData.status === 'normal' ? 'Normal Operation' : 'Warning'}
                   </span>
-                  <div style={{
-                    padding: '0.5rem 1rem',
-                    borderRadius: '8px',
-                    background: 'var(--soft)',
-                    fontSize: '0.75rem',
-                    color: 'var(--ink-2)'
-                  }}>
-                    <strong style={{ color: 'var(--accent)' }}>15 min</strong> interval
-                  </div>
+                  <select
+                    value={dataInterval}
+                    onChange={(e) => setDataInterval(Number(e.target.value))}
+                    style={{
+                      padding: '0.375rem 0.75rem',
+                      borderRadius: '6px',
+                      border: '1px solid var(--border)',
+                      background: 'var(--soft)',
+                      fontSize: '0.75rem',
+                      color: 'var(--ink)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value={1}>1 min</option>
+                    <option value={2}>2 min</option>
+                    <option value={5}>5 min</option>
+                    <option value={10}>10 min</option>
+                    <option value={15}>15 min</option>
+                    <option value={30}>30 min</option>
+                  </select>
                 </div>
               </div>
             </section>
@@ -773,6 +779,8 @@ export default function Analysis() {
                   chartData={chartData.voltage}
                   onClick={() => setSelectedMetric('voltage')}
                   is3Phase
+                  voltageMode={voltageMode}
+                  isMiniChart
                 />
                 <MetricCard
                   title="Current"
@@ -784,6 +792,7 @@ export default function Analysis() {
                   chartData={chartData.current}
                   onClick={() => setSelectedMetric('current')}
                   is3Phase
+                  isMiniChart
                 />
                 <MetricCard
                   title="Active Power"
@@ -795,6 +804,7 @@ export default function Analysis() {
                   chartData={chartData.power}
                   onClick={() => setSelectedMetric('power')}
                   is3Phase
+                  isMiniChart
                 />
                 <MetricCard
                   title="Frequency"
@@ -805,6 +815,7 @@ export default function Analysis() {
                   range="Nominal: 50 Hz"
                   chartData={chartData.frequency}
                   onClick={() => setSelectedMetric('frequency')}
+                  isMiniChart
                 />
                 <MetricCard
                   title="Power Factor"
@@ -816,6 +827,7 @@ export default function Analysis() {
                   chartData={chartData.powerFactor}
                   onClick={() => setSelectedMetric('powerFactor')}
                   is3Phase
+                  isMiniChart
                 />
                 <MetricCard
                   title="Energy Today"
@@ -963,7 +975,9 @@ function MetricCard({
   range,
   chartData,
   onClick,
-  is3Phase = false
+  is3Phase = false,
+  voltageMode = 'L-L',
+  isMiniChart = false
 }: {
   title: string
   value: number
@@ -1044,7 +1058,7 @@ function MetricCard({
         type: 'line',
         smooth: true,
         showSymbol: false,
-        lineStyle: { width: 2, color: 'rgba(102, 126, 234, 0.8)' },
+        lineStyle: { width: 1.5, color: 'rgba(102, 126, 234, 0.8)' },
         areaStyle: {
           color: {
             type: 'linear',
@@ -1057,21 +1071,48 @@ function MetricCard({
         }
       }]
     } else if ('phase1' in chartData) {
-      option.series = [
-        { data: chartData.phase1, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(26, 26, 26, 0.8)' } },        // Hitam (L1)
-        { data: chartData.phase2, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(139, 69, 19, 0.8)' } },      // Cokelat (L2)
-        { data: chartData.phase3, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(128, 128, 128, 0.8)' } }     // Abu-abu (L3)
-      ]
-      if (chartData.system) {
-        option.series.push({ data: chartData.system, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(142, 68, 173, 0.8)', type: 'dashed' } })
+      if (isMiniChart && chartData.system) {
+        // Mini chart: only show system average
+        option.series = [{
+          data: chartData.system,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          lineStyle: { width: 2, color: 'rgba(142, 68, 173, 0.8)', type: 'dashed' }
+        }]
+      } else {
+        option.series = [
+          { data: chartData.phase1, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(26, 26, 26, 0.8)' } },  // Hitam (L1)
+          { data: chartData.phase2, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(139, 69, 19, 0.8)' } },  // Cokelat (L2)
+          { data: chartData.phase3, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(128, 128, 128, 0.8)' } }   // Abu-abu (L3)
+        ]
+        if (chartData.system) {
+          option.series.push({ data: chartData.system, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(142, 68, 173, 0.8)', type: 'dashed' } })
+        }
       }
     } else if ('lineToLine' in chartData) {
-      option.series = [
-        { data: chartData.lineToNeutral.L1N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(26, 26, 26, 0.8)' } },        // Hitam (L1)
-        { data: chartData.lineToNeutral.L2N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(139, 69, 19, 0.8)' } },      // Cokelat (L2)
-        { data: chartData.lineToNeutral.L3N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(128, 128, 128, 0.8)' } },     // Abu-abu (L3)
-        { data: chartData.lineToNeutral.avg, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(66, 133, 244, 0.8)', type: 'dashed' } }  // Biru (System/Netral)
-      ]
+      // Determine which data series to show based on mini chart mode
+      const useLN = voltageMode === 'L-N'
+
+      if (isMiniChart) {
+        // Mini chart: only show the average line (L-N avg or L-L avg based on mode)
+        const avgData = useLN ? chartData.lineToNeutral.avg : chartData.lineToLine.avg
+        option.series = [{
+          data: avgData,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          lineStyle: { width: 2, color: 'rgba(66, 133, 244, 0.8)', type: 'dashed' }
+        }]
+      } else {
+        // Full chart (modal): show all phases + system average
+        option.series = [
+          { data: chartData.lineToNeutral.L1N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(26, 26, 26, 0.8)' } },        // Hitam (L1)
+          { data: chartData.lineToNeutral.L2N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(139, 69, 19, 0.8)' } },      // Cokelat (L2)
+          { data: chartData.lineToNeutral.L3N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(128, 128, 128, 0.8)' } },     // Abu-abu (L3)
+          { data: chartData.lineToNeutral.avg, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(66, 133, 244, 0.8)', type: 'dashed' } }  // Biru (System/Netral)
+        ]
+      }
     }
 
     chartInstance.current.setOption(option)
@@ -1080,12 +1121,12 @@ function MetricCard({
       chartInstance.current?.dispose()
       chartInstance.current = null
     }
-  }, [chartData, is3Phase])
+  }, [chartData, is3Phase, isMiniChart, voltageMode])
 
   return (
     <section
       className="card rv"
-      style={{ '--d': '100ms', '--i': 0, padding: '1.5rem', cursor: 'pointer', transition: 'transform 0.2s, box-shadow 0.2s' } as any}
+      style={{ '--d': '100ms', '--i': 0, padding: '1.25rem', cursor: 'pointer', transition: 'transform 0.2s, box-shadow 0.2s' } as any}
       onClick={onClick}
       onMouseEnter={(e) => {
         e.currentTarget.style.transform = 'translateY(-4px)'
@@ -1096,35 +1137,17 @@ function MetricCard({
         e.currentTarget.style.boxShadow = 'var(--shadow-card)'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <div>
-          <div style={{ fontSize: '0.8125rem', color: 'var(--muted)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Icon name={icon as any} size={14} />
-            {title}
-          </div>
-          <div style={{ fontSize: '2rem', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--ink)' }}>
-            {value.toFixed(title === 'Power Factor' ? 3 : 2)}
-            <span style={{ fontSize: '1rem', fontWeight: 500, color: 'var(--muted)', marginLeft: '0.35rem' }}>{unit}</span>
-          </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+        <div style={{ fontSize: '0.875rem', color: 'var(--muted)', fontWeight: 500 }}>
+          {title}
         </div>
-        <div style={{
-          width: '48px',
-          height: '48px',
-          borderRadius: '12px',
-          background: gradient,
-          display: 'grid',
-          placeItems: 'center',
-          boxShadow: '0 8px 16px -4px rgba(0,0,0,0.2)'
-        }}>
-          <Icon name={icon as any} size={24} style={{ color: '#fff' }} />
+        <div style={{ fontSize: '1.75rem', fontWeight: 600, letterSpacing: '-0.02em', color: 'var(--ink)', lineHeight: 1 }}>
+          {value.toFixed(title === 'Power Factor' ? 3 : 1)}<span style={{ fontSize: '0.875rem', fontWeight: 400, color: 'var(--muted)', marginLeft: '0.3rem' }}>{unit}</span>
         </div>
-      </div>
-      <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginBottom: '1rem' }}>
-        {range}
       </div>
       <div ref={chartRef} style={{ width: '100%', height: '60px' }} />
-      <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--accent)', fontWeight: 500 }}>
-        <Icon name="maximize" size={14} />
+      <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem', fontSize: '0.625rem', color: 'var(--accent)', fontWeight: 500 }}>
+        <Icon name="maximize" size={12} />
         <span>Click to expand</span>
       </div>
     </section>
