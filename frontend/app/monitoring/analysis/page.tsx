@@ -48,7 +48,10 @@ export default function Analysis() {
   const [selectedDevice, setSelectedDevice] = useState('DEV001')
   const [expandedNodes, setExpandedNodes] = useState<string[]>(['FAC001']) // Only expand first facility by default
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null)
+  const [selectedMetricLl, setSelectedMetricLl] = useState<string | null>(null)
+  const [selectedMetricLn, setSelectedMetricLn] = useState<string | null>(null)
   const [voltageMode, setVoltageMode] = useState<'L-L' | 'L-N'>('L-L') // Line-to-Line or Line-to-Neutral
+  const [voltageModalMode, setVoltageModalMode] = useState<'L-L' | 'L-N'>('L-L') // Track which voltage modal is open
   const [dataInterval, setDataInterval] = useState(15) // Minutes between data points
 
   // Device tree structure - 12 facilities with 200+ devices
@@ -769,18 +772,33 @@ export default function Analysis() {
             {/* Metrics Grid */}
             {chartData && (
               <div className="metrics-grid">
+                {/* L-L Voltage Mini Chart */}
                 <MetricCard
-                  title="Voltage"
+                  title="Voltage L-L"
                   value={realtimeData.voltage.avg}
                   unit="V"
                   icon="zap"
-                  gradient="linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
-                  range={`${voltageMode} Mode`}
+                  gradient="linear-gradient(135deg, #ffa500 0%, #ff8c00 100%)"
+                  range="Line-to-Line"
                   chartData={chartData.voltage}
-                  onClick={() => setSelectedMetric('voltage')}
+                  onClick={() => setSelectedMetricLl('voltage-ll')}
                   is3Phase
-                  voltageMode={voltageMode}
-                  isMiniChart
+                  voltageMode="L-L"
+                  isMiniChart={true}
+                />
+                {/* L-N Voltage Mini Chart */}
+                <MetricCard
+                  title="Voltage L-N"
+                  value={realtimeData.voltage.avg}
+                  unit="V"
+                  icon="zap"
+                  gradient="linear-gradient(135deg, #ffa500 0%, #ff8c00 100%)"
+                  range="Line-to-Neutral"
+                  chartData={chartData.voltage}
+                  onClick={() => setSelectedMetricLn('voltage-ln')}
+                  is3Phase
+                  voltageMode="L-N"
+                  isMiniChart={true}
                 />
                 <MetricCard
                   title="Current"
@@ -792,7 +810,7 @@ export default function Analysis() {
                   chartData={chartData.current}
                   onClick={() => setSelectedMetric('current')}
                   is3Phase
-                  isMiniChart
+                  isMiniChart={true}
                 />
                 <MetricCard
                   title="Active Power"
@@ -804,7 +822,7 @@ export default function Analysis() {
                   chartData={chartData.power}
                   onClick={() => setSelectedMetric('power')}
                   is3Phase
-                  isMiniChart
+                  isMiniChart={true}
                 />
                 <MetricCard
                   title="Frequency"
@@ -815,7 +833,7 @@ export default function Analysis() {
                   range="Nominal: 50 Hz"
                   chartData={chartData.frequency}
                   onClick={() => setSelectedMetric('frequency')}
-                  isMiniChart
+                  isMiniChart={true}
                 />
                 <MetricCard
                   title="Power Factor"
@@ -827,7 +845,7 @@ export default function Analysis() {
                   chartData={chartData.powerFactor}
                   onClick={() => setSelectedMetric('powerFactor')}
                   is3Phase
-                  isMiniChart
+                  isMiniChart={true}
                 />
                 <MetricCard
                   title="Energy Today"
@@ -839,6 +857,65 @@ export default function Analysis() {
                   chartData={chartData.energy}
                   onClick={() => setSelectedMetric('energy')}
                   is3Phase
+                  isMiniChart={true}
+                />
+                  title="Current"
+                  value={realtimeData.current.avg}
+                  unit="A"
+                  icon="activity"
+                  gradient="linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"
+                  range="3-Phase Avg"
+                  chartData={chartData.current}
+                  onClick={() => setSelectedMetric('current')}
+                  is3Phase
+                  isMiniChart={true}
+                />
+                <MetricCard
+                  title="Active Power"
+                  value={realtimeData.power.avg}
+                  unit="kW"
+                  icon="zap"
+                  gradient="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"
+                  range="3-Phase Avg"
+                  chartData={chartData.power}
+                  onClick={() => setSelectedMetric('power')}
+                  is3Phase
+                  isMiniChart={true}
+                />
+                <MetricCard
+                  title="Frequency"
+                  value={realtimeData.frequency}
+                  unit="Hz"
+                  icon="activity"
+                  gradient="linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)"
+                  range="Nominal: 50 Hz"
+                  chartData={chartData.frequency}
+                  onClick={() => setSelectedMetric('frequency')}
+                  isMiniChart={true}
+                />
+                <MetricCard
+                  title="Power Factor"
+                  value={realtimeData.powerFactor.avg}
+                  unit=""
+                  icon="percent"
+                  gradient="linear-gradient(135deg, #fa709a 0%, #fee140 100%)"
+                  range={`${(realtimeData.powerFactor.avg * 100).toFixed(1)}% Avg`}
+                  chartData={chartData.powerFactor}
+                  onClick={() => setSelectedMetric('powerFactor')}
+                  is3Phase
+                  isMiniChart={true}
+                />
+                <MetricCard
+                  title="Energy Today"
+                  value={realtimeData.energy.total}
+                  unit="kWh"
+                  icon="chart"
+                  gradient="linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)"
+                  range={`Cost: $${(realtimeData.energy.total * 0.12).toFixed(2)}`}
+                  chartData={chartData.energy}
+                  onClick={() => setSelectedMetric('energy')}
+                  is3Phase
+                  isMiniChart={true}
                 />
               </div>
             )}
@@ -847,14 +924,24 @@ export default function Analysis() {
       )}
 
       {/* Chart Pop-out Modal */}
-      {selectedMetric && chartData && (
+      {selectedMetricLl && chartData && (
         <ChartModal
-          metric={selectedMetric}
-          data={chartData[selectedMetric as keyof typeof chartData]}
-          currentValue={realtimeData[selectedMetric as keyof typeof realtimeData]}
-          onClose={() => setSelectedMetric(null)}
-          voltageMode={voltageMode}
-          onVoltageModeChange={setVoltageMode}
+          metric={selectedMetricLl}
+          data={chartData['voltage-ll']}
+          currentValue={realtimeData.voltage}
+          onClose={() => setSelectedMetricLl(null)}
+          voltageMode="L-L"
+          voltageModeProp="L-L"
+        />
+      )}
+      {selectedMetricLn && chartData && (
+        <ChartModal
+          metric={selectedMetricLn}
+          data={chartData['voltage-ln']}
+          currentValue={realtimeData.voltage}
+          onClose={() => setSelectedMetricLn(null)}
+          voltageMode="L-N"
+          voltageModeProp="L-N"
         />
       )}
 
@@ -1058,36 +1145,37 @@ function MetricCard({
         type: 'line',
         smooth: true,
         showSymbol: false,
-        lineStyle: { width: 1.5, color: 'rgba(102, 126, 234, 0.8)' },
+        lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.8)' },
         areaStyle: {
           color: {
             type: 'linear',
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(102, 126, 234, 0.3)' },
-              { offset: 1, color: 'rgba(118, 75, 162, 0.05)' }
+              { offset: 0, color: 'rgba(255, 165, 0, 0.3)' },
+              { offset: 1, color: 'rgba(255, 165, 0, 0.05)' }
             ]
           }
         }
       }]
     } else if ('phase1' in chartData) {
       if (isMiniChart && chartData.system) {
-        // Mini chart: only show system average
+        // Mini chart: only show system average in orange
         option.series = [{
           data: chartData.system,
           type: 'line',
           smooth: true,
           showSymbol: false,
-          lineStyle: { width: 2, color: 'rgba(142, 68, 173, 0.8)', type: 'dashed' }
+          lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.8)',  }
         }]
       } else {
+        // Full chart: show all 3 phases in orange colors
         option.series = [
-          { data: chartData.phase1, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(26, 26, 26, 0.8)' } },  // Hitam (L1)
-          { data: chartData.phase2, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(139, 69, 19, 0.8)' } },  // Cokelat (L2)
-          { data: chartData.phase3, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(128, 128, 128, 0.8)' } }   // Abu-abu (L3)
+          { data: chartData.phase1, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.8)' } },  // Orange (L1)
+          { data: chartData.phase2, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.6)' } },  // Light orange (L2)
+          { data: chartData.phase3, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.4)' } }   // Pale orange (L3)
         ]
         if (chartData.system) {
-          option.series.push({ data: chartData.system, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(142, 68, 173, 0.8)', type: 'dashed' } })
+          option.series.push({ data: chartData.system, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.9)',  } })
         }
       }
     } else if ('lineToLine' in chartData) {
@@ -1095,22 +1183,22 @@ function MetricCard({
       const useLN = voltageMode === 'L-N'
 
       if (isMiniChart) {
-        // Mini chart: only show the average line (L-N avg or L-L avg based on mode)
+        // Mini chart: only show the average line in orange
         const avgData = useLN ? chartData.lineToNeutral.avg : chartData.lineToLine.avg
         option.series = [{
           data: avgData,
           type: 'line',
           smooth: true,
           showSymbol: false,
-          lineStyle: { width: 2, color: 'rgba(66, 133, 244, 0.8)', type: 'dashed' }
+          lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.8)',  }
         }]
       } else {
-        // Full chart (modal): show all phases + system average
+        // Full chart (modal): show all phases + system average in orange
         option.series = [
-          { data: chartData.lineToNeutral.L1N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(26, 26, 26, 0.8)' } },        // Hitam (L1)
-          { data: chartData.lineToNeutral.L2N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(139, 69, 19, 0.8)' } },      // Cokelat (L2)
-          { data: chartData.lineToNeutral.L3N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(128, 128, 128, 0.8)' } },     // Abu-abu (L3)
-          { data: chartData.lineToNeutral.avg, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(66, 133, 244, 0.8)', type: 'dashed' } }  // Biru (System/Netral)
+          { data: chartData.lineToNeutral.L1N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.9)' } },       // Orange (L1)
+          { data: chartData.lineToNeutral.L2N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
+          { data: chartData.lineToNeutral.L3N, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
+          { data: chartData.lineToNeutral.avg, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 1)',  } }  // Bright orange (System/Netral)
         ]
       }
     }
@@ -1161,6 +1249,7 @@ function ChartModal({
   currentValue,
   onClose,
   voltageMode,
+  voltageModeProp,
   onVoltageModeChange
 }: {
   metric: string
@@ -1168,6 +1257,7 @@ function ChartModal({
   currentValue: number | { avg: number; phase1: number; phase2: number; phase3: number } | { total: number; phase1: number; phase2: number; phase3: number }
   onClose: () => void
   voltageMode?: 'L-L' | 'L-N'
+  voltageModeProp?: 'L-L' | 'L-N'
   onVoltageModeChange?: (mode: 'L-L' | 'L-N') => void
 }) {
   const chartRef = useRef<HTMLDivElement>(null)
@@ -1465,7 +1555,7 @@ function ChartModal({
         splitLine: {
           lineStyle: {
             color: '#f0f0f0',
-            type: 'dashed'
+            
           }
         }
       },
@@ -1526,8 +1616,8 @@ function ChartModal({
         smooth: true,
         showSymbol: false,
         connectNulls: false,
-        lineStyle: { width: 3, color: { type: 'linear', x: 0, y: 0, x2: 1, y2: 0, colorStops: [{ offset: 0, color: config.color[0] }, { offset: 1, color: config.color[1] }] } },
-        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${config.color[0]}40` }, { offset: 1, color: `${config.color[1]}10` }] } }
+        lineStyle: { width: 3, color: 'rgba(255, 165, 0, 0.8)' },
+        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(255, 165, 0, 0.4)' }, { offset: 1, color: 'rgba(255, 165, 0, 0.1)' }] } }
       }]
     } else if (metric === 'voltage' && 'L1N' in liveData) {
       // Voltage data with mode selection
@@ -1538,30 +1628,30 @@ function ChartModal({
       allValidValues = [...voltageData.L1.filter(v => !isNaN(v)), ...voltageData.L2.filter(v => !isNaN(v)), ...voltageData.L3.filter(v => !isNaN(v)), ...voltageData.avg.filter(v => !isNaN(v))]
 
       seriesData = [
-        { name: internalVoltageMode === 'L-L' ? 'L1-L2' : 'L1-N', data: voltageData.L1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: '#1a1a1a' } },      // Hitam (L1)
-        { name: internalVoltageMode === 'L-L' ? 'L2-L3' : 'L2-N', data: voltageData.L2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: '#8B4513' } },      // Cokelat (L2)
-        { name: internalVoltageMode === 'L-L' ? 'L3-L1' : 'L3-N', data: voltageData.L3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: '#808080' } },      // Abu-abu (L3)
-        { name: 'System Avg', data: voltageData.avg, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: '#4285f4', type: 'dashed' } }                            // Biru (System/Netral)
+        { name: internalVoltageMode === 'L-L' ? 'L1-L2' : 'L1-N', data: voltageData.L1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.9)' } },      // Orange (L1)
+        { name: internalVoltageMode === 'L-L' ? 'L2-L3' : 'L2-N', data: voltageData.L2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
+        { name: internalVoltageMode === 'L-L' ? 'L3-L1' : 'L3-N', data: voltageData.L3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
+        { name: 'System Avg', data: voltageData.avg, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)',  } }                            // Bright orange (System/Netral)
       ]
     } else if (metric === 'energy' && liveData.system) {
       // Energy with system total
       allValidValues = [...(liveData.phase1?.filter(v => !isNaN(v)) || []), ...(liveData.phase2?.filter(v => !isNaN(v)) || []), ...(liveData.phase3?.filter(v => !isNaN(v)) || []), ...(liveData.system?.filter(v => !isNaN(v)) || [])]
 
       seriesData = [
-        { name: 'Phase 1', data: liveData.phase1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: '#1a1a1a' } },      // Hitam (L1)
-        { name: 'Phase 2', data: liveData.phase2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: '#8B4513' } },      // Cokelat (L2)
-        { name: 'Phase 3', data: liveData.phase3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: '#808080' } },      // Abu-abu (L3)
-        { name: 'System Total', data: liveData.system, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: '#4285f4', type: 'dashed' } }  // Biru (System)
+        { name: 'Phase 1', data: liveData.phase1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.9)' } },      // Orange (L1)
+        { name: 'Phase 2', data: liveData.phase2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
+        { name: 'Phase 3', data: liveData.phase3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
+        { name: 'System Total', data: liveData.system, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)',  } }  // Bright orange (System)
       ]
     } else if ('phase1' in liveData && liveData.system) {
       // 3-phase data with system average (current, power, powerFactor)
       allValidValues = [...(liveData.phase1?.filter(v => !isNaN(v)) || []), ...(liveData.phase2?.filter(v => !isNaN(v)) || []), ...(liveData.phase3?.filter(v => !isNaN(v)) || []), ...(liveData.system?.filter(v => !isNaN(v)) || [])]
 
       seriesData = [
-        { name: 'Phase 1', data: liveData.phase1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: '#1a1a1a' } },      // Hitam (L1)
-        { name: 'Phase 2', data: liveData.phase2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: '#8B4513' } },      // Cokelat (L2)
-        { name: 'Phase 3', data: liveData.phase3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: '#808080' } },      // Abu-abu (L3)
-        { name: 'System Avg', data: liveData.system, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: '#4285f4', type: 'dashed' } }  // Biru (System)
+        { name: 'Phase 1', data: liveData.phase1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.9)' } },      // Orange (L1)
+        { name: 'Phase 2', data: liveData.phase2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
+        { name: 'Phase 3', data: liveData.phase3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
+        { name: 'System Avg', data: liveData.system, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)',  } }  // Bright orange (System)
       ]
     }
 
@@ -1599,7 +1689,7 @@ function ChartModal({
         markPoint: (seriesData.length > 1 ? idx === seriesData.length - 1 : idx === 0) ? {
           symbol: 'circle',
           symbolSize: 12,
-          itemStyle: { color: '#4285f4', borderColor: '#fff', borderWidth: 2, shadowBlur: 8, shadowColor: 'rgba(66, 133, 244, 0.5)' },
+          itemStyle: { color: 'rgba(255, 165, 0, 0.8)', borderColor: '#fff', borderWidth: 2, shadowBlur: 8, shadowColor: 'rgba(255, 165, 0, 0.5)' },
           label: {
             show: true,
             position: 'top',
@@ -1610,11 +1700,11 @@ function ChartModal({
             },
             fontSize: 11,
             fontWeight: 600,
-            color: '#4285f4',
+            color: 'rgba(255, 165, 0, 0.8)',
             backgroundColor: 'rgba(255, 255, 255, 0.95)',
             padding: [4, 8],
             borderRadius: 4,
-            borderColor: '#4285f4',
+            borderColor: 'rgba(255, 165, 0, 0.8)',
             borderWidth: 1
           },
           data: [{ coord: [currentIndex, markPointValue], value: markPointValue }],
@@ -1625,7 +1715,7 @@ function ChartModal({
         markLine: idx === 0 ? {
           silent: true,
           symbol: 'none',
-          lineStyle: { color: '#4285f430', type: 'solid', width: 2 },
+          lineStyle: { color: 'rgba(255, 165, 0, 0.3)', type: 'solid', width: 2 },
           label: { show: false },
           data: [{ xAxis: currentIndex }]
         } : undefined
