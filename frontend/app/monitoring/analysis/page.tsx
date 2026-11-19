@@ -50,8 +50,6 @@ export default function Analysis() {
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null)
   const [selectedMetricLl, setSelectedMetricLl] = useState<string | null>(null)
   const [selectedMetricLn, setSelectedMetricLn] = useState<string | null>(null)
-  const [voltageMode, setVoltageMode] = useState<'L-L' | 'L-N'>('L-L') // Line-to-Line or Line-to-Neutral
-  const [voltageModalMode, setVoltageModalMode] = useState<'L-L' | 'L-N'>('L-L') // Track which voltage modal is open
   const [dataInterval, setDataInterval] = useState(15) // Minutes between data points
 
   // Device tree structure - 12 facilities with 200+ devices
@@ -316,64 +314,12 @@ export default function Analysis() {
     return { timestamps, lineToLine, lineToNeutral }
   }
 
-  // Generate energy data with independent system total (not sum of phases)
-  const generateEnergyData = (now: Date, interval: number = 5): ThreePhaseChartData => {
-    const timestamps: string[] = []
-    const phase1: number[] = []
-    const phase2: number[] = []
-    const phase3: number[] = []
-    const system: number[] = []
-
-    const startOfDay = new Date(now)
-    startOfDay.setHours(0, 0, 0, 0)
-
-    const pointsPerDay = Math.floor(1440 / interval)
-
-    for (let i = 0; i < pointsPerDay; i++) {
-      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
-      timestamps.push(time.toISOString())
-
-      if (time <= now) {
-        const hour = time.getHours()
-        let multiplier = 1
-
-        if (hour >= 8 && hour <= 17) {
-          multiplier = 1.2 + Math.random() * 0.3
-        } else if (hour >= 18 && hour <= 22) {
-          multiplier = 0.9 + Math.random() * 0.2
-        } else {
-          multiplier = 0.5 + Math.random() * 0.2
-        }
-
-        const p1 = 10 * multiplier + (Math.random() - 0.5) * 3
-        const p2 = 10 * multiplier * 0.97 + (Math.random() - 0.5) * 3
-        const p3 = 10 * multiplier * 1.03 + (Math.random() - 0.5) * 3
-
-        phase1.push(p1)
-        phase2.push(p2)
-        phase3.push(p3)
-
-        // System total is independent (not sum of phases)
-        // In real implementation, this comes from main meter
-        system.push(10 * multiplier * 3 + (Math.random() - 0.5) * 8)
-      } else {
-        phase1.push(NaN)
-        phase2.push(NaN)
-        phase3.push(NaN)
-        system.push(NaN)
-      }
-    }
-
-    return { timestamps, phase1, phase2, phase3, system }
-  }
-
   const [chartData, setChartData] = useState<{
     voltage: VoltageChartData
     current: ThreePhaseChartData
     power: ThreePhaseChartData
     frequency: ChartData
     powerFactor: ThreePhaseChartData
-    energy: ThreePhaseChartData
   } | null>(null)
 
   // Initialize / Regenerate chart data
@@ -404,19 +350,18 @@ export default function Analysis() {
       current: generateThreePhaseData(45, 5, now, interval),
       power: generateThreePhaseData(9.9, 2, now, interval),
       frequency: { timestamps, values: freqValues },
-      powerFactor: generateThreePhaseData(0.97, 0.03, now, interval),
-      energy: generateEnergyData(now, interval)
+      powerFactor: generateThreePhaseData(0.97, 0.03, now, interval)
     })
   }, [dataInterval])
 
   // Current real-time values (averaged from 3-phase for display)
   const [realtimeData, setRealtimeData] = useState({
-    voltage: { avg: 220.5, phase1: 220.3, phase2: 219.8, phase3: 221.2 },
+    voltageLN: { avg: 220.5, phase1: 220.3, phase2: 219.8, phase3: 221.2 },
+    voltageLL: { avg: 380.5, phase1: 380.3, phase2: 379.8, phase3: 381.2 },
     current: { avg: 45.3, phase1: 45.1, phase2: 44.8, phase3: 46.0 },
     power: { avg: 9.98, phase1: 9.95, phase2: 9.87, phase3: 10.12 },
     frequency: 50.02,
     powerFactor: { avg: 0.98, phase1: 0.981, phase2: 0.976, phase3: 0.983 },
-    energy: { total: 1247.8, phase1: 415.2, phase2: 410.8, phase3: 421.8 },
     status: 'normal'
   })
 
@@ -426,20 +371,27 @@ export default function Analysis() {
 
     const interval = setInterval(() => {
       setRealtimeData(prev => {
-        // Generate stable voltage values based on mode (L-N: 215-230V, L-L: 370-395V)
-        const baseVoltage = voltageMode === 'L-L' ? 380 : 220
-        const variationRange = voltageMode === 'L-L' ? 4 : 2.5
+        // Generate L-N (Line-to-Neutral) voltage values: Vnavg_V, V1, V2, V3
+        const lnBase = 220
+        const lnVariation = 2.5
+        const ln1 = lnBase + (Math.random() - 0.5) * lnVariation
+        const ln2 = lnBase * 0.995 + (Math.random() - 0.5) * lnVariation
+        const ln3 = lnBase * 1.005 + (Math.random() - 0.5) * lnVariation
+        const lnMin = 210
+        const voltageLN1 = Math.max(ln1, lnMin)
+        const voltageLN2 = Math.max(ln2, lnMin)
+        const voltageLN3 = Math.max(ln3, lnMin)
 
-        // Very stable voltage with minimal variation
-        const v1 = baseVoltage + (Math.random() - 0.5) * variationRange
-        const v2 = baseVoltage * 0.995 + (Math.random() - 0.5) * variationRange
-        const v3 = baseVoltage * 1.005 + (Math.random() - 0.5) * variationRange
-
-        // Ensure voltage never goes below threshold
-        const minVoltage = voltageMode === 'L-L' ? 365 : 210
-        const voltage1 = Math.max(v1, minVoltage)
-        const voltage2 = Math.max(v2, minVoltage)
-        const voltage3 = Math.max(v3, minVoltage)
+        // Generate L-L (Line-to-Line) voltage values: Vlavg_V, V12, V23, V31
+        const llBase = 380
+        const llVariation = 4
+        const ll1 = llBase + (Math.random() - 0.5) * llVariation
+        const ll2 = llBase * 0.995 + (Math.random() - 0.5) * llVariation
+        const ll3 = llBase * 1.005 + (Math.random() - 0.5) * llVariation
+        const llMin = 365
+        const voltageLL1 = Math.max(ll1, llMin)
+        const voltageLL2 = Math.max(ll2, llMin)
+        const voltageLL3 = Math.max(ll3, llMin)
 
         // Generate 3-phase current
         const i1 = 45 + (Math.random() - 0.5) * 5
@@ -456,25 +408,20 @@ export default function Analysis() {
         const pf2 = 0.96 + Math.random() * 0.03
         const pf3 = 0.98 + Math.random() * 0.03
 
-        // Generate 3-phase energy
-        const e1 = prev.energy.phase1 + (Math.random() * 0.017)
-        const e2 = prev.energy.phase2 + (Math.random() * 0.016)
-        const e3 = prev.energy.phase3 + (Math.random() * 0.017)
-
         return {
-          voltage: { avg: (voltage1 + voltage2 + voltage3) / 3, phase1: voltage1, phase2: voltage2, phase3: voltage3 },
+          voltageLN: { avg: (voltageLN1 + voltageLN2 + voltageLN3) / 3, phase1: voltageLN1, phase2: voltageLN2, phase3: voltageLN3 },
+          voltageLL: { avg: (voltageLL1 + voltageLL2 + voltageLL3) / 3, phase1: voltageLL1, phase2: voltageLL2, phase3: voltageLL3 },
           current: { avg: (i1 + i2 + i3) / 3, phase1: i1, phase2: i2, phase3: i3 },
           power: { avg: (p1 + p2 + p3) / 3, phase1: p1, phase2: p2, phase3: p3 },
           frequency: 50 + (Math.random() - 0.5) * 0.1,
           powerFactor: { avg: (pf1 + pf2 + pf3) / 3, phase1: pf1, phase2: pf2, phase3: pf3 },
-          energy: { total: e1 + e2 + e3, phase1: e1, phase2: e2, phase3: e3 },
           status: Math.random() > 0.95 ? 'warning' : 'normal'
         }
       })
     }, 2000)
 
     return () => clearInterval(interval)
-  }, [activeTab, voltageMode])
+  }, [activeTab])
 
   const toggleNode = (nodeId: string) => {
     setExpandedNodes(prev =>
@@ -775,7 +722,7 @@ export default function Analysis() {
                 {/* L-L Voltage Mini Chart */}
                 <MetricCard
                   title="Voltage L-L"
-                  value={realtimeData.voltage.avg}
+                  value={realtimeData.voltageLL.avg}
                   unit="V"
                   icon="zap"
                   gradient="linear-gradient(135deg, #ffa500 0%, #ff8c00 100%)"
@@ -789,7 +736,7 @@ export default function Analysis() {
                 {/* L-N Voltage Mini Chart */}
                 <MetricCard
                   title="Voltage L-N"
-                  value={realtimeData.voltage.avg}
+                  value={realtimeData.voltageLN.avg}
                   unit="V"
                   icon="zap"
                   gradient="linear-gradient(135deg, #ffa500 0%, #ff8c00 100%)"
@@ -847,76 +794,6 @@ export default function Analysis() {
                   is3Phase
                   isMiniChart={true}
                 />
-                <MetricCard
-                  title="Energy Today"
-                  value={realtimeData.energy.total}
-                  unit="kWh"
-                  icon="chart"
-                  gradient="linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)"
-                  range={`Cost: $${(realtimeData.energy.total * 0.12).toFixed(2)}`}
-                  chartData={chartData.energy}
-                  onClick={() => setSelectedMetric('energy')}
-                  is3Phase
-                  isMiniChart={true}
-                />
-                  title="Current"
-                  value={realtimeData.current.avg}
-                  unit="A"
-                  icon="activity"
-                  gradient="linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"
-                  range="3-Phase Avg"
-                  chartData={chartData.current}
-                  onClick={() => setSelectedMetric('current')}
-                  is3Phase
-                  isMiniChart={true}
-                />
-                <MetricCard
-                  title="Active Power"
-                  value={realtimeData.power.avg}
-                  unit="kW"
-                  icon="zap"
-                  gradient="linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)"
-                  range="3-Phase Avg"
-                  chartData={chartData.power}
-                  onClick={() => setSelectedMetric('power')}
-                  is3Phase
-                  isMiniChart={true}
-                />
-                <MetricCard
-                  title="Frequency"
-                  value={realtimeData.frequency}
-                  unit="Hz"
-                  icon="activity"
-                  gradient="linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)"
-                  range="Nominal: 50 Hz"
-                  chartData={chartData.frequency}
-                  onClick={() => setSelectedMetric('frequency')}
-                  isMiniChart={true}
-                />
-                <MetricCard
-                  title="Power Factor"
-                  value={realtimeData.powerFactor.avg}
-                  unit=""
-                  icon="percent"
-                  gradient="linear-gradient(135deg, #fa709a 0%, #fee140 100%)"
-                  range={`${(realtimeData.powerFactor.avg * 100).toFixed(1)}% Avg`}
-                  chartData={chartData.powerFactor}
-                  onClick={() => setSelectedMetric('powerFactor')}
-                  is3Phase
-                  isMiniChart={true}
-                />
-                <MetricCard
-                  title="Energy Today"
-                  value={realtimeData.energy.total}
-                  unit="kWh"
-                  icon="chart"
-                  gradient="linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)"
-                  range={`Cost: $${(realtimeData.energy.total * 0.12).toFixed(2)}`}
-                  chartData={chartData.energy}
-                  onClick={() => setSelectedMetric('energy')}
-                  is3Phase
-                  isMiniChart={true}
-                />
               </div>
             )}
           </div>
@@ -924,11 +801,19 @@ export default function Analysis() {
       )}
 
       {/* Chart Pop-out Modal */}
+      {selectedMetric && chartData && (
+        <ChartModal
+          metric={selectedMetric}
+          data={chartData[selectedMetric as keyof typeof chartData]}
+          currentValue={realtimeData[selectedMetric as keyof typeof realtimeData] as any}
+          onClose={() => setSelectedMetric(null)}
+        />
+      )}
       {selectedMetricLl && chartData && (
         <ChartModal
           metric={selectedMetricLl}
-          data={chartData['voltage-ll']}
-          currentValue={realtimeData.voltage}
+          data={chartData.voltage}
+          currentValue={realtimeData.voltageLL}
           onClose={() => setSelectedMetricLl(null)}
           voltageMode="L-L"
           voltageModeProp="L-L"
@@ -937,8 +822,8 @@ export default function Analysis() {
       {selectedMetricLn && chartData && (
         <ChartModal
           metric={selectedMetricLn}
-          data={chartData['voltage-ln']}
-          currentValue={realtimeData.voltage}
+          data={chartData.voltage}
+          currentValue={realtimeData.voltageLN}
           onClose={() => setSelectedMetricLn(null)}
           voltageMode="L-N"
           voltageModeProp="L-N"
@@ -1075,6 +960,8 @@ function MetricCard({
   chartData: ChartData | ThreePhaseChartData | VoltageChartData
   onClick: () => void
   is3Phase?: boolean
+  voltageMode?: 'L-L' | 'L-N'
+  isMiniChart?: boolean
 }) {
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
@@ -1209,7 +1096,7 @@ function MetricCard({
       chartInstance.current?.dispose()
       chartInstance.current = null
     }
-  }, [chartData, is3Phase, isMiniChart, voltageMode])
+  }, [chartData, isMiniChart, voltageMode])
 
   return (
     <section
@@ -1262,7 +1149,11 @@ function ChartModal({
 }) {
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
-  const [internalVoltageMode, setInternalVoltageMode] = useState<'L-L' | 'L-N'>(voltageMode || 'L-L')
+  // Default voltage mode: use prop if provided, otherwise L-L for general voltage, L-N for voltage-ln
+  const defaultVoltageMode: 'L-L' | 'L-N' = voltageModeProp || (metric === 'voltage-ln' ? 'L-N' : 'L-L')
+  const [internalVoltageMode, setInternalVoltageMode] = useState<'L-L' | 'L-N'>(defaultVoltageMode)
+  // Derive isMultiSeries from metric - used in chart options
+  const isMultiSeries = !['frequency'].includes(metric) && metric !== 'voltage'
 
   // State for live data - handle different data types
   const [liveData, setLiveData] = useState<{
@@ -1279,18 +1170,23 @@ function ChartModal({
     L3N?: number[]
     L1L2Avg?: number[]
     L1NAvg?: number[]
-  }>(() => {
+  }>({} as any)
+
+  // Initialize liveData based on incoming data
+  useEffect(() => {
+    if (!data) return
+
     if ('values' in data) {
-      return { values: [...data.values] }
+      setLiveData({ values: [...data.values] })
     } else if ('phase1' in data) {
-      return {
+      setLiveData({
         phase1: [...data.phase1],
         phase2: [...data.phase2],
         phase3: [...data.phase3],
         system: data.system ? [...data.system] : undefined
-      }
+      })
     } else if ('lineToLine' in data) {
-      return {
+      setLiveData({
         L1L2: [...data.lineToLine.L1L2],
         L2L3: [...data.lineToLine.L2L3],
         L3L1: [...data.lineToLine.L3L1],
@@ -1299,13 +1195,14 @@ function ChartModal({
         L2N: [...data.lineToNeutral.L2N],
         L3N: [...data.lineToNeutral.L3N],
         L1NAvg: [...data.lineToNeutral.avg]
-      }
+      })
     }
-    return {}
-  })
+  }, [data])
 
   const metricConfig: Record<string, { title: string; unit: string; color: string[] }> = {
     voltage: { title: 'Voltage', unit: 'V', color: ['#667eea', '#764ba2'] },
+    'voltage-ll': { title: 'Voltage L-L', unit: 'V', color: ['#ffa500', '#ff8c00'] },
+    'voltage-ln': { title: 'Voltage L-N', unit: 'V', color: ['#ffa500', '#ff8c00'] },
     current: { title: 'Current', unit: 'A', color: ['#f093fb', '#f5576c'] },
     power: { title: 'Active Power', unit: 'kW', color: ['#4facfe', '#00f2fe'] },
     frequency: { title: 'Frequency', unit: 'Hz', color: ['#43e97b', '#38f9d7'] },
@@ -1412,9 +1309,6 @@ function ChartModal({
     chartInstance.current = echarts.init(chartRef.current)
     const chart = chartInstance.current
 
-    // Determine if this is 3-phase metric
-    const is3Phase = metric !== 'frequency'
-
     // Initial chart configuration (without data)
     const initialOption: echarts.EChartsOption = {
       title: {
@@ -1427,7 +1321,7 @@ function ChartModal({
           color: 'var(--ink)'
         }
       },
-      legend: is3Phase ? {
+      legend: isMultiSeries ? {
         top: 45,
         left: 'center',
         textStyle: { fontSize: 12 }
@@ -1509,7 +1403,7 @@ function ChartModal({
       grid: {
         left: 60,
         right: 40,
-        top: is3Phase ? 90 : 70,
+        top: isMultiSeries ? 90 : 70,
         bottom: 60
       },
       xAxis: {
@@ -1619,7 +1513,7 @@ function ChartModal({
         lineStyle: { width: 3, color: 'rgba(255, 165, 0, 0.8)' },
         areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(255, 165, 0, 0.4)' }, { offset: 1, color: 'rgba(255, 165, 0, 0.1)' }] } }
       }]
-    } else if (metric === 'voltage' && 'L1N' in liveData) {
+    } else if ((metric === 'voltage' || metric === 'voltage-ll' || metric === 'voltage-ln') && 'L1N' in liveData) {
       // Voltage data with mode selection
       const voltageData = internalVoltageMode === 'L-L'
         ? { L1: liveData.L1L2 || [], L2: liveData.L2L3 || [], L3: liveData.L3L1 || [], avg: liveData.L1L2Avg || [] }
@@ -1632,16 +1526,6 @@ function ChartModal({
         { name: internalVoltageMode === 'L-L' ? 'L2-L3' : 'L2-N', data: voltageData.L2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
         { name: internalVoltageMode === 'L-L' ? 'L3-L1' : 'L3-N', data: voltageData.L3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
         { name: 'System Avg', data: voltageData.avg, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)',  } }                            // Bright orange (System/Netral)
-      ]
-    } else if (metric === 'energy' && liveData.system) {
-      // Energy with system total
-      allValidValues = [...(liveData.phase1?.filter(v => !isNaN(v)) || []), ...(liveData.phase2?.filter(v => !isNaN(v)) || []), ...(liveData.phase3?.filter(v => !isNaN(v)) || []), ...(liveData.system?.filter(v => !isNaN(v)) || [])]
-
-      seriesData = [
-        { name: 'Phase 1', data: liveData.phase1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.9)' } },      // Orange (L1)
-        { name: 'Phase 2', data: liveData.phase2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
-        { name: 'Phase 3', data: liveData.phase3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
-        { name: 'System Total', data: liveData.system, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)',  } }  // Bright orange (System)
       ]
     } else if ('phase1' in liveData && liveData.system) {
       // 3-phase data with system average (current, power, powerFactor)
@@ -1796,7 +1680,7 @@ function ChartModal({
         </div>
       }
     >
-      {/* Voltage Mode Selector */}
+      {/* Voltage Mode Selector - only show for 'voltage' metric, not for pre-selected 'voltage-ll'/'voltage-ln' */}
       {metric === 'voltage' && (
         <div className="voltage-mode-selector">
           <button
