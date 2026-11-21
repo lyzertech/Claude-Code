@@ -518,6 +518,81 @@ model finance_recurring {
 }
 
 // ============================================
+// Monitoring Facilities
+// ============================================
+model monitoring_facilities {
+  id                String              @id @default(uuid()) @db.Char(36)
+  facility_name     String              @db.VarChar(255)
+  occupancy_type    MonitoringOccupancyType?
+  area              Float?              @db.Double
+  default_unit_area String?             @db.VarChar(10)
+  description       String?             @db.Text
+  street_address    String?             @db.VarChar(255)
+  city              String?             @db.VarChar(100)
+  province_state    String?             @db.VarChar(100)
+  country           String?             @db.VarChar(100)
+  postal_code       String?             @db.VarChar(20)
+  latitude          Float?              @db.Double
+  longitude         Float?              @db.Double
+  time_zone         String?             @db.VarChar(50)
+  photo_url         String?             @db.VarChar(500)
+  created_at        DateTime            @default(now()) @db.Timestamp(0)
+  updated_at        DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+
+  // Relations
+  devices           monitoring_devices[]
+
+  @@index([city], map: "idx_city")
+  @@index([country], map: "idx_country")
+  @@index([created_at], map: "idx_created")
+  @@index([facility_name], map: "idx_facility_name")
+}
+
+// ============================================
+// Monitoring Devices
+// ============================================
+model monitoring_devices {
+  id                      String              @id @default(uuid()) @db.Char(36)
+  facility_id             String              @db.Char(36)
+  facility_name           String              @db.VarChar(255)
+  model                   String              @db.VarChar(100)
+  device_name             String              @db.VarChar(255)
+  serial_number           String              @db.VarChar(100)
+  utility_type            String?             @db.VarChar(50)
+  device_source           String?             @db.VarChar(50)
+  is_gateway              Boolean             @default(false)
+  installation_time       DateTime?           @db.DateTime(0)
+  location                String?             @db.VarChar(255)
+  include_in_facility_total Boolean           @default(true)
+  subscription_tier       String?             @db.VarChar(50)
+  photo_url               String?             @db.VarChar(500)
+  created_at              DateTime            @default(now()) @db.Timestamp(0)
+  updated_at              DateTime            @default(now()) @updatedAt @db.Timestamp(0)
+
+  // Relations
+  facility              monitoring_facilities @relation(fields: [facility_id], references: [id], onDelete: Cascade)
+
+  @@unique([serial_number], map: "unique_device_serial")
+  @@index([facility_id], map: "idx_facility")
+  @@index([device_name], map: "idx_device_name")
+  @@index([serial_number], map: "idx_serial_number")
+  @@index([created_at], map: "idx_created")
+  @@index([model], map: "idx_model")
+}
+
+// ============================================
+// Monitoring Enums
+// ============================================
+enum MonitoringOccupancyType {
+  Commercial
+  Industrial
+  Residential
+  Laboratory
+  Healthcare
+  Educational
+}
+
+// ============================================
 // Claude Code Chat Configuration
 // ============================================
 model chat_config {
@@ -532,6 +607,186 @@ model chat_config {
   updated_at      DateTime @updatedAt @db.Timestamp(0)
 
   @@index([is_active], map: "idx_chat_config_active")
+}
+
+// ============================================
+// Monitoring Data (Energy Monitoring)
+// ============================================
+model monitoring_data {
+  id                BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  gateway_name      String?     @db.VarChar(255)
+  gateway_model     String?     @db.VarChar(255)
+  gateway_serial    String?     @db.VarChar(255)
+  device_name       String?     @db.VarChar(255)
+  device_model      String?     @db.VarChar(255)
+  device_serial     String?     @db.VarChar(255)
+  device_online     Boolean?
+  Timestamp         DateTime?   @db.Timestamp(0)
+  Freq_Hz           Float?      @db.Double
+  V1                Float?      @db.Double
+  V2                Float?      @db.Double
+  V3                Float?      @db.Double
+  Vnavg_V           Float?      @db.Double
+  V12               Float?      @db.Double
+  V23               Float?      @db.Double
+  V31               Float?      @db.Double
+  Vlavg_V           Float?      @db.Double
+  I1                Float?      @db.Double
+  I2                Float?      @db.Double
+  I3                Float?      @db.Double
+  Iavg_A            Float?      @db.Double
+  In                Float?      @db.Double
+  P1                Float?      @db.Double
+  P2                Float?      @db.Double
+  P3                Float?      @db.Double
+  Psum_kW           Float?      @db.Double
+  Q1                Float?      @db.Double
+  Q2                Float?      @db.Double
+  Q3                Float?      @db.Double
+  Qsum_kvar          Float?      @db.Double
+  S1                Float?      @db.Double
+  S2                Float?      @db.Double
+  S3                Float?      @db.Double
+  Ssum_kVA           Float?      @db.Double
+  PF1               Float?      @db.Double
+  PF2               Float?      @db.Double
+  PF3               Float?      @db.Double
+  PF                Float?      @db.Double
+  LoadType          String?     @db.VarChar(255)
+  EPa_IMP_kWh       Float?      @db.Double
+  EPb_IMP_kWh       Float?      @db.Double
+  EPc_IMP_kWh       Float?      @db.Double
+  EP_IMP_kWh        Float?      @db.Double
+  EPa_EXP_kWh       Float?      @db.Double
+  EPb_EXP_kWh       Float?      @db.Double
+  EPc_EXP_kWh       Float?      @db.Double
+  EP_EXP_kWh        Float?      @db.Double
+  EP_TOTAL_kWh      Float?      @db.Double
+  EP_NET_kWh        Float?      @db.Double
+  EQa_IMP_kvarh     Float?      @db.Double
+  EQb_IMP_kvarh     Float?      @db.Double
+  EQc_IMP_kvarh     Float?      @db.Double
+  EQ_IMP_kvarh      Float?      @db.Double
+  EQa_EXP_kvarh     Float?      @db.Double
+  EQb_EXP_kvarh     Float?      @db.Double
+  EQc_EXP_kvarh     Float?      @db.Double
+  EQ_EXP_kvarh      Float?      @db.Double
+  EQ_TOTAL_kvarh    Float?      @db.Double
+  EQ_NET_kvarh      Float?      @db.Double
+  ESa_kVAh          Float?      @db.Double
+  ESb_kVAh          Float?      @db.Double
+  ESc_kVAh          Float?      @db.Double
+  ES_kVAh           Float?      @db.Double
+  DMD_P_kW          Float?      @db.Double
+  DMD_Q_kvar        Float?      @db.Double
+  DMD_S_kVA         Float?      @db.Double
+  DMD_I1_A          Float?      @db.Double
+  DMD_I2_A          Float?      @db.Double
+  DMD_I3_A          Float?      @db.Double
+  Unbl_V            Float?      @db.Double
+  Unbl_I            Float?      @db.Double
+  THD_Va            Float?      @db.Double
+  THD_Vb            Float?      @db.Double
+  THD_Vc            Float?      @db.Double
+  THD_Vavg          Float?      @db.Double
+  THD_Ia            Float?      @db.Double
+  THD_Ib            Float?      @db.Double
+  THD_Ic            Float?      @db.Double
+  THD_Iavg          Float?      @db.Double
+  OTHD_Va           Float?      @db.Double
+  OTHD_Vb           Float?      @db.Double
+  OTHD_Vc           Float?      @db.Double
+  ETHD_Va           Float?      @db.Double
+  ETHD_Vb           Float?      @db.Double
+  ETHD_Vc           Float?      @db.Double
+  THFF_Va           Float?      @db.Double
+  THFF_Vb           Float?      @db.Double
+  THFF_Vc           Float?      @db.Double
+  CF_Va             Float?      @db.Double
+  CF_Vb             Float?      @db.Double
+  CF_Vc             Float?      @db.Double
+  OTHD_Ia           Float?      @db.Double
+  OTHD_Ib           Float?      @db.Double
+  OTHD_Ic           Float?      @db.Double
+  ETHD_Ia           Float?      @db.Double
+  ETHD_Ib           Float?      @db.Double
+  ETHD_Ic           Float?      @db.Double
+  KF_Ia             Float?      @db.Double
+  KF_Ib             Float?      @db.Double
+  KF_Ic             Float?      @db.Double
+  Ang_Vb            Float?      @db.Double
+  Ang_Vc            Float?      @db.Double
+  Ang_Ia            Float?      @db.Double
+  Ang_Ib            Float?      @db.Double
+  Ang_Ic            Float?      @db.Double
+  SEQ_POS_REAL_Va   Float?      @db.Double
+  SEQ_NEG_REAL_Va   Float?      @db.Double
+  SEQ_ZERO_REAL_Va  Float?      @db.Double
+  SEQ_POS_REAL_Ia   Float?      @db.Double
+  SEQ_NEG_REAL_Ia   Float?      @db.Double
+  SEQ_ZERO_REAL_Ia  Float?      @db.Double
+  SEQ_POS_IMG_Va    Float?      @db.Double
+  SEQ_NEG_IMG_Va    Float?      @db.Double
+  SEQ_ZERO_IMG_Va   Float?      @db.Double
+  SEQ_POS_IMG_Ia    Float?      @db.Double
+  SEQ_NEG_IMG_Ia    Float?      @db.Double
+  SEQ_ZERO_IMG_Ia   Float?      @db.Double
+  DI11              Int?        @db.Int
+  DI12              Int?        @db.Int
+  DI13              Int?        @db.Int
+  DI14              Int?        @db.Int
+  DI15              Int?        @db.Int
+  DI16              Int?        @db.Int
+  AI1               Float?      @db.Double
+  AI2               Float?      @db.Double
+  AI3               Float?      @db.Double
+  AI4               Float?      @db.Double
+  IO11_DI1          Int?        @db.Int
+  IO11_DI2          Int?        @db.Int
+  IO11_DI3          Int?        @db.Int
+  IO11_DI4          Int?        @db.Int
+  IO11_DI5          Int?        @db.Int
+  IO11_DI6          Int?        @db.Int
+  IO21_DI1          Int?        @db.Int
+  IO21_DI2          Int?        @db.Int
+  IO21_DI3          Int?        @db.Int
+  IO21_DI4          Int?        @db.Int
+  IO21_AO1          Float?      @db.Double
+  IO21_AO2          Float?      @db.Double
+  IO31_DI1          Int?        @db.Int
+  IO31_DI2          Int?        @db.Int
+  IO31_DI3          Int?        @db.Int
+  IO31_DI4          Int?        @db.Int
+  IO31_AI1          Float?      @db.Double
+  IO31_AI2          Float?      @db.Double
+  IO12_DI1          Int?        @db.Int
+  IO12_DI2          Int?        @db.Int
+  IO12_DI3          Int?        @db.Int
+  IO12_DI4          Int?        @db.Int
+  IO12_DI5          Int?        @db.Int
+  IO12_DI6          Int?        @db.Int
+  IO22_DI1          Int?        @db.Int
+  IO22_DI2          Int?        @db.Int
+  IO22_DI3          Int?        @db.Int
+  IO22_DI4          Int?        @db.Int
+  IO22_AO1          Float?      @db.Double
+  IO22_AO2          Float?      @db.Double
+  IO32_DI1          Int?        @db.Int
+  IO32_DI2          Int?        @db.Int
+  IO32_DI3          Int?        @db.Int
+  IO32_DI4          Int?        @db.Int
+  IO32_AI1          Float?      @db.Double
+  IO32_AI2          Float?      @db.Double
+  created_at        DateTime    @default(now()) @db.Timestamp(0)
+  updated_at        DateTime    @default(now()) @db.Timestamp(0)
+
+  @@index([gateway_name], map: "idx_gateway_name")
+  @@index([device_name], map: "idx_device_name")
+  @@index([device_serial], map: "idx_device_serial")
+  @@index([Timestamp], map: "idx_timestamp")
+  @@index([device_online], map: "idx_device_online")
+  @@index([LoadType], map: "idx_load_type")
+  @@index([created_at], map: "idx_created")
 }
 
 // ============================================

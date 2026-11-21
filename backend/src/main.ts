@@ -4,6 +4,7 @@ import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './utils/prisma.js';
 import { financeAccountRoutes } from './routes/financeAccountRoutes.js';
 import { chatConfigRoutes } from './routes/chatConfigRoutes.js';
+import { monitoringRoutes } from './routes/monitoringRoutes.js';
 
 async function start() {
   const fastify = Fastify({
@@ -46,6 +47,7 @@ async function start() {
 
   await fastify.register(financeAccountRoutes, { prefix: '/api/finance' });
   await fastify.register(chatConfigRoutes, { prefix: '/api/chat' });
+  await fastify.register(monitoringRoutes, { prefix: '/api/monitoring' });
 
   try {
     await fastify.listen({

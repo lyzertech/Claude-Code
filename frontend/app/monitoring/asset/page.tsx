@@ -1,28 +1,37 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Segmented, Modal, Icon } from '@/components/ui'
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
+// Keyframes for spinner animation - fallback if not in global CSS
+const SpinnerStyles = () => (
+  <style>{`
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  `}</style>
+)
 
 interface Facility {
   id: string
   facilityName: string
-  occupancyType: string
-  area: string
-  energyType: string
-  defaultUnitArea: string
-  defaultUnitEnergy: string
-  defaultUnitPower: string
-  description: string
-  streetAddress: string
-  city: string
-  country: string
-  provinceState: string
-  postalCode: string
-  latitude: string
-  longitude: string
-  timeZone: string
+  occupancyType?: string
+  area?: string
+  defaultUnitArea?: string
+  description?: string
+  streetAddress?: string
+  city?: string
+  country?: string
+  provinceState?: string
+  postalCode?: string
+  latitude?: string
+  longitude?: string
+  timeZone?: string
   photo?: string
-  createdAt: string
+  createdAt?: string
 }
 
 interface Device {
@@ -30,18 +39,23 @@ interface Device {
   facilityId: string
   facilityName: string
   model: string
-  utilityType: string
-  deviceSource: string
-  dataInterval: string
-  isGateway: boolean
   deviceName: string
-  installationTime: string
   serialNumber: string
-  location: string
+  utilityType?: string
+  deviceSource?: string
+  isGateway: boolean
+  installationTime?: string
+  location?: string
   includeInFacilityTotal: boolean
-  subscriptionTier: string
+  subscriptionTier?: string
   photo?: string
-  createdAt: string
+  createdAt?: string
+}
+
+interface ScannedDevice {
+  device_name: string
+  model: string
+  serial_number: string
 }
 
 export default function AssetManagement() {
@@ -52,134 +66,151 @@ export default function AssetManagement() {
   const [devicePhotoPreview, setDevicePhotoPreview] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [deviceSearchQuery, setDeviceSearchQuery] = useState('')
+  const [facilities, setFacilities] = useState<Facility[]>([])
+  const [devices, setDevices] = useState<Device[]>([])
+  const [scannedDevices, setScannedDevices] = useState<ScannedDevice[]>([])
+  const [showScanModal, setShowScanModal] = useState(false)
+  const [selectedScannedDevices, setSelectedScannedDevices] = useState<string[]>([])
+  const [selectedFacilityForScan, setSelectedFacilityForScan] = useState('')
+  const [isScanning, setIsScanning] = useState(false)
 
-  // Dummy data for facilities table
-  const [facilities, setFacilities] = useState<Facility[]>([
-    {
-      id: 'FAC001',
-      facilityName: 'Main Office Building',
-      occupancyType: 'Commercial',
-      area: '15000',
-      energyType: 'Electricity',
-      defaultUnitArea: 'sqft',
-      defaultUnitEnergy: 'kWh',
-      defaultUnitPower: 'kW',
-      description: 'Primary office facility with 5 floors',
-      streetAddress: '123 Business Park Drive',
-      city: 'San Francisco',
-      country: 'United States',
-      provinceState: 'California',
-      postalCode: '94105',
-      latitude: '37.7749',
-      longitude: '-122.4194',
-      timeZone: 'America/Los_Angeles',
-      createdAt: '2024-01-15'
-    },
-    {
-      id: 'FAC002',
-      facilityName: 'Warehouse East',
-      occupancyType: 'Industrial',
-      area: '25000',
-      energyType: 'Mixed',
-      defaultUnitArea: 'sqm',
-      defaultUnitEnergy: 'MWh',
-      defaultUnitPower: 'MW',
-      description: 'Storage and distribution center',
-      streetAddress: '456 Industrial Blvd',
-      city: 'Oakland',
-      country: 'United States',
-      provinceState: 'California',
-      postalCode: '94601',
-      latitude: '37.8044',
-      longitude: '-122.2712',
-      timeZone: 'America/Los_Angeles',
-      createdAt: '2024-02-20'
-    },
-    {
-      id: 'FAC003',
-      facilityName: 'Research Lab',
-      occupancyType: 'Laboratory',
-      area: '8500',
-      energyType: 'Electricity',
-      defaultUnitArea: 'sqft',
-      defaultUnitEnergy: 'kWh',
-      defaultUnitPower: 'kW',
-      description: 'R&D facility with clean rooms',
-      streetAddress: '789 Innovation Way',
-      city: 'Palo Alto',
-      country: 'United States',
-      provinceState: 'California',
-      postalCode: '94301',
-      latitude: '37.4419',
-      longitude: '-122.1430',
-      timeZone: 'America/Los_Angeles',
-      createdAt: '2024-03-10'
+  const fetchFacilities = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/monitoring/facilities`)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const result = await response.json()
+      if (result.success) {
+        const data = result.data.map((f: any) => ({
+          id: f.id,
+          facilityName: f.facility_name,
+          occupancyType: f.occupancy_type,
+          area: f.area ? f.area.toString() : undefined,
+          defaultUnitArea: f.default_unit_area,
+          description: f.description,
+          streetAddress: f.street_address,
+          city: f.city,
+          country: f.country,
+          provinceState: f.province_state,
+          postalCode: f.postal_code,
+          latitude: f.latitude ? f.latitude.toString() : undefined,
+          longitude: f.longitude ? f.longitude.toString() : undefined,
+          timeZone: f.time_zone,
+          photo: f.photo_url,
+          createdAt: new Date(f.created_at).toISOString().split('T')[0],
+        }))
+        setFacilities(data)
+      }
+    } catch (error) {
+      console.error('Failed to fetch facilities:', error)
     }
-  ])
+  }
 
-  // Dummy data for devices table
-  const [devices, setDevices] = useState<Device[]>([
-    {
-      id: 'DEV001',
-      facilityId: 'FAC001',
-      facilityName: 'Main Office Building',
-      model: 'AcuRev 2020',
-      utilityType: 'Electricity',
-      deviceSource: 'AcuCloud',
-      dataInterval: '15 minutes',
-      isGateway: true,
-      deviceName: 'Main Building Meter',
-      installationTime: '2024-01-20T10:00:00',
-      serialNumber: 'ACU-2020-001234',
-      location: 'Basement - Electrical Room',
-      includeInFacilityTotal: true,
-      subscriptionTier: 'Premium',
-      createdAt: '2024-01-20'
-    },
-    {
-      id: 'DEV002',
-      facilityId: 'FAC002',
-      facilityName: 'Warehouse East',
-      model: 'PowerMonitor Pro',
-      utilityType: 'Electricity',
-      deviceSource: 'Modbus',
-      dataInterval: '5 minutes',
-      isGateway: false,
-      deviceName: 'Warehouse Main Meter',
-      installationTime: '2024-02-25T14:30:00',
-      serialNumber: 'PMP-5678',
-      location: 'Main Panel',
-      includeInFacilityTotal: true,
-      subscriptionTier: 'Standard',
-      createdAt: '2024-02-25'
-    },
-    {
-      id: 'DEV003',
-      facilityId: 'FAC001',
-      facilityName: 'Main Office Building',
-      model: 'SmartMeter X200',
-      utilityType: 'Gas',
-      deviceSource: 'BACnet',
-      dataInterval: '30 minutes',
-      isGateway: false,
-      deviceName: 'HVAC Gas Meter',
-      installationTime: '2024-03-15T09:00:00',
-      serialNumber: 'SMX-200-9876',
-      location: 'Rooftop - HVAC Unit',
-      includeInFacilityTotal: false,
-      subscriptionTier: 'Basic',
-      createdAt: '2024-03-15'
+  const fetchDevices = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/monitoring/devices`)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const result = await response.json()
+      if (result.success) {
+        const data = result.data.map((d: any) => ({
+          id: d.id,
+          facilityId: d.facility_id,
+          facilityName: d.facility_name,
+          model: d.model,
+          deviceName: d.device_name,
+          serialNumber: d.serial_number,
+          utilityType: d.utility_type,
+          deviceSource: d.device_source,
+          isGateway: d.is_gateway,
+          installationTime: d.installation_time ? new Date(d.installation_time).toISOString() : '',
+          location: d.location,
+          includeInFacilityTotal: d.include_in_facility_total,
+          subscriptionTier: d.subscription_tier,
+          photo: d.photo_url,
+          createdAt: new Date(d.created_at).toISOString().split('T')[0],
+        }))
+        setDevices(data)
+      }
+    } catch (error) {
+      console.error('Failed to fetch devices:', error)
     }
-  ])
+  }
+
+  const scanDevices = async () => {
+    setIsScanning(true)
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/monitoring/devices/scan`)
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const result = await response.json()
+      if (result.success) {
+        setScannedDevices(result.data)
+        setShowScanModal(true)
+      }
+    } catch (error) {
+      console.error('Failed to scan devices:', error)
+    } finally {
+      setIsScanning(false)
+    }
+  }
+
+  const registerScannedDevices = async () => {
+    if (!selectedFacilityForScan) return
+
+    try {
+      const devicesToCreate = selectedScannedDevices.map(serial => {
+        const scanned = scannedDevices.find(d => d.serial_number === serial)
+        return {
+          facility_id: selectedFacilityForScan,
+          model: scanned?.model || '',
+          device_name: scanned?.device_name || '',
+          serial_number: serial,
+          utility_type: 'Electricity',
+          device_source: 'AcuCloud',
+          is_gateway: false,
+          include_in_facility_total: true,
+          subscription_tier: 'Basic',
+        }
+      })
+
+      console.log('Registering devices:', devicesToCreate)
+
+      const response = await fetch(`${API_BASE_URL}/api/monitoring/devices/bulk`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(devicesToCreate),
+      })
+      const result = await response.json()
+      console.log('Response:', response.status, result)
+      if (result.success) {
+        await fetchDevices()
+        setShowScanModal(false)
+        setScannedDevices([])
+        setSelectedScannedDevices([])
+        setSelectedFacilityForScan('')
+      } else {
+        console.error('Register failed:', result.error)
+      }
+    } catch (error) {
+      console.error('Failed to register devices:', error)
+    }
+  }
+
+  // Fetch data from backend
+  useEffect(() => {
+    fetchFacilities()
+    fetchDevices()
+  }, [])
 
   const [formData, setFormData] = useState({
     facilityName: '',
     occupancyType: '',
     area: '',
-    energyType: '',
-    defaultUnitArea: 'sqft',
-    defaultUnitEnergy: 'kWh',
-    defaultUnitPower: 'kW',
+    defaultUnitArea: 'sqft' as 'sqft' | 'sqm',
     description: '',
     streetAddress: '',
     city: '',
@@ -194,13 +225,12 @@ export default function AssetManagement() {
   const [deviceFormData, setDeviceFormData] = useState({
     facilityId: '',
     model: '',
+    deviceName: '',
+    serialNumber: '',
     utilityType: '',
     deviceSource: '',
-    dataInterval: '',
     isGateway: false,
-    deviceName: '',
     installationTime: '',
-    serialNumber: '',
     location: '',
     includeInFacilityTotal: true,
     subscriptionTier: ''
@@ -243,64 +273,98 @@ export default function AssetManagement() {
     }
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const newFacility: Facility = {
-      id: `FAC${String(facilities.length + 1).padStart(3, '0')}`,
-      ...formData,
-      photo: photoPreview || undefined,
-      createdAt: new Date().toISOString().split('T')[0]
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/monitoring/facilities`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          facility_name: formData.facilityName,
+          occupancy_type: formData.occupancyType || undefined,
+          area: formData.area ? parseFloat(formData.area) : undefined,
+          default_unit_area: formData.defaultUnitArea || undefined,
+          description: formData.description || undefined,
+          street_address: formData.streetAddress || undefined,
+          city: formData.city || undefined,
+          country: formData.country || undefined,
+          province_state: formData.provinceState || undefined,
+          postal_code: formData.postalCode || undefined,
+          latitude: formData.latitude ? parseFloat(formData.latitude) : undefined,
+          longitude: formData.longitude ? parseFloat(formData.longitude) : undefined,
+          time_zone: formData.timeZone || undefined,
+          photo_url: photoPreview || undefined,
+        }),
+      })
+      const result = await response.json()
+      if (result.success) {
+        await fetchFacilities()
+        setShowAddModal(false)
+        setFormData({
+          facilityName: '',
+          occupancyType: '',
+          area: '',
+          defaultUnitArea: 'sqft',
+          description: '',
+          streetAddress: '',
+          city: '',
+          country: '',
+          provinceState: '',
+          postalCode: '',
+          latitude: '',
+          longitude: '',
+          timeZone: ''
+        })
+        setPhotoPreview(null)
+      }
+    } catch (error) {
+      console.error('Failed to create facility:', error)
     }
-    setFacilities(prev => [...prev, newFacility])
-    setShowAddModal(false)
-    setFormData({
-      facilityName: '',
-      occupancyType: '',
-      area: '',
-      energyType: '',
-      defaultUnitArea: 'sqft',
-      defaultUnitEnergy: 'kWh',
-      defaultUnitPower: 'kW',
-      description: '',
-      streetAddress: '',
-      city: '',
-      country: '',
-      provinceState: '',
-      postalCode: '',
-      latitude: '',
-      longitude: '',
-      timeZone: ''
-    })
-    setPhotoPreview(null)
   }
 
-  const handleDeviceSubmit = (e: React.FormEvent) => {
+  const handleDeviceSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const selectedFacility = facilities.find(f => f.id === deviceFormData.facilityId)
-    const newDevice: Device = {
-      id: `DEV${String(devices.length + 1).padStart(3, '0')}`,
-      ...deviceFormData,
-      facilityName: selectedFacility?.facilityName || '',
-      photo: devicePhotoPreview || undefined,
-      createdAt: new Date().toISOString().split('T')[0]
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/monitoring/devices`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          facility_id: deviceFormData.facilityId,
+          model: deviceFormData.model,
+          device_name: deviceFormData.deviceName,
+          serial_number: deviceFormData.serialNumber,
+          utility_type: deviceFormData.utilityType || undefined,
+          device_source: deviceFormData.deviceSource || undefined,
+          is_gateway: deviceFormData.isGateway,
+          installation_time: deviceFormData.installationTime ? new Date(deviceFormData.installationTime).toISOString() : undefined,
+          location: deviceFormData.location || undefined,
+          include_in_facility_total: deviceFormData.includeInFacilityTotal,
+          subscription_tier: deviceFormData.subscriptionTier || undefined,
+          photo_url: devicePhotoPreview || undefined,
+        }),
+      })
+      const result = await response.json()
+      if (result.success) {
+        await fetchDevices()
+        setShowAddDeviceModal(false)
+        setDeviceFormData({
+          facilityId: '',
+          model: '',
+          deviceName: '',
+          serialNumber: '',
+          utilityType: '',
+          deviceSource: '',
+          isGateway: false,
+          installationTime: '',
+          location: '',
+          includeInFacilityTotal: true,
+          subscriptionTier: ''
+        })
+        setDevicePhotoPreview(null)
+      }
+    } catch (error) {
+      console.error('Failed to create device:', error)
     }
-    setDevices(prev => [...prev, newDevice])
-    setShowAddDeviceModal(false)
-    setDeviceFormData({
-      facilityId: '',
-      model: '',
-      utilityType: '',
-      deviceSource: '',
-      dataInterval: '',
-      isGateway: false,
-      deviceName: '',
-      installationTime: '',
-      serialNumber: '',
-      location: '',
-      includeInFacilityTotal: true,
-      subscriptionTier: ''
-    })
-    setDevicePhotoPreview(null)
   }
 
   return (
@@ -369,11 +433,10 @@ export default function AssetManagement() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
+                    <th>#</th>
                     <th>Facility Name</th>
                     <th>Type</th>
                     <th>Area</th>
-                    <th>Energy Type</th>
                     <th>Location</th>
                     <th>City</th>
                     <th>Country</th>
@@ -383,23 +446,22 @@ export default function AssetManagement() {
                 </thead>
                 <tbody>
                   {facilities
-                    .filter((facility) => {
+                    .filter((facility, index) => {
                       const query = searchQuery.toLowerCase()
                       return (
-                        facility.facilityName.toLowerCase().includes(query) ||
-                        facility.occupancyType.toLowerCase().includes(query) ||
-                        facility.city.toLowerCase().includes(query) ||
-                        facility.country.toLowerCase().includes(query) ||
+                        (facility.facilityName || '').toLowerCase().includes(query) ||
+                        (facility.occupancyType || '').toLowerCase().includes(query) ||
+                        (facility.city || '').toLowerCase().includes(query) ||
+                        (facility.country || '').toLowerCase().includes(query) ||
                         facility.id.toLowerCase().includes(query)
                       )
                     })
-                    .map((facility) => (
+                    .map((facility, index) => (
                     <tr key={facility.id}>
-                      <td><strong>{facility.id}</strong></td>
+                      <td><strong>{index + 1}</strong></td>
                       <td>{facility.facilityName}</td>
                       <td>{facility.occupancyType}</td>
                       <td>{facility.area} {facility.defaultUnitArea}</td>
-                      <td>{facility.energyType}</td>
                       <td>{facility.latitude}, {facility.longitude}</td>
                       <td>{facility.city}</td>
                       <td>{facility.country}</td>
@@ -428,7 +490,7 @@ export default function AssetManagement() {
         open={showAddModal}
         onClose={() => setShowAddModal(false)}
         title="Add Facility"
-        sub="All fields are required"
+        sub="Facility Name is required"
         width={720}
         footer={
           <>
@@ -468,7 +530,6 @@ export default function AssetManagement() {
                 name="occupancyType"
                 value={formData.occupancyType}
                 onChange={handleInputChange}
-                required
               >
                 <option value="">Select type</option>
                 <option value="Commercial">Commercial</option>
@@ -484,7 +545,7 @@ export default function AssetManagement() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label htmlFor="area" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Area *
+                Area
               </label>
               <input
                 type="number"
@@ -492,7 +553,6 @@ export default function AssetManagement() {
                 name="area"
                 value={formData.area}
                 onChange={handleInputChange}
-                required
                 placeholder="Enter area"
               />
             </div>
@@ -505,7 +565,6 @@ export default function AssetManagement() {
                 name="defaultUnitArea"
                 value={formData.defaultUnitArea}
                 onChange={handleInputChange}
-                required
               >
                 <option value="sqft">Square Feet (sqft)</option>
                 <option value="sqm">Square Meters (sqm)</option>
@@ -513,69 +572,15 @@ export default function AssetManagement() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
-            <div>
-              <label htmlFor="energyType" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Energy Type *
-              </label>
-              <select
-                id="energyType"
-                name="energyType"
-                value={formData.energyType}
-                onChange={handleInputChange}
-                required
-              >
-                <option value="">Select type</option>
-                <option value="Electricity">Electricity</option>
-                <option value="Gas">Gas</option>
-                <option value="Solar">Solar</option>
-                <option value="Mixed">Mixed</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="defaultUnitEnergy" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Default Unit (Energy) *
-              </label>
-              <select
-                id="defaultUnitEnergy"
-                name="defaultUnitEnergy"
-                value={formData.defaultUnitEnergy}
-                onChange={handleInputChange}
-                required
-              >
-                <option value="kWh">Kilowatt-hour (kWh)</option>
-                <option value="MWh">Megawatt-hour (MWh)</option>
-                <option value="Joule">Joule</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="defaultUnitPower" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Default Unit (Power) *
-              </label>
-              <select
-                id="defaultUnitPower"
-                name="defaultUnitPower"
-                value={formData.defaultUnitPower}
-                onChange={handleInputChange}
-                required
-              >
-                <option value="kW">Kilowatt (kW)</option>
-                <option value="MW">Megawatt (MW)</option>
-                <option value="W">Watt (W)</option>
-              </select>
-            </div>
-          </div>
-
           <div>
             <label htmlFor="description" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-              Description *
+              Description
             </label>
             <textarea
               id="description"
               name="description"
               value={formData.description}
               onChange={handleInputChange}
-              required
               placeholder="Enter facility description"
               rows={3}
             />
@@ -587,7 +592,7 @@ export default function AssetManagement() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
                 <label htmlFor="streetAddress" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                  Street Address *
+                  Street Address
                 </label>
                 <input
                   type="text"
@@ -595,7 +600,6 @@ export default function AssetManagement() {
                   name="streetAddress"
                   value={formData.streetAddress}
                   onChange={handleInputChange}
-                  required
                   placeholder="Enter street address"
                 />
               </div>
@@ -616,7 +620,7 @@ export default function AssetManagement() {
                 </div>
                 <div>
                   <label htmlFor="provinceState" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                    Province or State *
+                    Province or State
                   </label>
                   <input
                     type="text"
@@ -624,7 +628,6 @@ export default function AssetManagement() {
                     name="provinceState"
                     value={formData.provinceState}
                     onChange={handleInputChange}
-                    required
                     placeholder="Enter province/state"
                   />
                 </div>
@@ -632,7 +635,7 @@ export default function AssetManagement() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label htmlFor="country" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                    Country *
+                    Country
                   </label>
                   <input
                     type="text"
@@ -640,13 +643,12 @@ export default function AssetManagement() {
                     name="country"
                     value={formData.country}
                     onChange={handleInputChange}
-                    required
                     placeholder="Enter country"
                   />
                 </div>
                 <div>
                   <label htmlFor="postalCode" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                    Postal Code or ZIP Code *
+                    Postal Code or ZIP Code
                   </label>
                   <input
                     type="text"
@@ -654,7 +656,6 @@ export default function AssetManagement() {
                     name="postalCode"
                     value={formData.postalCode}
                     onChange={handleInputChange}
-                    required
                     placeholder="Enter postal/ZIP code"
                   />
                 </div>
@@ -668,7 +669,7 @@ export default function AssetManagement() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
               <div>
                 <label htmlFor="latitude" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                  Latitude *
+                  Latitude
                 </label>
                 <input
                   type="text"
@@ -676,13 +677,12 @@ export default function AssetManagement() {
                   name="latitude"
                   value={formData.latitude}
                   onChange={handleInputChange}
-                  required
                   placeholder="37.7749"
                 />
               </div>
               <div>
                 <label htmlFor="longitude" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                  Longitude *
+                  Longitude
                 </label>
                 <input
                   type="text"
@@ -690,20 +690,18 @@ export default function AssetManagement() {
                   name="longitude"
                   value={formData.longitude}
                   onChange={handleInputChange}
-                  required
                   placeholder="-122.4194"
                 />
               </div>
               <div>
                 <label htmlFor="timeZone" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                  Time Zone *
+                  Time Zone
                 </label>
                 <select
                   id="timeZone"
                   name="timeZone"
                   value={formData.timeZone}
                   onChange={handleInputChange}
-                  required
                 >
                   <option value="">Select timezone</option>
                   <option value="America/Los_Angeles">America/Los_Angeles</option>
@@ -758,7 +756,7 @@ export default function AssetManagement() {
         open={showAddDeviceModal}
         onClose={() => setShowAddDeviceModal(false)}
         title="Add Device"
-        sub="All fields are required. Heads up: Data Interval can't be edited later. Please double-check before saving."
+        sub="Facility, Model, Device Name, and Serial Number are required"
         width={720}
         footer={
           <>
@@ -798,14 +796,13 @@ export default function AssetManagement() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label htmlFor="model" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Model *
+                Model
               </label>
               <select
                 id="model"
                 name="model"
                 value={deviceFormData.model}
                 onChange={handleDeviceInputChange}
-                required
               >
                 <option value="">Select a meter model</option>
                 <option value="AcuRev 2020">AcuRev 2020</option>
@@ -817,14 +814,13 @@ export default function AssetManagement() {
             </div>
             <div>
               <label htmlFor="utilityType" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Utility Type *
+                Utility Type
               </label>
               <select
                 id="utilityType"
                 name="utilityType"
                 value={deviceFormData.utilityType}
                 onChange={handleDeviceInputChange}
-                required
               >
                 <option value="">Select utility type</option>
                 <option value="Electricity">Electricity</option>
@@ -838,38 +834,19 @@ export default function AssetManagement() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label htmlFor="deviceSource" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Device Source *
+                Device Source
               </label>
               <select
                 id="deviceSource"
                 name="deviceSource"
                 value={deviceFormData.deviceSource}
                 onChange={handleDeviceInputChange}
-                required
               >
                 <option value="">Select source</option>
                 <option value="AcuCloud">AcuCloud</option>
                 <option value="Modbus">Modbus</option>
                 <option value="BACnet">BACnet</option>
                 <option value="Manual">Manual</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="dataInterval" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Data Interval *
-              </label>
-              <select
-                id="dataInterval"
-                name="dataInterval"
-                value={deviceFormData.dataInterval}
-                onChange={handleDeviceInputChange}
-                required
-              >
-                <option value="">Select interval</option>
-                <option value="5 minutes">5 minutes</option>
-                <option value="15 minutes">15 minutes</option>
-                <option value="30 minutes">30 minutes</option>
-                <option value="1 hour">1 hour</option>
               </select>
             </div>
           </div>
@@ -906,7 +883,7 @@ export default function AssetManagement() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label htmlFor="installationTime" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-                Installation Time *
+                Installation Time
               </label>
               <input
                 type="datetime-local"
@@ -914,7 +891,6 @@ export default function AssetManagement() {
                 name="installationTime"
                 value={deviceFormData.installationTime}
                 onChange={handleDeviceInputChange}
-                required
               />
             </div>
             <div>
@@ -935,15 +911,14 @@ export default function AssetManagement() {
 
           <div>
             <label htmlFor="location" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-              Location *
+              Location
             </label>
             <input
               type="text"
               id="location"
-              name="pin"
+              name="location"
               value={deviceFormData.location}
               onChange={handleDeviceInputChange}
-              required
               placeholder='e.g., "Basement"'
             />
           </div>
@@ -964,7 +939,7 @@ export default function AssetManagement() {
 
           <div>
             <label htmlFor="subscriptionTier" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
-              Subscription Tier *
+              Subscription Tier
             </label>
             <select
               id="subscriptionTier"
@@ -1053,6 +1028,19 @@ export default function AssetManagement() {
                   }}
                 />
               </div>
+              <button type="button" className="btn soft" onClick={scanDevices} disabled={isScanning}>
+                {isScanning ? (
+                  <span style={{
+                    width: '16px',
+                    height: '16px',
+                    border: '2px solid currentColor',
+                    borderTopColor: 'transparent',
+                    borderRadius: '50%',
+                    animation: 'spin 1s linear infinite'
+                  }} />
+                ) : <Icon name="scan" size={16} />}
+                Scan Devices
+              </button>
               <button type="button" className="btn solid" onClick={() => setShowAddDeviceModal(true)}>
                 <Icon name="plus" size={16} />
                 Add Device
@@ -1064,13 +1052,12 @@ export default function AssetManagement() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>ID</th>
+                    <th>#</th>
                     <th>Device Name</th>
                     <th>Facility</th>
                     <th>Model</th>
+                    <th>Serial Number</th>
                     <th>Utility Type</th>
-                    <th>Source</th>
-                    <th>Data Interval</th>
                     <th>Location</th>
                     <th>Gateway</th>
                     <th>Created</th>
@@ -1079,25 +1066,25 @@ export default function AssetManagement() {
                 </thead>
                 <tbody>
                   {devices
-                    .filter((device) => {
+                    .filter((device, index) => {
                       const query = deviceSearchQuery.toLowerCase()
                       return (
-                        device.deviceName.toLowerCase().includes(query) ||
-                        device.facilityName.toLowerCase().includes(query) ||
-                        device.model.toLowerCase().includes(query) ||
-                        device.utilityType.toLowerCase().includes(query) ||
+                        (device.deviceName || '').toLowerCase().includes(query) ||
+                        (device.facilityName || '').toLowerCase().includes(query) ||
+                        (device.model || '').toLowerCase().includes(query) ||
+                        (device.serialNumber || '').toLowerCase().includes(query) ||
+                        (device.utilityType || '').toLowerCase().includes(query) ||
                         device.id.toLowerCase().includes(query)
                       )
                     })
-                    .map((device) => (
+                    .map((device, index) => (
                       <tr key={device.id}>
-                        <td><strong>{device.id}</strong></td>
+                        <td><strong>{index + 1}</strong></td>
                         <td>{device.deviceName}</td>
                         <td>{device.facilityName}</td>
                         <td>{device.model}</td>
+                        <td>{device.serialNumber}</td>
                         <td>{device.utilityType}</td>
-                        <td>{device.deviceSource}</td>
-                        <td>{device.dataInterval}</td>
                         <td>{device.location}</td>
                         <td>
                           <span className={`pill-tag ${device.isGateway ? 'green' : 'muted'}`}>
@@ -1201,6 +1188,122 @@ export default function AssetManagement() {
           </div>
         </section>
       )}
+
+      {/* Scan Devices Modal */}
+      <Modal
+        open={showScanModal}
+        onClose={() => setShowScanModal(false)}
+        title="Scan and Register Devices"
+        sub="Select devices and assign to a facility"
+        width={800}
+        footer={
+          <>
+            <button type="button" className="btn soft" onClick={() => setShowScanModal(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn solid"
+              onClick={registerScannedDevices}
+              disabled={selectedScannedDevices.length === 0 || !selectedFacilityForScan}
+            >
+              Register {selectedScannedDevices.length} Device(s)
+            </button>
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {/* Facility Selection */}
+          <div>
+            <label style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>
+              Facility *
+            </label>
+            <select
+              value={selectedFacilityForScan}
+              onChange={(e) => setSelectedFacilityForScan(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.75rem 1rem',
+                borderRadius: '8px',
+                border: '1px solid var(--line-2)',
+                background: 'var(--card)',
+                fontSize: '14px'
+              }}
+            >
+              <option value="">Select a facility</option>
+              {facilities.map((facility) => (
+                <option key={facility.id} value={facility.id}>
+                  {facility.facilityName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Scanned Devices List */}
+          <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+            {scannedDevices.length === 0 ? (
+              <p style={{ color: 'var(--text-2)', textAlign: 'center', padding: '2rem' }}>
+                No new devices found. Run a scan first.
+              </p>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ background: 'var(--soft-2)' }}>
+                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedScannedDevices.length === scannedDevices.length && scannedDevices.length > 0}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedScannedDevices(scannedDevices.map(d => d.serial_number));
+                            }
+                          }}
+                        />
+                        Select All
+                      </label>
+                    </th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Device Name</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Model</th>
+                    <th style={{ padding: '0.75rem', textAlign: 'left' }}>Serial Number</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {scannedDevices.map((device) => (
+                    <tr key={device.serial_number} style={{ borderBottom: '1px solid var(--line-2)' }}>
+                      <td style={{ padding: '0.75rem' }}>
+                        <input
+                          type="checkbox"
+                          checked={selectedScannedDevices.includes(device.serial_number)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedScannedDevices([...selectedScannedDevices, device.serial_number]);
+                            } else {
+                              setSelectedScannedDevices(selectedScannedDevices.filter(s => s !== device.serial_number));
+                            }
+                          }}
+                        />
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        <strong>{device.device_name || 'N/A'}</strong>
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>{device.model || 'N/A'}</td>
+                      <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontSize: '0.875rem' }}>
+                        {device.serial_number}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-2)' }}>
+            Selected: <strong>{selectedScannedDevices.length}</strong> device(s) to register
+          </p>
+        </div>
+      </Modal>
+      <SpinnerStyles />
     </>
   )
 }
