@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Segmented, Modal } from '@/components/ui'
 import Icon from '@/components/Icon'
 import * as echarts from 'echarts'
@@ -43,150 +43,167 @@ interface VoltageChartData {
   }
 }
 
+// API types
+interface Facility {
+  id: string
+  facilityName: string
+  occupancyType?: string
+  area?: number
+  defaultUnitArea?: string
+  description?: string
+  streetAddress?: string
+  city?: string
+  country?: string
+  provinceState?: string
+  postalCode?: string
+  latitude?: number
+  longitude?: number
+  timeZone?: string
+  photo?: string
+  createdAt?: string
+}
+
+interface Device {
+  id: string
+  facilityId: string
+  facilityName: string
+  model: string
+  deviceName: string
+  serialNumber: string
+  utilityType?: string
+  deviceSource?: string
+  isGateway: boolean
+  installationTime?: string
+  location?: string
+  includeInFacilityTotal: boolean
+  subscriptionTier?: string
+  photo?: string
+  createdAt?: string
+}
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+
+// Helper function to build device tree from API data
+function buildDeviceTree(facilities: Facility[], devicesByFacility: Record<string, Device[]>): TreeNode[] {
+  return facilities.map((facility, facilityIndex) => {
+    const facilityDevices = devicesByFacility[facility.id] || []
+
+    return {
+      id: facility.id,
+      name: facility.facilityName,
+      type: 'facility' as const,
+      children: facilityDevices.map((device, deviceIndex) => ({
+        id: device.id,
+        name: device.deviceName,
+        type: 'device' as const,
+        deviceId: device.id
+      }))
+    }
+  })
+}
+
+// Fetch facilities from API
+async function fetchFacilities(): Promise<Facility[]> {
+  const response = await fetch(`${API_BASE_URL}/api/monitoring/facilities`)
+  const result = await response.json()
+  if (result.success) {
+    return result.data.map((f: any) => ({
+      id: f.id,
+      facilityName: f.facility_name,
+      occupancyType: f.occupancy_type,
+      area: f.area,
+      defaultUnitArea: f.default_unit_area,
+      description: f.description,
+      streetAddress: f.street_address,
+      city: f.city,
+      country: f.country,
+      provinceState: f.province_state,
+      postalCode: f.postal_code,
+      latitude: f.latitude,
+      longitude: f.longitude,
+      timeZone: f.time_zone,
+      photo: f.photo_url,
+      createdAt: f.created_at
+    }))
+  }
+  return []
+}
+
+// Fetch devices from API
+async function fetchDevices(): Promise<Device[]> {
+  const response = await fetch(`${API_BASE_URL}/api/monitoring/devices`)
+  const result = await response.json()
+  if (result.success) {
+    return result.data.map((d: any) => ({
+      id: d.id,
+      facilityId: d.facility_id,
+      facilityName: d.facility_name,
+      model: d.model,
+      deviceName: d.device_name,
+      serialNumber: d.serial_number,
+      utilityType: d.utility_type,
+      deviceSource: d.device_source,
+      isGateway: d.is_gateway,
+      installationTime: d.installation_time,
+      location: d.location,
+      includeInFacilityTotal: d.include_in_facility_total,
+      subscriptionTier: d.subscription_tier,
+      photo: d.photo_url,
+      createdAt: d.created_at
+    }))
+  }
+  return []
+}
+
 export default function Analysis() {
   const [activeTab, setActiveTab] = useState('realtime')
-  const [selectedDevice, setSelectedDevice] = useState('DEV001')
-  const [expandedNodes, setExpandedNodes] = useState<string[]>(['FAC001']) // Only expand first facility by default
+  const [selectedDevice, setSelectedDevice] = useState<string | null>(null)
+  const [expandedNodes, setExpandedNodes] = useState<string[]>([]);
   const [selectedMetric, setSelectedMetric] = useState<string | null>(null)
   const [selectedMetricLl, setSelectedMetricLl] = useState<string | null>(null)
   const [selectedMetricLn, setSelectedMetricLn] = useState<string | null>(null)
   const [dataInterval, setDataInterval] = useState(15) // Minutes between data points
 
-  // Device tree structure - 12 facilities with 200+ devices
-  const deviceTree: TreeNode[] = [
-    {
-      id: 'FAC001',
-      name: 'Main Office Building',
-      type: 'facility',
-      children: Array.from({ length: 25 }, (_, i) => ({
-        id: `DEV${String(i + 1).padStart(3, '0')}`,
-        name: `Office Floor ${Math.floor(i / 5) + 1} - Zone ${String.fromCharCode(65 + (i % 5))}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 1).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC002',
-      name: 'Manufacturing Plant A',
-      type: 'facility',
-      children: Array.from({ length: 30 }, (_, i) => ({
-        id: `DEV${String(i + 26).padStart(3, '0')}`,
-        name: `Production Line ${Math.floor(i / 6) + 1} - Station ${(i % 6) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 26).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC003',
-      name: 'Warehouse East',
-      type: 'facility',
-      children: Array.from({ length: 20 }, (_, i) => ({
-        id: `DEV${String(i + 56).padStart(3, '0')}`,
-        name: `Storage Section ${String.fromCharCode(65 + Math.floor(i / 5))} - Bay ${(i % 5) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 56).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC004',
-      name: 'Research & Development Lab',
-      type: 'facility',
-      children: Array.from({ length: 22 }, (_, i) => ({
-        id: `DEV${String(i + 76).padStart(3, '0')}`,
-        name: `Lab ${Math.floor(i / 2) + 1} - ${i % 2 === 0 ? 'Main Meter' : 'HVAC Unit'}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 76).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC005',
-      name: 'Data Center',
-      type: 'facility',
-      children: Array.from({ length: 28 }, (_, i) => ({
-        id: `DEV${String(i + 98).padStart(3, '0')}`,
-        name: `Rack Row ${Math.floor(i / 7) + 1} - Cabinet ${(i % 7) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 98).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC006',
-      name: 'Manufacturing Plant B',
-      type: 'facility',
-      children: Array.from({ length: 26 }, (_, i) => ({
-        id: `DEV${String(i + 126).padStart(3, '0')}`,
-        name: `Assembly Line ${Math.floor(i / 5) + 1} - Module ${(i % 5) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 126).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC007',
-      name: 'Distribution Center',
-      type: 'facility',
-      children: Array.from({ length: 24 }, (_, i) => ({
-        id: `DEV${String(i + 152).padStart(3, '0')}`,
-        name: `Loading Dock ${Math.floor(i / 4) + 1} - Zone ${(i % 4) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 152).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC008',
-      name: 'Warehouse West',
-      type: 'facility',
-      children: Array.from({ length: 18 }, (_, i) => ({
-        id: `DEV${String(i + 176).padStart(3, '0')}`,
-        name: `Cold Storage ${Math.floor(i / 3) + 1} - Unit ${(i % 3) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 176).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC009',
-      name: 'Corporate Campus North',
-      type: 'facility',
-      children: Array.from({ length: 21 }, (_, i) => ({
-        id: `DEV${String(i + 194).padStart(3, '0')}`,
-        name: `Building ${Math.floor(i / 7) + 1} - Wing ${String.fromCharCode(65 + (i % 7))}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 194).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC010',
-      name: 'Training Center',
-      type: 'facility',
-      children: Array.from({ length: 15 }, (_, i) => ({
-        id: `DEV${String(i + 215).padStart(3, '0')}`,
-        name: `Training Room ${i + 1} Meter`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 215).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC011',
-      name: 'Quality Control Lab',
-      type: 'facility',
-      children: Array.from({ length: 16 }, (_, i) => ({
-        id: `DEV${String(i + 230).padStart(3, '0')}`,
-        name: `QC Station ${Math.floor(i / 4) + 1} - Equipment ${(i % 4) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 230).padStart(3, '0')}`
-      }))
-    },
-    {
-      id: 'FAC012',
-      name: 'Maintenance Workshop',
-      type: 'facility',
-      children: Array.from({ length: 19 }, (_, i) => ({
-        id: `DEV${String(i + 246).padStart(3, '0')}`,
-        name: `Workshop Bay ${Math.floor(i / 4) + 1} - Tool ${(i % 4) + 1}`,
-        type: 'device' as const,
-        deviceId: `DEV${String(i + 246).padStart(3, '0')}`
-      }))
-    }
-  ]
+  // Device tree state from API
+  const [deviceTree, setDeviceTree] = useState<TreeNode[]>([]);
+  const [loadingTree, setLoadingTree] = useState(true);
+
+  // Fetch data from API and build device tree
+  useEffect(() => {
+    const loadData = async () => {
+      setLoadingTree(true);
+      try {
+        const [facilities, devices] = await Promise.all([
+          fetchFacilities(),
+          fetchDevices()
+        ]);
+
+        // Group devices by facility ID
+        const devicesByFacility: Record<string, Device[]> = {};
+        devices.forEach(device => {
+          if (!devicesByFacility[device.facilityId]) {
+            devicesByFacility[device.facilityId] = [];
+          }
+          devicesByFacility[device.facilityId].push(device);
+        });
+
+        // Build tree structure
+        const tree = buildDeviceTree(facilities, devicesByFacility);
+        setDeviceTree(tree);
+
+        // Auto-expand first facility by default
+        if (tree.length > 0) {
+          setExpandedNodes([tree[0].id]);
+        }
+      } catch (error) {
+        console.error('Failed to load device tree:', error);
+      } finally {
+        setLoadingTree(false);
+      }
+    };
+
+    loadData();
+  }, []);
 
   // Generate 24 hours dummy data for 3-phase with independent system value
   const generateThreePhaseData = (baseValue: number, variance: number, now: Date, interval: number = 5): ThreePhaseChartData => {
@@ -542,7 +559,7 @@ export default function Analysis() {
           /* Device Node */
           <button
             type="button"
-            onClick={() => setSelectedDevice(node.deviceId!)}
+            onClick={() => node.deviceId && setSelectedDevice(node.deviceId)}
             style={{
               width: '100%',
               display: 'flex',
@@ -657,38 +674,54 @@ export default function Analysis() {
               </div>
             </div>
             <div className="device-tree-scroll" style={{ padding: '0 0.5rem' }}>
-              {deviceTree.map(node => renderTreeNode(node))}
+              {loadingTree ? (
+                <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--muted)' }}>
+                  Loading device tree...
+                </div>
+              ) : deviceTree.length === 0 ? (
+                <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--muted)' }}>
+                  No facilities found
+                </div>
+              ) : (
+                deviceTree.map(node => renderTreeNode(node))
+              )}
             </div>
           </aside>
 
           {/* Main Content */}
           <div className="analysis-main">
-            {/* Status Bar */}
+            {/* Status Bar - compact without padding */}
             <section className="card rv" style={{ '--d': '80ms', '--i': 0 } as any}>
-              <div className="status-bar-content">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '1rem',
+                padding: '0.5rem 0.75rem'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <div style={{
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '12px',
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '8px',
                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                     display: 'grid',
                     placeItems: 'center'
                   }}>
-                    <Icon name="bolt" size={24} style={{ color: '#fff' }} />
+                    <Icon name="bolt" size={20} style={{ color: '#fff' }} />
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--ink)', marginBottom: '0.25rem' }}>
+                    <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--ink)' }}>
                       {deviceTree
                         .flatMap(f => f.children || [])
                         .find(d => d.deviceId === selectedDevice)?.name || 'Select Device'}
                     </div>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
-                      Last update: 2 seconds ago
+                    <div style={{ fontSize: '0.75rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span>Last update: 2s ago</span>
                     </div>
                   </div>
                 </div>
-                <div className="status-bar-actions">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <span className={`status ${realtimeData.status === 'normal' ? 'green' : 'amber'}`}>
                     {realtimeData.status === 'normal' ? 'Normal Operation' : 'Warning'}
                   </span>
@@ -696,8 +729,8 @@ export default function Analysis() {
                     value={dataInterval}
                     onChange={(e) => setDataInterval(Number(e.target.value))}
                     style={{
-                      padding: '0.375rem 0.75rem',
-                      borderRadius: '6px',
+                      padding: '0.25rem 0.5rem',
+                      borderRadius: '4px',
                       border: '1px solid var(--border)',
                       background: 'var(--soft)',
                       fontSize: '0.75rem',
