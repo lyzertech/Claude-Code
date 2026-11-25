@@ -6,7 +6,19 @@ import { Modal, Segmented, Status } from './ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money, stamp, uid } from '../lib/format'
 import { saveFile } from '../lib/csv'
-import { FinanceAccount, financeAccountsApi } from '@/lib/api/financeAccounts'
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+
+interface FinanceAccount {
+  id: number
+  name: string
+  account_type: string
+  balance: number
+  currency: string
+  bank_name?: string
+  account_number?: string
+  is_active: boolean
+}
 
 const QUICK = [50, 100, 250, 500, 1000]
 const QUICK_IDR = [50000, 100000, 250000, 500000, 1000000]
@@ -79,11 +91,13 @@ function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
 
   useEffect(() => {
     if (mode !== 'send') return
-    financeAccountsApi.getAll().then((rows) => {
-      const idrAccounts = rows.filter((account) => account.currency.trim().toUpperCase() === 'IDR')
-      setAccounts(idrAccounts)
-      setSourceId(String(idrAccounts[0]?.id ?? ''))
-    }).catch(() => setError('Could not load bank accounts.'))
+    fetch(`${API_BASE_URL}/api/finance/accounts`)
+      .then(r => r.json())
+      .then((rows) => {
+        const idrAccounts = rows.data.filter((account: any) => account.currency.trim().toUpperCase() === 'IDR')
+        setAccounts(idrAccounts)
+        setSourceId(String(idrAccounts[0]?.id ?? ''))
+      }).catch(() => setError('Could not load bank accounts.'))
   }, [mode])
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -93,7 +107,13 @@ function MoneyForm({ mode, initial, onClose }: MoneyFormProps) {
       setLoading(true)
       setError('')
       try {
-        await financeAccountsApi.createTransfer({ account_id: Number(sourceId), destination_account_id: Number(who), amount: value, note })
+        await fetch(`${API_BASE_URL}/api/finance/transfers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ account_id: Number(sourceId), destination_account_id: Number(who), amount: value, note })
+        }).then(r => r.json()).then(res => {
+          if (!res.success) throw new Error(res.error || 'Failed to record transfer')
+        })
         await refreshFinanceData()
         setDone(true)
       } catch (err) {
@@ -232,11 +252,13 @@ function TransactionForm({ onClose }: { onClose: () => void }) {
   const valid = Boolean(selectedAccount && value > 0 && Number.isInteger(value) && !tooMuch && category)
 
   useEffect(() => {
-    financeAccountsApi.getAll().then((rows) => {
-      const idrAccounts = rows.filter((account) => account.currency.trim().toUpperCase() === 'IDR')
-      setAccounts(idrAccounts)
-      setAccountId(String(idrAccounts[0]?.id ?? ''))
-    }).catch(() => setError('Could not load accounts.'))
+    fetch(`${API_BASE_URL}/api/finance/accounts`)
+      .then(r => r.json())
+      .then((rows) => {
+        const idrAccounts = rows.data.filter((account: any) => account.currency.trim().toUpperCase() === 'IDR')
+        setAccounts(idrAccounts)
+        setAccountId(String(idrAccounts[0]?.id ?? ''))
+      }).catch(() => setError('Could not load accounts.'))
   }, [])
 
   const changeType = (type: 'income' | 'expense') => {
@@ -250,12 +272,18 @@ function TransactionForm({ onClose }: { onClose: () => void }) {
     setLoading(true)
     setError('')
     try {
-      await financeAccountsApi.createTransaction({
-        account_id: selectedAccount.id,
-        transaction_type: transactionType,
-        amount: value,
-        category,
-        note,
+      await fetch(`${API_BASE_URL}/api/finance/transactions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          account_id: selectedAccount.id,
+          transaction_type: transactionType,
+          amount: value,
+          category,
+          note,
+        })
+      }).then(r => r.json()).then(res => {
+        if (!res.success) throw new Error(res.error || 'Failed to record transaction')
       })
       await refreshFinanceData()
       setDone(true)
@@ -381,27 +409,32 @@ function AddCardForm({ onClose }: AddCardFormProps) {
     e.preventDefault()
     setLoading(true)
     try {
-      const { financeAccountsApi } = await import('@/lib/api/financeAccounts')
-      const account = await financeAccountsApi.create({
-        name: holder,
-        account_type: 'credit_card',
-        account_number: accountNumber,
-        bank_name: kind === 'Virtual' ? 'Virtual Card' : 'Physical Card',
-        description: JSON.stringify({
-          skin,
-          kind,
-          cvv: draft.cvv,
-          exp: '10/31',
-          controls: { online: true, contactless: kind === 'Physical', atm: kind === 'Physical', abroad: false }
-        }),
-        color: skin,
-        balance: 0,
+      const response = await fetch(`${API_BASE_URL}/api/finance/accounts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: holder,
+          account_type: 'credit_card',
+          balance: 0,
+          bank_name: kind === 'Virtual' ? 'Virtual Card' : 'Physical Card',
+          account_number: accountNumber,
+          color: skin,
+          description: JSON.stringify({
+            skin,
+            kind,
+            cvv: draft.cvv,
+            exp: '10/31',
+            controls: { online: true, contactless: kind === 'Physical', atm: kind === 'Physical', abroad: false }
+          }),
+        })
       })
+      const account = await response.json()
+      if (!account.success) throw new Error(account.error || 'Failed to create card')
 
       setCards((c: any) => [
         ...c,
         {
-          id: account.id.toString(),
+          id: account.data.id.toString(),
           skin,
           holder,
           number: accountNumber,

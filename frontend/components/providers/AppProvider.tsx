@@ -181,21 +181,59 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [cards, setCards] = useState(seed.CARDS)
   const [spend, setSpend] = useState(seed.SPEND)
 
+  // Currency mapping for flags and symbols
+  const CURRENCY_MAP: Record<string, { flag: string; symbol: string }> = {
+    USD: { flag: 'us', symbol: '$' },
+    EUR: { flag: 'eu', symbol: '€' },
+    GBP: { flag: 'gb', symbol: '£' },
+    JPY: { flag: 'jp', symbol: '¥' },
+    IDR: { flag: 'id', symbol: 'Rp' },
+    AUD: { flag: 'au', symbol: 'A$' },
+    CAD: { flag: 'ca', symbol: 'C$' },
+    CNY: { flag: 'cn', symbol: '¥' },
+  }
+
   const refreshFinanceData = useCallback(async () => {
     try {
-      const { financeAccountsApi } = await import('@/lib/api/financeAccounts')
-      const { financeAccountToCard, financeAccountToWallet } = await import('@/lib/api/mappers')
-      const accounts = await financeAccountsApi.getAll()
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+      const response = await fetch(`${API_BASE_URL}/api/finance/accounts`)
+      if (!response.ok) throw new Error('Failed to fetch finance data')
+      const { data: accounts } = await response.json()
 
       const fetchedCards = accounts
-        .map(financeAccountToCard)
-        .filter((card): card is NonNullable<typeof card> => card !== null)
+        .map((account: any) => {
+          if (account.account_type !== 'credit_card') return null
+          let details: any = {}
+          try { if (account.description) details = JSON.parse(account.description) } catch (e) { /* ignore */ }
+          return {
+            id: account.id.toString(),
+            skin: account.color || details.skin || 'ocean',
+            holder: account.name,
+            number: account.account_number || '•••• •••• •••• ••••',
+            exp: details.exp || '12/31',
+            cvv: details.cvv || '•••',
+            status: account.is_active ? 'Active' : 'Inactive',
+            frozen: !account.is_active,
+            controls: details.controls || { online: true, contactless: false, atm: false, abroad: false }
+          }
+        })
+        .filter((card): card is any => card !== null)
+
       if (fetchedCards.length > 0) setCards(fetchedCards)
 
-      const fetchedWallets = accounts.map(financeAccountToWallet)
+      const currencyInfo = (currency: string) => CURRENCY_MAP[currency] || { flag: 'us', symbol: '$' }
+      const fetchedWallets = accounts.map((account: any) => ({
+        id: account.id.toString(),
+        code: account.name,
+        flag: currencyInfo(account.currency).flag,
+        symbol: currencyInfo(account.currency).symbol,
+        amount: Number(account.balance),
+        limit: Number(account.balance),
+        status: account.is_active ? 'active' : 'inactive'
+      }))
       if (fetchedWallets.length > 0) setWallets(fetchedWallets)
 
-      const totals = accounts.reduce<Record<string, number>>((result, account) => {
+      const totals = accounts.reduce<Record<string, number>>((result, account: any) => {
         if (account.is_active) result[account.currency] = (result[account.currency] || 0) + Number(account.balance)
         return result
       }, {})

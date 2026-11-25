@@ -26,8 +26,29 @@ export interface UpdateAccountInput {
   is_active?: boolean;
 }
 
+// Ensure default user exists (for demo/testing)
+async function ensureUserExists(userId: number) {
+  try {
+    const existingUser = await prisma.auth_users.findUnique({ where: { id: userId } });
+    if (!existingUser) {
+      await prisma.auth_users.create({
+        data: {
+          id: userId,
+          email: `user${userId}@demo.local`,
+          username: `user${userId}`,
+          password_hash: '$2b$10$dummy$', // dummy hash for demo
+        },
+      });
+    }
+  } catch (error) {
+    console.error('ensureUserExists error:', error);
+    throw error;
+  }
+}
+
 export const financeAccountService = {
   async getAccountsByUserId(userId: number) {
+    await ensureUserExists(userId);
     return prisma.finance_accounts.findMany({
       where: { user_id: userId },
       orderBy: { created_at: 'desc' },
@@ -35,12 +56,14 @@ export const financeAccountService = {
   },
 
   async getAccountById(id: number, userId: number) {
+    await ensureUserExists(userId);
     return prisma.finance_accounts.findFirst({
       where: { id, user_id: userId },
     });
   },
 
   async createAccount(data: CreateAccountInput) {
+    await ensureUserExists(data.user_id);
     return prisma.finance_accounts.create({
       data: {
         user_id: data.user_id,

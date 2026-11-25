@@ -15,6 +15,7 @@ interface ScanDevicesModalProps {
   selectedScannedDevices: string[];
   setSelectedScannedDevices: (ids: string[]) => void;
   facilityId: string;
+  onFacilitySelect: (id: string) => void;
   onDevicesRegistered: () => void;
   facilities: { id: string; facilityName: string }[];
 }
@@ -26,6 +27,7 @@ export default function ScanDevicesModal({
   selectedScannedDevices,
   setSelectedScannedDevices,
   facilityId,
+  onFacilitySelect,
   onDevicesRegistered,
   facilities
 }: ScanDevicesModalProps) {
@@ -98,9 +100,7 @@ export default function ScanDevicesModal({
           </label>
           <select
             value={facilityId}
-            onChange={(e) => {
-              // Note: facilityId is passed from parent
-            }}
+            onChange={(e) => onFacilitySelect(e.target.value)}
             style={{
               width: '100%',
               padding: '0.75rem 1rem',
@@ -109,8 +109,8 @@ export default function ScanDevicesModal({
               background: 'var(--card)',
               fontSize: '14px'
             }}
-            disabled
           >
+            <option value="">Select facility</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>{f.facilityName}</option>
             ))}

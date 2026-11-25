@@ -9,9 +9,10 @@ import { PnlChart } from '@/components/Charts'
 import { CountUp, Delta, PageHead, Popover } from '@/components/ui'
 import { useApp } from '@/components/providers/AppProvider'
 import { money } from '@/lib/format'
-import { financeAccountsApi } from '@/lib/api/financeAccounts'
 import type { Activity } from '@/components/ActivityTable'
 import { CURRENCIES, PNL, STATS } from '@/data/seed'
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
 function WalletCard({ w, i, delay }: { w: any; i: number; delay: number }) {
   const { setWalletStatus, go, openModal } = useApp()
@@ -72,25 +73,23 @@ export default function Finance() {
   const [hot, setHot] = useState('earnings')
 
   useEffect(() => {
-    financeAccountsApi.getTotalIncome()
-      .then(setTotalIncome)
-      .catch((error) => console.error('Failed to fetch total income:', error))
-    financeAccountsApi.getTotalExpenses()
-      .then(setTotalExpenses)
-      .catch((error) => console.error('Failed to fetch total expenses:', error))
-    financeAccountsApi.getTransactions().then((rows) => {
-      setTransactions(rows.map((row: any) => ({
-        key: String(row.id),
-        id: String(row.id),
-        title: row.description || row.category?.name || 'Transaction',
-        logo: row.transaction_type === 'income' ? 'arrowDown' : 'transfer',
-        price: Number(row.amount),
-        currency: row.currency,
-        status: 'Completed',
-        date: row.transaction_date,
-        dir: row.transaction_type === 'income' ? 'in' : 'out',
-      })))
-    }).catch((error) => console.error('Failed to fetch finance transactions:', error))
+    Promise.all([
+      fetch(`${API_BASE_URL}/api/finance/transactions/income-total`).then(r => r.json()).then(r => setTotalIncome(Number(r.data))),
+      fetch(`${API_BASE_URL}/api/finance/transactions/expense-total`).then(r => r.json()).then(r => setTotalExpenses(Number(r.data))),
+      fetch(`${API_BASE_URL}/api/finance/transactions`).then(r => r.json()).then((result) => {
+        setTransactions(result.data.map((row: any) => ({
+          key: String(row.id),
+          id: String(row.id),
+          title: row.description || row.category?.name || 'Transaction',
+          logo: row.transaction_type === 'income' ? 'arrowDown' : 'transfer',
+          price: Number(row.amount),
+          currency: row.currency,
+          status: 'Completed',
+          date: row.transaction_date,
+          dir: row.transaction_type === 'income' ? 'in' : 'out',
+        })))
+      }),
+    ]).catch((error) => console.error('Failed to fetch finance transactions:', error))
   }, [modal?.type])
   const [curOpen, setCurOpen] = useState(false)
   const [flipped, setFlipped] = useState<string | null>(null)
