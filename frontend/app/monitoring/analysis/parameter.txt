@@ -26,5 +26,4 @@
 `Ssum_kVA` double DEFAULT NULL,
 `PF1` double DEFAULT NULL,
 `PF2` double DEFAULT NULL,
-`PF3` double DEFAULT NULL,
 `PF` double DEFAULT NULL,
