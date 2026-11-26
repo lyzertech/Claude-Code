@@ -182,6 +182,38 @@ export default function Analysis() {
   const [deviceTree, setDeviceTree] = useState<TreeNode[]>([]);
   const [loadingTree, setLoadingTree] = useState(true);
 
+  // Chart data state (populated from API when data is available)
+  const [chartData, setChartData] = useState<{
+    voltage: ParameterChartData | null
+    current: ParameterChartData | null
+    power: ParameterChartData | null
+    frequency: ChartData | null
+    powerFactor: ChartData | null
+    reactivePower: ParameterChartData | null
+    apparentPower: ParameterChartData | null
+  }>({
+    voltage: null,
+    current: null,
+    power: null,
+    frequency: null,
+    powerFactor: null,
+    reactivePower: null,
+    apparentPower: null
+  })
+
+  // Real-time data state (placeholder values until API data is available)
+  const [realtimeData, setRealtimeData] = useState({
+    Vnavg_V: 220.5, V1: 220.3, V2: 219.8, V3: 221.2, In: 0.1,  // L-N Voltage
+    Vlavg_V: 380.5, V12: 380.3, V23: 379.8, V31: 381.2,         // L-L Voltage
+    Iavg_A: 45.3, I1: 45.1, I2: 44.8, I3: 46.0,                 // Current
+    Psum_kW: 9.98, P1: 9.95, P2: 9.87, P3: 10.12,               // Power
+    Qsum_kvar: 1.5, Q1: 0.5, Q2: 0.4, Q3: 0.6,                  // Reactive Power
+    Ssum_kVA: 10.1, S1: 10.0, S2: 10.2, S3: 10.3,              // Apparent Power
+    Freq_Hz: 50.02,                                               // Frequency
+    PF: 0.98, PF1: 0.981, PF2: 0.976, PF3: 0.983,               // Power Factor
+    status: 'normal'
+  })
+
   // Fetch data from API and build device tree
   useEffect(() => {
     const loadData = async () => {
@@ -218,345 +250,6 @@ export default function Analysis() {
 
     loadData();
   }, []);
-
-  // Generate 24 hours dummy data for 3-phase with independent system value
-  const generateThreePhaseData = (baseValue: number, variance: number, now: Date, interval: number = 5): ParameterChartData => {
-    const timestamps: string[] = []
-    const P1: number[] = []
-    const P2: number[] = []
-    const P3: number[] = []
-    const Psum_kW: number[] = []
-    const I1: number[] = []
-    const I2: number[] = []
-    const I3: number[] = []
-    const Iavg_A: number[] = []
-    const Q1: number[] = []
-    const Q2: number[] = []
-    const Q3: number[] = []
-    const Qsum_kvar: number[] = []
-    const S1: number[] = []
-    const S2: number[] = []
-    const S3: number[] = []
-    const Ssum_kVA: number[] = []
-
-    const startOfDay = new Date(now)
-    startOfDay.setHours(0, 0, 0, 0)
-
-    const pointsPerDay = Math.floor(1440 / interval) // 1440 minutes per day
-
-    for (let i = 0; i < pointsPerDay; i++) {
-      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
-      timestamps.push(time.toISOString())
-
-      if (time <= now) {
-        const hour = time.getHours()
-        let multiplier = 1
-
-        if (hour >= 8 && hour <= 17) {
-          multiplier = 1.2 + Math.random() * 0.3
-        } else if (hour >= 18 && hour <= 22) {
-          multiplier = 0.9 + Math.random() * 0.2
-        } else {
-          multiplier = 0.5 + Math.random() * 0.2
-        }
-
-        // Generate independent values for each phase
-        const p1 = baseValue * multiplier + (Math.random() - 0.5) * variance
-        const p2 = baseValue * multiplier * 0.98 + (Math.random() - 0.5) * variance
-        const p3 = baseValue * multiplier * 1.02 + (Math.random() - 0.5) * variance
-
-        // Current is related to power: I = P / V (assuming ~220V line-to-neutral)
-        const voltage = 220
-        const i1 = Math.abs(p1) / voltage
-        const i2 = Math.abs(p2) / voltage
-        const i3 = Math.abs(p3) / voltage
-        const iAvg = (i1 + i2 + i3) / 3
-
-        // Power factor for reactive/apparent power calculation
-        const pf1 = 0.97 + Math.random() * 0.03
-        const pf2 = 0.96 + Math.random() * 0.03
-        const pf3 = 0.98 + Math.random() * 0.03
-
-        // Reactive Power: Q = P * tan(arccos(PF))
-        const q1 = Math.abs(p1) * Math.tan(Math.acos(pf1))
-        const q2 = Math.abs(p2) * Math.tan(Math.acos(pf2))
-        const q3 = Math.abs(p3) * Math.tan(Math.acos(pf3))
-        const qSum = q1 + q2 + q3
-
-        // Apparent Power: S = P / PF
-        const s1 = Math.abs(p1) / pf1
-        const s2 = Math.abs(p2) / pf2
-        const s3 = Math.abs(p3) / pf3
-        const sSum = s1 + s2 + s3
-
-        P1.push(p1)
-        P2.push(p2)
-        P3.push(p3)
-
-        // Total Active Power (system) is independent (not calculated from phases)
-        // In real implementation, this comes from separate measurement
-        Psum_kW.push(baseValue * multiplier + (Math.random() - 0.5) * variance * 0.8)
-
-        // Current data
-        I1.push(i1)
-        I2.push(i2)
-        I3.push(i3)
-        Iavg_A.push(iAvg)
-
-        Q1.push(q1)
-        Q2.push(q2)
-        Q3.push(q3)
-        Qsum_kvar.push(qSum)
-
-        S1.push(s1)
-        S2.push(s2)
-        S3.push(s3)
-        Ssum_kVA.push(sSum)
-      } else {
-        P1.push(NaN)
-        P2.push(NaN)
-        P3.push(NaN)
-        Psum_kW.push(NaN)
-        I1.push(NaN)
-        I2.push(NaN)
-        I3.push(NaN)
-        Iavg_A.push(NaN)
-        Q1.push(NaN)
-        Q2.push(NaN)
-        Q3.push(NaN)
-        Qsum_kvar.push(NaN)
-        S1.push(NaN)
-        S2.push(NaN)
-        S3.push(NaN)
-        Ssum_kVA.push(NaN)
-      }
-    }
-
-    return { timestamps, P1, P2, P3, Psum_kW, Q1, Q2, Q3, Qsum_kvar, S1, S2, S3, Ssum_kVA, I1, I2, I3, Iavg_A }
-  }
-
-  // Generate voltage data with independent system average (not calculated from phases)
-  const generateVoltageData = (now: Date, interval: number = 5): ParameterChartData => {
-    const timestamps: string[] = []
-    const V12: number[] = []
-    const V23: number[] = []
-    const V31: number[] = []
-    const Vlavg_V: number[] = []
-    const V1: number[] = []
-    const V2: number[] = []
-    const V3: number[] = []
-    const Vnavg_V: number[] = []
-
-    const startOfDay = new Date(now)
-    startOfDay.setHours(0, 0, 0, 0)
-
-    const pointsPerDay = Math.floor(1440 / interval)
-
-    for (let i = 0; i < pointsPerDay; i++) {
-      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
-      timestamps.push(time.toISOString())
-
-      if (time <= now) {
-        const hour = time.getHours()
-
-        // Voltage is very stable, only small variations
-        let variationFactor = 1.0
-
-        // Slight voltage drop during peak hours (morning and evening)
-        if (hour >= 7 && hour <= 9) {
-          variationFactor = 0.97 + Math.random() * 0.02 // 97-99%
-        } else if (hour >= 17 && hour <= 20) {
-          variationFactor = 0.96 + Math.random() * 0.02 // 96-98%
-        } else {
-          variationFactor = 0.98 + Math.random() * 0.02 // 98-100%
-        }
-
-        // Line-to-Neutral (stable around 220V, range 215-230V)
-        const baseVoltage = 220
-        const ln1 = baseVoltage * variationFactor + (Math.random() - 0.5) * 3
-        const ln2 = baseVoltage * variationFactor * 0.995 + (Math.random() - 0.5) * 3
-        const ln3 = baseVoltage * variationFactor * 1.005 + (Math.random() - 0.5) * 3
-
-        const ln1Safe = Math.max(ln1, 210)
-        const ln2Safe = Math.max(ln2, 210)
-        const ln3Safe = Math.max(ln3, 210)
-
-        V1.push(ln1Safe)
-        V2.push(ln2Safe)
-        V3.push(ln3Safe)
-
-        // System average L-N is independent (not calculated from phases)
-        // In real implementation, this comes from separate measurement
-        Vnavg_V.push(Math.max(baseVoltage * variationFactor + (Math.random() - 0.5) * 2.5, 210))
-
-        // Line-to-Line (√3 times L-N, stable around 380V, range 370-395V)
-        const ll1 = Math.max(ln1 * 1.732, 365)
-        const ll2 = Math.max(ln2 * 1.732, 365)
-        const ll3 = Math.max(ln3 * 1.732, 365)
-
-        V12.push(ll1)
-        V23.push(ll2)
-        V31.push(ll3)
-
-        // System average L-L is independent (not calculated from phases)
-        Vlavg_V.push(Math.max(baseVoltage * 1.732 * variationFactor + (Math.random() - 0.5) * 4, 365))
-      } else {
-        V12.push(NaN)
-        V23.push(NaN)
-        V31.push(NaN)
-        Vlavg_V.push(NaN)
-        V1.push(NaN)
-        V2.push(NaN)
-        V3.push(NaN)
-        Vnavg_V.push(NaN)
-      }
-    }
-
-    return { timestamps, V12, V23, V31, Vlavg_V, V1, V2, V3, Vnavg_V }
-  }
-
-  const [chartData, setChartData] = useState<{
-    voltage: ParameterChartData
-    current: ParameterChartData
-    power: ParameterChartData
-    frequency: ChartData
-    powerFactor: ChartData
-    reactivePower: ParameterChartData
-    apparentPower: ParameterChartData
-  } | null>(null)
-
-  // Initialize / Regenerate chart data
-  useEffect(() => {
-    const now = new Date
-    const interval = dataInterval
-
-    // Generate frequency data (single value, not 3-phase)
-    const timestamps: string[] = []
-    const freqValues: number[] = []
-    const startOfDay = new Date(now)
-    startOfDay.setHours(0, 0, 0, 0)
-
-    const pointsPerDay = Math.floor(1440 / interval)
-
-    for (let i = 0; i < pointsPerDay; i++) {
-      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
-      timestamps.push(time.toISOString())
-      if (time <= now) {
-        freqValues.push(50 + (Math.random() - 0.5) * 0.1)
-      } else {
-        freqValues.push(NaN)
-      }
-    }
-
-    // Generate Power Factor data (single channel, like frequency)
-    const pfValues: number[] = []
-    for (let i = 0; i < pointsPerDay; i++) {
-      const time = new Date(startOfDay.getTime() + i * interval * 60 * 1000)
-      if (time <= now) {
-        pfValues.push(0.97 + (Math.random() - 0.5) * 0.03)
-      } else {
-        pfValues.push(NaN)
-      }
-    }
-
-    setChartData({
-      voltage: generateVoltageData(now, interval),
-      current: generateThreePhaseData(45, 5, now, interval),
-      power: generateThreePhaseData(9.9, 2, now, interval),
-      frequency: { timestamps, values: freqValues },
-      powerFactor: { timestamps, values: pfValues },
-      reactivePower: generateThreePhaseData(1.5, 0.3, now, interval),
-      apparentPower: generateThreePhaseData(10.1, 0.3, now, interval)
-    })
-  }, [dataInterval])
-
-  // Current real-time values (averaged from 3-phase for display)
-  const [realtimeData, setRealtimeData] = useState({
-    Vnavg_V: 220.5, V1: 220.3, V2: 219.8, V3: 221.2, In: 0.1,  // L-N Voltage
-    Vlavg_V: 380.5, V12: 380.3, V23: 379.8, V31: 381.2,         // L-L Voltage
-    Iavg_A: 45.3, I1: 45.1, I2: 44.8, I3: 46.0,                 // Current
-    Psum_kW: 9.98, P1: 9.95, P2: 9.87, P3: 10.12,               // Power
-    Qsum_kvar: 1.5, Q1: 0.5, Q2: 0.4, Q3: 0.6,                  // Reactive Power
-    Ssum_kVA: 10.1, S1: 10.0, S2: 10.2, S3: 10.3,              // Apparent Power
-    Freq_Hz: 50.02,                                               // Frequency
-    PF: 0.98, PF1: 0.981, PF2: 0.976, PF3: 0.983,               // Power Factor
-    status: 'normal'
-  })
-
-  // Simulate real-time updates
-  useEffect(() => {
-    if (activeTab !== 'realtime') return
-
-    const interval = setInterval(() => {
-      setRealtimeData(prev => {
-        // Generate L-N (Line-to-Neutral) voltage values: Vnavg_V, V1, V2, V3
-        const lnBase = 220
-        const lnVariation = 2.5
-        const ln1 = lnBase + (Math.random() - 0.5) * lnVariation
-        const ln2 = lnBase * 0.995 + (Math.random() - 0.5) * lnVariation
-        const ln3 = lnBase * 1.005 + (Math.random() - 0.5) * lnVariation
-        const lnMin = 210
-        const voltageLN1 = Math.max(ln1, lnMin)
-        const voltageLN2 = Math.max(ln2, lnMin)
-        const voltageLN3 = Math.max(ln3, lnMin)
-
-        // Generate L-L (Line-to-Line) voltage values: Vlavg_V, V12, V23, V31
-        const llBase = 380
-        const llVariation = 4
-        const ll1 = llBase + (Math.random() - 0.5) * llVariation
-        const ll2 = llBase * 0.995 + (Math.random() - 0.5) * llVariation
-        const ll3 = llBase * 1.005 + (Math.random() - 0.5) * llVariation
-        const llMin = 365
-        const voltageLL1 = Math.max(ll1, llMin)
-        const voltageLL2 = Math.max(ll2, llMin)
-        const voltageLL3 = Math.max(ll3, llMin)
-
-        // Generate 3-phase current
-        const i1 = 45 + (Math.random() - 0.5) * 5
-        const i2 = 44.1 + (Math.random() - 0.5) * 5
-        const i3 = 45.9 + (Math.random() - 0.5) * 5
-
-        // Generate 3-phase power
-        const p1 = 9.9 + (Math.random() - 0.5) * 2
-        const p2 = 9.65 + (Math.random() - 0.5) * 2
-        const p3 = 10.08 + (Math.random() - 0.5) * 2
-
-        // Generate 3-phase power factor
-        const pf1 = 0.97 + Math.random() * 0.03
-        const pf2 = 0.96 + Math.random() * 0.03
-        const pf3 = 0.98 + Math.random() * 0.03
-
-        // Generate 3-phase reactive power (Q = P * tan(arccos(PF)))
-        const q1 = Math.abs(p1) * Math.tan(Math.acos(pf1))
-        const q2 = Math.abs(p2) * Math.tan(Math.acos(pf2))
-        const q3 = Math.abs(p3) * Math.tan(Math.acos(pf3))
-        const qSum = q1 + q2 + q3
-
-        // Generate 3-phase apparent power (S = P / PF)
-        const s1 = Math.abs(p1) / pf1
-        const s2 = Math.abs(p2) / pf2
-        const s3 = Math.abs(p3) / pf3
-        const sSum = s1 + s2 + s3
-
-        // Generate neutral current (sqrt of sum of squares for balanced load)
-        const inNeutral = Math.sqrt(i1*i1 + i2*i2 + i3*i3) * 0.1
-
-        return {
-          Vnavg_V: (voltageLN1 + voltageLN2 + voltageLN3) / 3, V1: voltageLN1, V2: voltageLN2, V3: voltageLN3, In: inNeutral,
-          Vlavg_V: (voltageLL1 + voltageLL2 + voltageLL3) / 3, V12: voltageLL1, V23: voltageLL2, V31: voltageLL3,
-          Iavg_A: (i1 + i2 + i3) / 3, I1: i1, I2: i2, I3: i3,
-          Psum_kW: (p1 + p2 + p3) / 3, P1: p1, P2: p2, P3: p3,
-          Qsum_kvar: qSum, Q1: q1, Q2: q2, Q3: q3,
-          Ssum_kVA: sSum, S1: s1, S2: s2, S3: s3,
-          Freq_Hz: 50 + (Math.random() - 0.5) * 0.1,
-          PF: (pf1 + pf2 + pf3) / 3, PF1: pf1, PF2: pf2, PF3: pf3,
-          status: Math.random() > 0.95 ? 'warning' : 'normal'
-        }
-      })
-    }, 2000)
-
-    return () => clearInterval(interval)
-  }, [activeTab])
 
   const toggleNode = (nodeId: string) => {
     setExpandedNodes(prev =>
@@ -752,7 +445,6 @@ export default function Analysis() {
 
   return (
     <>
-
       <div className="rv" style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}>
         <Segmented
           items={[
@@ -867,8 +559,8 @@ export default function Analysis() {
               </div>
             </section>
 
-            {/* Metrics Grid */}
-            {chartData && (
+            {/* Metrics Grid - Data loaded from API */}
+            {!loadingTree && deviceTree.length > 0 && (
               <div className="metrics-grid">
                 {/* L-L Voltage Mini Chart */}
                 <MetricCard
@@ -987,7 +679,7 @@ export default function Analysis() {
       )}
 
       {/* Chart Pop-out Modal */}
-      {selectedMetric && chartData && chartData[selectedMetric as keyof typeof chartData] && (
+      {selectedMetric && (
         <ChartModal
           metric={selectedMetric}
           data={chartData[selectedMetric as keyof typeof chartData]}
@@ -995,7 +687,7 @@ export default function Analysis() {
           onClose={() => setSelectedMetric(null)}
         />
       )}
-      {selectedMetricLl && chartData && (
+      {selectedMetricLl && (
         <ChartModal
           metric={selectedMetricLl}
           data={chartData.voltage}
@@ -1005,7 +697,7 @@ export default function Analysis() {
           voltageModeProp="L-L"
         />
       )}
-      {selectedMetricLn && chartData && (
+      {selectedMetricLn && (
         <ChartModal
           metric={selectedMetricLn}
           data={chartData.voltage}
@@ -1143,7 +835,7 @@ function MetricCard({
   icon: string
   gradient: string
   range: string
-  chartData: ChartData | ParameterChartData
+  chartData: ChartData | ParameterChartData | null
   onClick: () => void
   is3Phase?: boolean
   voltageMode?: 'L-L' | 'L-N'
@@ -1153,7 +845,7 @@ function MetricCard({
   const chartInstance = useRef<echarts.ECharts | null>(null)
 
   useEffect(() => {
-    if (!chartRef.current) return
+    if (!chartRef.current || !chartData) return
 
     if (!chartInstance.current) {
       chartInstance.current = echarts.init(chartRef.current)
@@ -1191,6 +883,8 @@ function MetricCard({
         ]
       }
     }
+
+    if (allValues.length === 0) return
 
     const dataMin = Math.min(...allValues)
     const dataMax = Math.max(...allValues)
@@ -1244,50 +938,72 @@ function MetricCard({
       const isReactive = !('Psum_kW' in chartData) && !('Iavg_A' in chartData) && !('Ssum_kVA' in chartData) && 'Qsum_kvar' in chartData
       const isApparent = 'Ssum_kVA' in chartData
 
-      let systemData: number[] | undefined
-      let phase1: number[] | undefined
-      let phase2: number[] | undefined
-      let phase3: number[] | undefined
-
-      if (isPower) {
-        systemData = chartData.Psum_kW
-        phase1 = chartData.P1
-        phase2 = chartData.P2
-        phase3 = chartData.P3
-      } else if (isCurrent) {
-        systemData = (chartData as any).Iavg_A
-        phase1 = (chartData as any).I1
-        phase2 = (chartData as any).I2
-        phase3 = (chartData as any).I3
-      } else if (isReactive) {
-        systemData = (chartData as any).Qsum_kvar
-        phase1 = (chartData as any).Q1
-        phase2 = (chartData as any).Q2
-        phase3 = (chartData as any).Q3
-      } else if (isApparent) {
-        systemData = (chartData as any).Ssum_kVA
-        phase1 = (chartData as any).S1
-        phase2 = (chartData as any).S2
-        phase3 = (chartData as any).S3
-      }
-
-      if (isMiniChart && systemData) {
+      if (isMiniChart) {
         // Mini chart: only show system average
-        option.series = [{
-          data: systemData,
-          type: 'line',
-          smooth: true,
-          showSymbol: false,
-          lineStyle: { width: 2, color: 'rgba(79, 173, 254, 0.8)' }
-        }]
-      } else if (phase1 && phase2 && phase3 && systemData) {
+        const systemData = isPower ? chartData.Psum_kW : isCurrent ? (chartData as any).Iavg_A : isReactive ? (chartData as any).Qsum_kvar : (chartData as any).Ssum_kVA
+        if (systemData) {
+          option.series = [{
+            data: systemData,
+            type: 'line',
+            smooth: true,
+            showSymbol: false,
+            lineStyle: { width: 2, color: 'rgba(79, 173, 254, 0.8)' }
+          }]
+        }
+      } else {
         // Full chart: show all 3 phases in blue colors
-        option.series = [
-          { data: phase1, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(79, 173, 254, 0.9)' } },  // Blue (P1/I1)
-          { data: phase2, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(79, 173, 254, 0.7)' } },  // Light blue (P2/I2)
-          { data: phase3, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(79, 173, 254, 0.5)' } },   // Pale blue (P3/I3)
-          { data: systemData, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(79, 173, 254, 1)' } }   // Bright blue (System)
-        ]
+        const hasPhases: number[] = []
+        const phase1Data: number[] = []
+        const phase2Data: number[] = []
+        const phase3Data: number[] = []
+        const systemData: number[] = []
+
+        if (isPower) {
+          hasPhases.push(...(chartData.P1!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...(chartData.P2!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...(chartData.P3!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...(chartData.Psum_kW!.filter((v: number) => !isNaN(v))))
+          phase1Data.push(...(chartData.P1 || []))
+          phase2Data.push(...(chartData.P2 || []))
+          phase3Data.push(...(chartData.P3 || []))
+          systemData.push(...(chartData.Psum_kW!.filter((v: number) => !isNaN(v))))
+        } else if (isCurrent) {
+          hasPhases.push(...((chartData as any).I1!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).I2!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).I3!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).Iavg_A!.filter((v: number) => !isNaN(v))))
+          phase1Data.push(...((chartData as any).I1 || []))
+          phase2Data.push(...((chartData as any).I2 || []))
+          phase3Data.push(...((chartData as any).I3 || []))
+          systemData.push(...((chartData as any).Iavg_A!.filter((v: number) => !isNaN(v))))
+        } else if (isReactive) {
+          hasPhases.push(...((chartData as any).Q1!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).Q2!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).Q3!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).Qsum_kvar!.filter((v: number) => !isNaN(v))))
+          phase1Data.push(...((chartData as any).Q1 || []))
+          phase2Data.push(...((chartData as any).Q2 || []))
+          phase3Data.push(...((chartData as any).Q3 || []))
+          systemData.push(...((chartData as any).Qsum_kvar!.filter((v: number) => !isNaN(v))))
+        } else if (isApparent) {
+          hasPhases.push(...((chartData as any).S1!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).S2!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).S3!.filter((v: number) => !isNaN(v))))
+          hasPhases.push(...((chartData as any).Ssum_kVA!.filter((v: number) => !isNaN(v))))
+          phase1Data.push(...((chartData as any).S1 || []))
+          phase2Data.push(...((chartData as any).S2 || []))
+          phase3Data.push(...((chartData as any).S3 || []))
+          systemData.push(...((chartData as any).Ssum_kVA!.filter((v: number) => !isNaN(v))))
+        }
+
+        if (phase1Data.length && phase2Data.length && phase3Data.length && systemData.length) {
+          option.series = [
+            { data: phase1Data, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(79, 173, 254, 0.9)' } },  // Blue (P1/I1)
+            { data: phase2Data, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(79, 173, 254, 0.7)' } },  // Light blue (P2/I2)
+            { data: phase3Data, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 1.5, color: 'rgba(79, 173, 254, 0.5)' } },   // Pale blue (P3/I3)
+            { data: systemData, type: 'line', smooth: true, showSymbol: false, lineStyle: { width: 2, color: 'rgba(79, 173, 254, 1)' } }   // Bright blue (System)
+          ]
+        }
       }
     } else if ('V12' in chartData || 'V1' in chartData) {
       // Voltage data with mode selection (L-L or L-N)
@@ -1383,7 +1099,7 @@ function ChartModal({
   onVoltageModeChange
 }: {
   metric: string
-  data: ChartData | ParameterChartData
+  data: ChartData | ParameterChartData | null
   currentValue: number | { avg: number; phase1: number; phase2: number; phase3: number } | { total: number; phase1: number; phase2: number; phase3: number } | { Psum_kW: number; P1: number; P2: number; P3: number; Qsum_kvar: number; Q1: number; Q2: number; Q3: number; Ssum_kVA: number; S1: number; S2: number; S3: number }
   onClose: () => void
   voltageMode?: 'L-L' | 'L-N'
@@ -1495,49 +1211,9 @@ function ChartModal({
     }
   }
 
-  // Update live data when currentValue changes (simulating real-time updates)
-  useEffect(() => {
-    // Initialize liveData from data prop - no live updates in modal
-    if (!data) return
-
-    if ('values' in data) {
-      setLiveData({ values: data.values ? [...data.values] : [] })
-    } else if ('Psum_kW' in data) {
-      setLiveData({
-        P1: data.P1 ? [...data.P1] : undefined,
-        P2: data.P2 ? [...data.P2] : undefined,
-        P3: data.P3 ? [...data.P3] : undefined,
-        Psum_kW: data.Psum_kW ? [...data.Psum_kW] : undefined,
-        I1: data.I1 ? [...data.I1] : undefined,
-        I2: data.I2 ? [...data.I2] : undefined,
-        I3: data.I3 ? [...data.I3] : undefined,
-        Iavg_A: data.Iavg_A ? [...data.Iavg_A] : undefined,
-        Q1: data.Q1 ? [...data.Q1] : undefined,
-        Q2: data.Q2 ? [...data.Q2] : undefined,
-        Q3: data.Q3 ? [...data.Q3] : undefined,
-        Qsum_kvar: data.Qsum_kvar ? [...data.Qsum_kvar] : undefined,
-        S1: data.S1 ? [...data.S1] : undefined,
-        S2: data.S2 ? [...data.S2] : undefined,
-        S3: data.S3 ? [...data.S3] : undefined,
-        Ssum_kVA: data.Ssum_kVA ? [...data.Ssum_kVA] : undefined
-      })
-    } else if ('V12' in data || 'V1' in data) {
-      setLiveData({
-        V12: data.V12 ? [...data.V12] : undefined,
-        V23: data.V23 ? [...data.V23] : undefined,
-        V31: data.V31 ? [...data.V31] : undefined,
-        Vlavg_V: data.Vlavg_V ? [...data.Vlavg_V] : undefined,
-        V1: data.V1 ? [...data.V1] : undefined,
-        V2: data.V2 ? [...data.V2] : undefined,
-        V3: data.V3 ? [...data.V3] : undefined,
-        Vnavg_V: data.Vnavg_V ? [...data.Vnavg_V] : undefined
-      })
-    }
-  }, [data])
-
   // Initial setup effect - only runs when metric changes (not on data updates)
   useEffect(() => {
-    if (!chartRef.current) return
+    if (!chartRef.current || !data) return
 
     // Dispose old chart when metric changes
     if (chartInstance.current) {
@@ -1687,8 +1363,7 @@ function ChartModal({
         },
         splitLine: {
           lineStyle: {
-            color: '#f0f0f0',
-            
+            color: '#f0f0f0'
           }
         }
       },
@@ -1727,11 +1402,11 @@ function ChartModal({
       window.removeEventListener('resize', handleResize)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [metric, internalVoltageMode]) // Added internalVoltageMode to re-init chart when voltage mode changes
+  }, [metric, internalVoltageMode, data]) // eslint-disable-next-line react-hooks/exhaustive-deps
 
   // Data update effect - only updates series data and Y-axis range
   useEffect(() => {
-    if (!chartInstance.current) return
+    if (!chartInstance.current || !data || !chartInstance.current) return
 
     const chart = chartInstance.current
     const currentIndex = getCurrentTimeIndex()
@@ -1740,10 +1415,11 @@ function ChartModal({
     let seriesData: any[] = []
     let allValidValues: number[] = []
 
-    if ('values' in liveData && liveData.values) {
+    if (liveData.values) {
       // Single phase (frequency or neutral current)
-      allValidValues = liveData.values.filter(v => !isNaN(v))
+      allValidValues = liveData.values.filter((v: number) => !isNaN(v))
       seriesData = [{
+        name: config.title,
         data: liveData.values,
         type: 'line',
         smooth: true,
@@ -1752,23 +1428,23 @@ function ChartModal({
         lineStyle: { width: 3, color: 'rgba(255, 165, 0, 0.8)' },
         areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(255, 165, 0, 0.4)' }, { offset: 1, color: 'rgba(255, 165, 0, 0.1)' }] } }
       }]
-    } else if ((metric === 'voltage' || metric === 'voltage-ll' || metric === 'voltage-ln') && 'V1' in liveData) {
+    } else if ((metric === 'voltage' || metric === 'voltage-ll' || metric === 'voltage-ln') && liveData.V1) {
       // Voltage data with mode selection
       const voltageData = internalVoltageMode === 'L-L'
         ? { L1: liveData.V12 || [], L2: liveData.V23 || [], L3: liveData.V31 || [], avg: liveData.Vlavg_V || [] }
         : { L1: liveData.V1 || [], L2: liveData.V2 || [], L3: liveData.V3 || [], avg: liveData.Vnavg_V || [] }
 
-      allValidValues = [...voltageData.L1.filter(v => !isNaN(v)), ...voltageData.L2.filter(v => !isNaN(v)), ...voltageData.L3.filter(v => !isNaN(v)), ...voltageData.avg.filter(v => !isNaN(v))]
+      allValidValues = [...(voltageData.L1 || []).filter((v: number) => !isNaN(v)), ...(voltageData.L2 || []).filter((v: number) => !isNaN(v)), ...(voltageData.L3 || []).filter((v: number) => !isNaN(v)), ...(voltageData.avg || []).filter((v: number) => !isNaN(v))]
 
       seriesData = [
-        { name: internalVoltageMode === 'L-L' ? 'L1-L2' : 'L1-N', data: voltageData.L1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.9)' } },      // Orange (L1)
-        { name: internalVoltageMode === 'L-L' ? 'L2-L3' : 'L2-N', data: voltageData.L2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.7)' } },      // Light orange (L2)
-        { name: internalVoltageMode === 'L-L' ? 'L3-L1' : 'L3-N', data: voltageData.L3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.5)' } },     // Pale orange (L3)
-        { name: 'System Avg', data: voltageData.avg, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)',  } }                            // Bright orange (System/Netral)
+        { name: internalVoltageMode === 'L-L' ? 'L1-L2' : 'L1-N', data: voltageData.L1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.9)' } },
+        { name: internalVoltageMode === 'L-L' ? 'L2-L3' : 'L2-N', data: voltageData.L2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.7)' } },
+        { name: internalVoltageMode === 'L-L' ? 'L3-L1' : 'L3-N', data: voltageData.L3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(255, 165, 0, 0.5)' } },
+        { name: 'System Avg', data: voltageData.avg, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)' } }
       ]
-    } else if (metric === 'neutralCurrent' && 'values' in liveData && liveData.values) {
+    } else if (metric === 'neutralCurrent' && liveData.values) {
       // Neutral Current - single phase chart
-      allValidValues = liveData.values.filter(v => !isNaN(v))
+      allValidValues = (liveData.values as number[]).filter((v: number) => !isNaN(v))
       seriesData = [{
         name: 'Neutral Current',
         data: liveData.values,
@@ -1787,10 +1463,10 @@ function ChartModal({
         ...(liveData.Qsum_kvar?.filter((v: number) => !isNaN(v)) || [])
       ]
       seriesData = [
-        { name: 'Q1', data: liveData.Q1 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(161, 196, 253, 0.9)' } },    // Light blue (Q1)
-        { name: 'Q2', data: liveData.Q2 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(161, 196, 253, 0.7)' } },    // Medium blue (Q2)
-        { name: 'Q3', data: liveData.Q3 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(161, 196, 253, 0.5)' } },    // Pale blue (Q3)
-        { name: 'Qsum kvar', data: liveData.Qsum_kvar, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(161, 196, 253, 1)', } }  // Bright blue (System)
+        { name: 'Q1', data: liveData.Q1 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(161, 196, 253, 0.9)' } },
+        { name: 'Q2', data: liveData.Q2 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(161, 196, 253, 0.7)' } },
+        { name: 'Q3', data: liveData.Q3 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(161, 196, 253, 0.5)' } },
+        { name: 'Qsum kvar', data: liveData.Qsum_kvar, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(161, 196, 253, 1)', } }
       ]
     } else if (metric === 'apparentPower' && liveData.Ssum_kVA) {
       // Apparent Power - show phases and system
@@ -1801,12 +1477,12 @@ function ChartModal({
         ...(liveData.Ssum_kVA?.filter((v: number) => !isNaN(v)) || [])
       ]
       seriesData = [
-        { name: 'S1', data: liveData.S1 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(212, 237, 204, 0.9)' } },    // Light green (S1)
-        { name: 'S2', data: liveData.S2 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(212, 237, 204, 0.7)' } },    // Medium green (S2)
-        { name: 'S3', data: liveData.S3 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(212, 237, 204, 0.5)' } },    // Pale green (S3)
-        { name: 'Ssum kVA', data: liveData.Ssum_kVA, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(212, 237, 204, 1)', } }  // Bright green (System)
+        { name: 'S1', data: liveData.S1 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(212, 237, 204, 0.9)' } },
+        { name: 'S2', data: liveData.S2 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(212, 237, 204, 0.7)' } },
+        { name: 'S3', data: liveData.S3 || [], type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(212, 237, 204, 0.5)' } },
+        { name: 'Ssum kVA', data: liveData.Ssum_kVA, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(212, 237, 204, 1)', } }
       ]
-    } else if ('Psum_kW' in liveData && liveData.P1) {
+    } else if (liveData.P1 && liveData.Psum_kW) {
       // 3-phase data with system values (power, reactive, apparent)
       allValidValues = [
         ...(liveData.P1?.filter((v: number) => !isNaN(v)) || []),
@@ -1816,25 +1492,14 @@ function ChartModal({
       ]
 
       seriesData = [
-        { name: 'P1', data: liveData.P1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(79, 173, 254, 0.9)' } },      // Blue (P1)
-        { name: 'P2', data: liveData.P2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(79, 173, 254, 0.7)' } },      // Light blue (P2)
-        { name: 'P3', data: liveData.P3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(79, 173, 254, 0.5)' } },      // Pale blue (P3)
-        { name: 'Psum kW', data: liveData.Psum_kW, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(79, 173, 254, 1)',  } }  // Bright blue (System)
+        { name: 'P1', data: liveData.P1, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(79, 173, 254, 0.9)' } },
+        { name: 'P2', data: liveData.P2, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(79, 173, 254, 0.7)' } },
+        { name: 'P3', data: liveData.P3, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 2.5, color: 'rgba(79, 173, 254, 0.5)' } },
+        { name: 'Psum kW', data: liveData.Psum_kW, type: 'line', smooth: true, showSymbol: false, connectNulls: false, lineStyle: { width: 3, color: 'rgba(79, 173, 254, 1)', } }
       ]
-    } else if ('values' in liveData && liveData.values) {
-      // Frequency or other single-phase data
-      allValidValues = liveData.values.filter((v: number) => !isNaN(v))
-      seriesData = [{
-        name: config.title,
-        data: liveData.values,
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        connectNulls: false,
-        lineStyle: { width: 3, color: 'rgba(255, 165, 0, 0.8)' },
-        areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(255, 165, 0, 0.4)' }, { offset: 1, color: 'rgba(255, 165, 0, 0.1)' }] } }
-      }]
     }
+
+    if (allValidValues.length === 0) return
 
     // Calculate Y-axis range
     const dataMin = allValidValues.length > 0 ? Math.min(...allValidValues) : 0
@@ -1844,27 +1509,20 @@ function ChartModal({
 
     // Get current value for mark point
     let markPointValue = 0
-    if (typeof currentValue === 'number') {
-      markPointValue = currentValue
-    } else if (typeof currentValue === 'object' && 'avg' in currentValue) {
-      markPointValue = currentValue.avg
-    } else if (typeof currentValue === 'object' && 'total' in currentValue) {
-      markPointValue = currentValue.total
-    }
 
     // Update chart
     chart.setOption({
       legend: seriesData.length > 1 ? {
         top: 45,
         left: 'center',
-        data: seriesData.map(s => s.name),
+        data: seriesData.map((s: any) => s.name),
         textStyle: { fontSize: 12 }
       } : undefined,
       yAxis: {
         min: dataMin - padding,
         max: dataMax + padding
       },
-      series: seriesData.map((s, idx) => ({
+      series: seriesData.map((s: any, idx: number) => ({
         ...s,
         // Add markPoint to the last series (System Avg) for multi-phase, or first for single-phase
         markPoint: (seriesData.length > 1 ? idx === seriesData.length - 1 : idx === 0) ? {
@@ -1903,7 +1561,7 @@ function ChartModal({
       }))
     }, { notMerge: false, lazyUpdate: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveData, currentValue, internalVoltageMode])
+  }, [liveData, currentValue, internalVoltageMode, data, metric, config])
 
   // Cleanup on unmount
   useEffect(() => {
@@ -1920,9 +1578,9 @@ function ChartModal({
     let systemValues: number[] = []
     let currentVal = 0
 
-    if ('values' in liveData && liveData.values) {
+    if (liveData.values) {
       // Single phase (frequency or neutral current) - no system, use values directly
-      systemValues = liveData.values.filter(v => !isNaN(v))
+      systemValues = liveData.values.filter((v: number) => !isNaN(v))
       currentVal = typeof currentValue === 'number' ? currentValue : 0
     } else if (metric === 'current' && liveData.Iavg_A) {
       // Current - use Iavg_A
@@ -1932,17 +1590,17 @@ function ChartModal({
       }
     } else if (metric === 'reactivePower' && liveData.Qsum_kvar) {
       // Reactive Power - use Qsum_kvar
-      systemValues = liveData.Qsum_kvar.filter(v => !isNaN(v))
+      systemValues = liveData.Qsum_kvar.filter((v: number) => !isNaN(v))
       if (typeof currentValue === 'object' && 'Qsum_kvar' in currentValue) {
         currentVal = currentValue.Qsum_kvar
       }
     } else if (metric === 'apparentPower' && liveData.Ssum_kVA) {
       // Apparent Power - use Ssum_kVA
-      systemValues = liveData.Ssum_kVA.filter(v => !isNaN(v))
+      systemValues = liveData.Ssum_kVA.filter((v: number) => !isNaN(v))
       if (typeof currentValue === 'object' && 'Ssum_kVA' in currentValue) {
         currentVal = currentValue.Ssum_kVA
       }
-    } else if ('P1' in liveData && liveData.Psum_kW) {
+    } else if (liveData.P1 && liveData.Psum_kW) {
       // 3-phase power data with system - use ONLY system values
       systemValues = liveData.Psum_kW.filter((v: number) => !isNaN(v))
       if (typeof currentValue === 'object' && 'Psum_kW' in currentValue) {
@@ -1950,17 +1608,17 @@ function ChartModal({
       } else if (typeof currentValue === 'object' && 'avg' in currentValue) {
         currentVal = currentValue.avg
       }
-    } else if ('I1' in liveData && liveData.Iavg_A) {
+    } else if (liveData.I1 && liveData.Iavg_A) {
       // 3-phase current data with system - use ONLY system values
       systemValues = liveData.Iavg_A.filter((v: number) => !isNaN(v))
       if (typeof currentValue === 'object' && 'Iavg_A' in currentValue) {
         currentVal = (currentValue as any).Iavg_A
       }
-    } else if ('V1' in liveData) {
+    } else if (liveData.V1) {
       // Voltage data - use ONLY system average
       const systemData = internalVoltageMode === 'L-L'
-        ? (liveData.Vlavg_V?.filter(v => !isNaN(v)) || [])
-        : (liveData.Vnavg_V?.filter(v => !isNaN(v)) || [])
+        ? (liveData.Vlavg_V?.filter((v: number) => !isNaN(v)) || [])
+        : (liveData.Vnavg_V?.filter((v: number) => !isNaN(v)) || [])
       systemValues = systemData
       currentVal = typeof currentValue === 'object' && 'Vlavg_V' in currentValue ? (currentValue as any).Vlavg_V : 0
     }
@@ -1975,6 +1633,14 @@ function ChartModal({
   }
 
   const stats = calculateStats()
+
+  // Internal voltage mode handler for ChartModal
+  const handleInternalVoltageModeChange = (mode: 'L-L' | 'L-N') => {
+    setInternalVoltageMode(mode)
+    if (onVoltageModeChange) {
+      onVoltageModeChange(mode)
+    }
+  }
 
   return (
     <Modal
@@ -2007,7 +1673,7 @@ function ChartModal({
           <button
             type="button"
             className={`btn ${internalVoltageMode === 'L-L' ? 'solid' : 'soft'}`}
-            onClick={() => handleVoltageModeChange('L-L')}
+            onClick={() => handleInternalVoltageModeChange('L-L')}
             style={{ fontSize: '0.875rem', padding: '0.5rem 1rem' }}
           >
             Line-to-Line (L-L)
@@ -2015,7 +1681,7 @@ function ChartModal({
           <button
             type="button"
             className={`btn ${internalVoltageMode === 'L-N' ? 'solid' : 'soft'}`}
-            onClick={() => handleVoltageModeChange('L-N')}
+            onClick={() => handleInternalVoltageModeChange('L-N')}
             style={{ fontSize: '0.875rem', padding: '0.5rem 1rem' }}
           >
             Line-to-Neutral (L-N)
