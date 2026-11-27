@@ -1200,8 +1200,8 @@ function MetricCard({
           ...(chartData.Iavg_A?.filter((v) => !isNaN(v)) || []),
         ]
       }
-    } else if ('In' in chartData) {
-      // Neutral Current
+    } else if ('In' in chartData && !('I1' in chartData || 'I2' in chartData || 'I3' in chartData)) {
+      // Neutral Current (when no phase currents exist)
       allValues = chartData.In?.filter((v) => !isNaN(v)) || []
     } else if ('Q1' in chartData) {
       // 3-phase reactive power data
@@ -1717,30 +1717,40 @@ function ChartModal({
     if ('values' in data) {
       setLiveData({ values: data.values ? [...data.values] : [] })
     } else if ('P1' in data) {
+      // Power data - map from array of objects
       setLiveData({
-        P1: data.P1 ? [...data.P1] : [],
-        P2: data.P2 ? [...data.P2] : [],
-        P3: data.P3 ? [...data.P3] : [],
-        Psum_kW: data.Psum_kW ? [...data.Psum_kW] : undefined,
-        Q1: data.Q1 ? [...data.Q1] : undefined,
-        Q2: data.Q2 ? [...data.Q2] : undefined,
-        Q3: data.Q3 ? [...data.Q3] : undefined,
-        Qsum_kvar: data.Qsum_kvar ? [...data.Qsum_kvar] : undefined,
-        S1: data.S1 ? [...data.S1] : undefined,
-        S2: data.S2 ? [...data.S2] : undefined,
-        S3: data.S3 ? [...data.S3] : undefined,
-        Ssum_kVA: data.Ssum_kVA ? [...data.Ssum_kVA] : undefined,
+        P1: Array.isArray(data.P1) ? [...data.P1] : data.map((d: any) => d.P1).filter((v: any) => v != null),
+        P2: Array.isArray(data.P2) ? [...data.P2] : data.map((d: any) => d.P2).filter((v: any) => v != null),
+        P3: Array.isArray(data.P3) ? [...data.P3] : data.map((d: any) => d.P3).filter((v: any) => v != null),
+        Psum_kW: Array.isArray(data.Psum_kW) ? [...data.Psum_kW] : data.map((d: any) => d.Psum_kW).filter((v: any) => v != null),
+        Q1: Array.isArray(data.Q1) ? [...data.Q1] : data.map((d: any) => d.Q1).filter((v: any) => v != null),
+        Q2: Array.isArray(data.Q2) ? [...data.Q2] : data.map((d: any) => d.Q2).filter((v: any) => v != null),
+        Q3: Array.isArray(data.Q3) ? [...data.Q3] : data.map((d: any) => d.Q3).filter((v: any) => v != null),
+        Qsum_kvar: Array.isArray(data.Qsum_kvar) ? [...data.Qsum_kvar] : data.map((d: any) => d.Qsum_kvar).filter((v: any) => v != null),
+        S1: Array.isArray(data.S1) ? [...data.S1] : data.map((d: any) => d.S1).filter((v: any) => v != null),
+        S2: Array.isArray(data.S2) ? [...data.S2] : data.map((d: any) => d.S2).filter((v: any) => v != null),
+        S3: Array.isArray(data.S3) ? [...data.S3] : data.map((d: any) => d.S3).filter((v: any) => v != null),
+        Ssum_kVA: Array.isArray(data.Ssum_kVA) ? [...data.Ssum_kVA] : data.map((d: any) => d.Ssum_kVA).filter((v: any) => v != null),
       })
     } else if ('V12' in data || 'V1' in data) {
       setLiveData({
-        V12: data.V12 ? [...data.V12] : undefined,
-        V23: data.V23 ? [...data.V23] : undefined,
-        V31: data.V31 ? [...data.V31] : undefined,
-        Vlavg_V: data.Vlavg_V ? [...data.Vlavg_V] : undefined,
-        V1: data.V1 ? [...data.V1] : undefined,
-        V2: data.V2 ? [...data.V2] : undefined,
-        V3: data.V3 ? [...data.V3] : undefined,
-        Vnavg_V: data.Vnavg_V ? [...data.Vnavg_V] : undefined,
+        V12: Array.isArray(data.V12) ? [...data.V12] : data.map((d: any) => d.V12).filter((v: any) => v != null),
+        V23: Array.isArray(data.V23) ? [...data.V23] : data.map((d: any) => d.V23).filter((v: any) => v != null),
+        V31: Array.isArray(data.V31) ? [...data.V31] : data.map((d: any) => d.V31).filter((v: any) => v != null),
+        Vlavg_V: Array.isArray(data.Vlavg_V) ? [...data.Vlavg_V] : data.map((d: any) => d.Vlavg_V).filter((v: any) => v != null),
+        V1: Array.isArray(data.V1) ? [...data.V1] : data.map((d: any) => d.V1).filter((v: any) => v != null),
+        V2: Array.isArray(data.V2) ? [...data.V2] : data.map((d: any) => d.V2).filter((v: any) => v != null),
+        V3: Array.isArray(data.V3) ? [...data.V3] : data.map((d: any) => d.V3).filter((v: any) => v != null),
+        Vnavg_V: Array.isArray(data.Vnavg_V) ? [...data.Vnavg_V] : data.map((d: any) => d.Vnavg_V).filter((v: any) => v != null),
+      })
+    } else if ('I1' in data || 'In' in data) {
+      // Current data (3-phase + neutral)
+      setLiveData({
+        I1: Array.isArray(data.I1) ? [...data.I1] : data.map((d: any) => d.I1).filter((v: any) => v != null),
+        I2: Array.isArray(data.I2) ? [...data.I2] : data.map((d: any) => d.I2).filter((v: any) => v != null),
+        I3: Array.isArray(data.I3) ? [...data.I3] : data.map((d: any) => d.I3).filter((v: any) => v != null),
+        Iavg_A: Array.isArray(data.Iavg_A) ? [...data.Iavg_A] : data.map((d: any) => d.Iavg_A).filter((v: any) => v != null),
+        In: Array.isArray(data.In) ? [...data.In] : data.map((d: any) => d.In).filter((v: any) => v != null),
       })
     }
   }, [data])
@@ -2025,13 +2035,16 @@ function ChartModal({
     let seriesData: any[] = []
     let allValidValues: number[] = []
 
-    if (liveData.values) {
-      // Single phase (frequency or neutral current)
-      allValidValues = liveData.values.filter((v: number) => !isNaN(v))
+    // Use passed data param for single-phase metrics (frequency, neutral current, power factor)
+    // or liveData for multi-phase metrics
+    if ('values' in data && data.values) {
+      // Single phase (frequency, neutral current, power factor)
+      const values = (data as any).values as number[]
+      allValidValues = values.filter((v: number) => !isNaN(v))
       seriesData = [
         {
           name: config.title,
-          data: liveData.values,
+          data: values,
           type: 'line',
           smooth: true,
           showSymbol: false,
@@ -2119,15 +2132,15 @@ function ChartModal({
           lineStyle: { width: 3, color: 'rgba(255, 165, 0, 1)' },
         },
       ]
-    } else if (metric === 'neutralCurrent' && liveData.values) {
+    } else if (metric === 'neutralCurrent' && liveData.In) {
       // Neutral Current - single phase chart
-      allValidValues = (liveData.values as number[]).filter(
+      allValidValues = (liveData.In as number[]).filter(
         (v: number) => !isNaN(v),
       )
       seriesData = [
         {
           name: 'Neutral Current',
-          data: liveData.values,
+          data: liveData.In,
           type: 'line',
           smooth: true,
           showSymbol: false,
@@ -2138,9 +2151,9 @@ function ChartModal({
     } else if (metric === 'reactivePower' && liveData.Qsum_kvar) {
       // Reactive Power - show phases and system
       allValidValues = [
-        ...(liveData.P1?.filter((v: number) => !isNaN(v)) || []),
-        ...(liveData.P2?.filter((v: number) => !isNaN(v)) || []),
-        ...(liveData.P3?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.Q1?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.Q2?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.Q3?.filter((v: number) => !isNaN(v)) || []),
         ...(liveData.Qsum_kvar?.filter((v: number) => !isNaN(v)) || []),
       ]
       seriesData = [
@@ -2184,9 +2197,9 @@ function ChartModal({
     } else if (metric === 'apparentPower' && liveData.Ssum_kVA) {
       // Apparent Power - show phases and system
       allValidValues = [
-        ...(liveData.P1?.filter((v: number) => !isNaN(v)) || []),
-        ...(liveData.P2?.filter((v: number) => !isNaN(v)) || []),
-        ...(liveData.P3?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.S1?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.S2?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.S3?.filter((v: number) => !isNaN(v)) || []),
         ...(liveData.Ssum_kVA?.filter((v: number) => !isNaN(v)) || []),
       ]
       seriesData = [
@@ -2272,6 +2285,53 @@ function ChartModal({
           showSymbol: false,
           connectNulls: false,
           lineStyle: { width: 3, color: 'rgba(79, 173, 254, 1)' },
+        },
+      ]
+    } else if (metric === 'current' && liveData.Iavg_A) {
+      // 3-phase current data with system values
+      allValidValues = [
+        ...(liveData.I1?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.I2?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.I3?.filter((v: number) => !isNaN(v)) || []),
+        ...(liveData.Iavg_A?.filter((v: number) => !isNaN(v)) || []),
+      ]
+
+      seriesData = [
+        {
+          name: 'I1',
+          data: liveData.I1,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          connectNulls: false,
+          lineStyle: { width: 2.5, color: 'rgba(240, 147, 251, 0.9)' },
+        },
+        {
+          name: 'I2',
+          data: liveData.I2,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          connectNulls: false,
+          lineStyle: { width: 2.5, color: 'rgba(240, 147, 251, 0.7)' },
+        },
+        {
+          name: 'I3',
+          data: liveData.I3,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          connectNulls: false,
+          lineStyle: { width: 2.5, color: 'rgba(240, 147, 251, 0.5)' },
+        },
+        {
+          name: 'Iavg A',
+          data: liveData.Iavg_A,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          connectNulls: false,
+          lineStyle: { width: 3, color: 'rgba(240, 147, 251, 1)' },
         },
       ]
     }
