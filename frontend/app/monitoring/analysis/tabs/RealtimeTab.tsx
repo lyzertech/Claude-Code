@@ -134,12 +134,6 @@ interface RealtimeTabProps {
   setSelectedDevice: (deviceId: string | null) => void
   expandedNodes: string[]
   setExpandedNodes: (nodes: string[]) => void
-  selectedMetric: string | null
-  setSelectedMetric: (metric: string | null) => void
-  selectedMetricLl: string | null
-  setSelectedMetricLl: (metric: string | null) => void
-  selectedMetricLn: string | null
-  setSelectedMetricLn: (metric: string | null) => void
   dataInterval: number
   setDataInterval: (interval: number) => void
   deviceTree: TreeNode[]
@@ -153,12 +147,6 @@ export default function RealtimeTab({
   setSelectedDevice,
   expandedNodes,
   setExpandedNodes,
-  selectedMetric,
-  setSelectedMetric,
-  selectedMetricLl,
-  setSelectedMetricLl,
-  selectedMetricLn,
-  setSelectedMetricLn,
   dataInterval,
   setDataInterval,
   deviceTree,
