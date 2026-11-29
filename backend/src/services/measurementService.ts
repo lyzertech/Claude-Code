@@ -1,0 +1,134 @@
+import { prisma } from '../utils/prisma.js';
+import crypto from 'crypto';
+
+export type MeasurementType = 'current' | 'voltage' | 'power' | 'energy';
+
+const TYPE_COLUMN_MAPPING: Record<MeasurementType, string[]> = {
+  current: ['I1', 'I2', 'I3', 'Iavg_A', 'In'],
+  voltage: ['V1', 'V2', 'V3', 'Vnavg_V'],
+  power: ['Psum_kW'],
+  energy: ['EP_TOTAL_kWh'],
+};
+
+// Escape function for MySQL identifiers
+function escapeIdentifier(id: string): string {
+  return `\`${id.replace(/`/g, '``')}\``;
+}
+
+export interface MeasurementRequest {
+  device_names: string[];
+  types: MeasurementType[];
+  start_time: string;
+  end_time: string;
+  interval?: string;
+}
+
+const CACHE_DURATION_MINUTES = 10;
+
+export class MeasurementService {
+  private generateCacheKey(body: MeasurementRequest): string {
+    const normalized = {
+      device_names: body.device_names.sort(),
+      types: body.types,
+      end_time: body.end_time,
+      interval: body.interval || '15m',
+      start_time: body.start_time,
+    };
+    return crypto.createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
+  }
+
+  async getMeasurements(request: MeasurementRequest): Promise<any> {
+    const cacheKey = this.generateCacheKey(request);
+
+    const cached = await prisma.measurement_cache.findUnique({
+      where: { cache_key: cacheKey },
+    });
+
+    if (cached && new Date(cached.expires_at) > new Date()) {
+      return {
+        fromCache: true,
+        data: cached.response_body as any,
+      };
+    }
+
+    const columns: string[] = [];
+
+    request.types.forEach((type) => {
+      TYPE_COLUMN_MAPPING[type].forEach((col) => {
+        columns.push(escapeIdentifier(col));
+      });
+    });
+
+    if (columns.length === 0) {
+      throw new Error('No valid measurement types specified');
+    }
+
+    const startTime = new Date(request.start_time);
+    const endTime = new Date(request.end_time);
+    const escapedColumns = columns.join(', ');
+    const escapedDevices = request.device_names.map(d => `'${d}'`).join(', ');
+
+    const query = `
+      SELECT
+        device_name,
+        Timestamp,
+        ${escapedColumns}
+      FROM \`monitoring_data\`
+      WHERE device_name IN (${escapedDevices})
+        AND Timestamp BETWEEN ? AND ?
+      ORDER BY device_name, Timestamp
+    `;
+
+    const rawData = await prisma.$queryRawUnsafe(query, startTime, endTime);
+
+    const response = this.formatResponse(rawData as any[], request.types);
+
+    await prisma.measurement_cache.create({
+      data: {
+        cache_key: cacheKey,
+        request_body: JSON.parse(JSON.stringify(request)) as any,
+        response_body: response as any,
+        expires_at: new Date(Date.now() + CACHE_DURATION_MINUTES * 60 * 1000),
+      },
+    });
+
+    return {
+      fromCache: false,
+      data: response,
+    };
+  }
+
+  private formatResponse(rawData: any[], types: MeasurementType[]): any {
+    const devicesMap = new Map<string, any>();
+
+    rawData.forEach((row) => {
+      const deviceName = row.device_name;
+
+      if (!devicesMap.has(deviceName)) {
+        devicesMap.set(deviceName, {
+          device_name: deviceName,
+          measurements: [],
+        });
+      }
+
+      const measurement: any = {
+        timestamp: row.Timestamp,
+      };
+
+      types.forEach((type) => {
+        measurement[type] = {};
+        TYPE_COLUMN_MAPPING[type].forEach((col) => {
+          measurement[type][col] = row[col] ?? null;
+        });
+      });
+
+      devicesMap.get(deviceName).measurements.push(measurement);
+    });
+
+    return {
+      devices: Array.from(devicesMap.values()),
+    };
+  }
+}
+
+export const measurementService = new MeasurementService();

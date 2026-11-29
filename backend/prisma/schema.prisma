@@ -246,22 +246,15 @@ enum auth_audit_logs_status {
 }
 
 // ============================================
-// Cache Table
+// Cache Measurement Requests
 // ============================================
-model cache {
-  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+model measurement_cache {
+  cache_key    String   @id @db.Char(64)
+  request_body Json
+  response_body Json
+  created_at   DateTime @default(now()) @db.Timestamp(0)
+  expires_at   DateTime @db.Timestamp(0)
 
-  key        String    @unique @db.VarChar(255)
-  value      String    @db.LongText
-
-  // Expiration
-  expires_at DateTime? @db.DateTime(0)
-
-  // Audit
-  created_at DateTime  @default(now()) @db.Timestamp(0)
-  updated_at DateTime  @default(now()) @updatedAt @db.Timestamp(0)
-
-  @@index([key], map: "idx_key")
   @@index([expires_at], map: "idx_expires")
 }
 

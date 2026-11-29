@@ -1,0 +1,43 @@
+import { FastifyRequest, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import { measurementService } from '../services/measurementService.js';
+
+const measurementRequestSchema = z.object({
+  device_names: z.array(z.string().min(1)).min(1).max(4),
+  types: z.array(z.enum(['current', 'voltage', 'power', 'energy'])).min(1),
+  start_time: z.string().datetime(),
+  end_time: z.string().datetime(),
+  interval: z.string().optional(),
+});
+
+export const measurementController = {
+  async getMeasurements(req: FastifyRequest, reply: FastifyReply) {
+    try {
+      const parsed = measurementRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.status(400).send({
+          success: false,
+          error: 'Validation error',
+          details: parsed.error.issues,
+        });
+      }
+
+      const result = await measurementService.getMeasurements(parsed.data);
+
+      reply.header('X-Cache', result.fromCache ? 'HIT' : 'MISS');
+      reply.header('Cache-Control', `max-age=600, public`);
+
+      return reply.send({
+        success: true,
+        fromCache: result.fromCache,
+        data: result.data,
+      });
+    } catch (error) {
+      req.log.error(error);
+      return reply.status(500).send({
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to fetch measurements',
+      });
+    }
+  },
+};
