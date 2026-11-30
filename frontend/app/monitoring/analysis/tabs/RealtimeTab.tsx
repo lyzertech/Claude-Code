@@ -107,13 +107,27 @@ export default function RealtimeTab({
 
     const values = chartData.values || []
     const timestamps = chartData.timestamps
+    // Format timestamps for display (HH:mm)
+    const displayTimestamps = timestamps.map((ts: string) => {
+      const date = new Date(ts)
+      return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`
+    })
 
     const option: echarts.EChartsOption = {
-      grid: { left: 0, right: 0, top: 5, bottom: 5 },
+      grid: { left: 5, right: 5, top: 5, bottom: 30 },
       xAxis: {
         type: 'category',
-        show: false,
-        data: timestamps,
+        show: true,
+        axisLabel: {
+          show: true,
+          rotate: 45,
+          margin: 10,
+          fontSize: 11,
+          color: '#666',
+        },
+        axisLine: { show: false },
+        axisTick: { show: false },
+        data: displayTimestamps,
       },
       yAxis: {
         type: 'value',
@@ -526,10 +540,19 @@ function MetricCard({
     const timestamps = chartData.timestamps
 
     const option: echarts.EChartsOption = {
-      grid: { left: 0, right: 0, top: 5, bottom: 5 },
+      grid: { left: 5, right: 5, top: 5, bottom: 30 },
       xAxis: {
         type: 'category',
-        show: false,
+        show: true,
+        axisLabel: {
+          show: true,
+          rotate: 45,
+          margin: 10,
+          fontSize: 11,
+          color: '#666',
+        },
+        axisLine: { show: false },
+        axisTick: { show: false },
         data: timestamps,
       },
       yAxis: {
@@ -615,7 +638,7 @@ function MetricCard({
             {range}
           </span>
         </div>
-        <div ref={chartRef} style={{ width: '100%', height: '60px', marginTop: '0.75rem' }} />
+        <div ref={chartRef} style={{ width: '100%', height: '360px', marginTop: '0.75rem' }} />
       </div>
     </section>
   )
