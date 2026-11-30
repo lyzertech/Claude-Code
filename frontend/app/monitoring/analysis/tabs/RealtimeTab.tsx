@@ -3,24 +3,16 @@
 import { useState, useEffect, useRef } from 'react'
 import Icon from '@/components/Icon'
 import '@/styles/analysis-responsive.css'
-import { TreeNode, Device, Facility } from '../components/monitoring-types'
+import { TreeNode } from '../components/monitoring-types'
 import { useDeviceTree } from '../components/useDeviceTree'
 import { DeviceTreeNode } from '../components/DeviceTreeNode'
 import * as echarts from 'echarts'
 
+export type MeasurementType = 'current' | 'voltage' | 'power' | 'energy'
+
 export interface ChartData {
   timestamps: string[]
-  values: number[]
-}
-
-export interface ParameterChartData {
-  timestamps: string[]
-  I1?: number[]
-  I2?: number[]
-  I3?: number[]
-  Iavg_A?: number[]
-  values?: number[]
-  Iavg_A_data?: number[] // For Current metric chart
+  values: (number | null)[]
 }
 
 interface RealtimeTabProps {
@@ -34,6 +26,8 @@ interface RealtimeTabProps {
   setDeviceTree: (tree: TreeNode[]) => void
   loadingTree: boolean
   setLoadingTree: (loading: boolean) => void
+  measurementType: MeasurementType
+  setMeasurementType: (type: MeasurementType) => void
 }
 
 export default function RealtimeTab({
@@ -47,15 +41,36 @@ export default function RealtimeTab({
   setDeviceTree,
   loadingTree,
   setLoadingTree,
+  measurementType,
+  setMeasurementType,
 }: RealtimeTabProps) {
   // Fetch data from API and build device tree
   useDeviceTree(setLoadingTree, setDeviceTree, setExpandedNodes)
 
   // Chart data state for Current metric
-  const [chartData, setChartData] = useState<ParameterChartData | null>(null)
+  const [chartData, setChartData] = useState<ChartData | null>(null)
   const [currentValue, setCurrentValue] = useState(45.3)
+  const [timeRange, setTimeRange] = useState<{ start: string; end: string } | null>(null)
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
+
+  // Initialize time range on client side only
+  useEffect(() => {
+    const now = new Date()
+    const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000)
+    setTimeRange({
+      start: twoHoursAgo.toISOString().slice(0, 16),
+      end: now.toISOString().slice(0, 16),
+    })
+  }, [])
+
+  // Map measurement type to API type
+  const measurementApiMap: Record<MeasurementType, 'current' | 'voltage' | 'power' | 'energy'> = {
+    current: 'current',
+    voltage: 'voltage',
+    power: 'power',
+    energy: 'energy',
+  }
 
   // Initialize chart on mount
   useEffect(() => {
@@ -90,7 +105,7 @@ export default function RealtimeTab({
   useEffect(() => {
     if (!chartInstance.current || !chartData) return
 
-    const values = chartData.Iavg_A_data || []
+    const values = chartData.values || []
     const timestamps = chartData.timestamps
 
     const option: echarts.EChartsOption = {
@@ -126,30 +141,79 @@ export default function RealtimeTab({
     chartInstance.current?.setOption(option)
   }, [chartData, currentValue])
 
-  // Fetch current data from API
+  // Fetch measurements data from API
   useEffect(() => {
-    const fetchCurrentData = async () => {
-      try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/current`);
-        const data = await response.json();
+    if (!selectedDevice || !timeRange) return
 
-        // Format data for Current metric (Iavg_A)
-        const formattedData = {
-          timestamps: data.timestamps,
-          Iavg_A: data.Iavg_A || [],
-          Iavg_A_data: data.Iavg_A || [], // For direct access in MetricCard
+    const fetchMeasurements = async () => {
+      if (!selectedDevice || !timeRange) return
+
+      try {
+        const apiType = measurementApiMap[measurementType]
+
+        // Format datetime to ISO string with timezone
+        const startTime = timeRange.start ? new Date(`${timeRange.start}:00`).toISOString() : ''
+        const endTime = timeRange.end ? new Date(`${timeRange.end}:00`).toISOString() : ''
+
+        const requestBody = {
+          device_names: [selectedDevice],
+          types: [apiType],
+          start_time: startTime,
+          end_time: endTime,
+          interval: `${dataInterval}m`,
         }
 
-        setChartData(formattedData)
-        setCurrentValue(data.Iavg_A || 45.3)
-      } catch (error) {
-        console.error('Failed to fetch current data:', error);
-        // Keep existing values
-      }
-    };
+        console.log('Request body:', requestBody)
 
-    fetchCurrentData();
-  }, []);
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/measurements`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+        })
+
+        const data = await response.json()
+        console.log('Response:', data)
+
+        if (!data.success) {
+          console.error('Failed to fetch measurements:', data.error)
+
+          // Fallback to empty chart data
+          setChartData({ timestamps: [], values: [] })
+          return
+        }
+
+        // Process response data from measurement API
+        const device = data.data.devices?.find((d: any) => d.device_name === selectedDevice)
+        if (!device || !device.measurements?.length) return
+
+        // Transform to chart format
+        const timestamps: string[] = []
+        const values: (number | null)[] = []
+
+        device.measurements.forEach((m: any) => {
+          timestamps.push(m.timestamp)
+
+          // Get the value based on measurement type
+          if (measurementType === 'current') {
+            values.push(m.current?.Iavg_A ?? null)
+          } else if (measurementType === 'voltage') {
+            values.push(m.voltage?.Vnavg_V ?? null)
+          } else if (measurementType === 'power') {
+            values.push(m.power?.Psum_kW ?? null)
+          } else {
+            values.push(m.energy?.EP_TOTAL_kWh ?? null)
+          }
+        })
+
+        setChartData({ timestamps, values })
+        setCurrentValue(values[values.length - 1] ?? 0)
+      } catch (error) {
+        console.error('Failed to fetch measurements:', error)
+      }
+    }
+
+    fetchMeasurements()
+  }, [selectedDevice, measurementType, dataInterval, timeRange])
 
   return (
     <div className="analysis-layout">
@@ -305,6 +369,43 @@ export default function RealtimeTab({
             <div
               style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}
             >
+              {/* Measurement Type Buttons */}
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.25rem',
+                  background: 'var(--soft)',
+                  padding: '0.25rem',
+                  borderRadius: '4px',
+                }}
+              >
+                {(
+                  [
+                    { key: 'current', label: 'Current', unit: 'A' },
+                    { key: 'voltage', label: 'Voltage', unit: 'V' },
+                    { key: 'power', label: 'Active Power', unit: 'kW' },
+                    { key: 'energy', label: 'Energy', unit: 'kWh' },
+                  ] as const
+                ).map((btn) => (
+                  <button
+                    key={btn.key}
+                    onClick={() => setMeasurementType(btn.key)}
+                    style={{
+                      padding: '0.25rem 0.5rem',
+                      background: measurementType === btn.key ? 'var(--accent)' : 'transparent',
+                      color: measurementType === btn.key ? '#fff' : 'var(--muted)',
+                      border: 'none',
+                      borderRadius: '2px',
+                      fontSize: '0.7rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Interval Select */}
               <select
                 value={dataInterval}
                 onChange={(e) => setDataInterval(Number(e.target.value))}
@@ -325,17 +426,65 @@ export default function RealtimeTab({
                 <option value={15}>15 min</option>
                 <option value={30}>30 min</option>
               </select>
+
+              {/* Time Range Inputs */}
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.5rem',
+                  alignItems: 'center',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <label style={{ fontSize: '0.625rem', color: 'var(--muted)' }}>Start</label>
+                  <input
+                    type="datetime-local"
+                    value={timeRange?.start || ''}
+                    onChange={(e) => timeRange && setTimeRange({ ...timeRange, start: e.target.value })}
+                    style={{
+                      padding: '0.25rem',
+                      borderRadius: '4px',
+                      border: '1px solid var(--border)',
+                      fontSize: '0.7rem',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                  <label style={{ fontSize: '0.625rem', color: 'var(--muted)' }}>End</label>
+                  <input
+                    type="datetime-local"
+                    value={timeRange?.end || ''}
+                    onChange={(e) => timeRange && setTimeRange({ ...timeRange, end: e.target.value })}
+                    style={{
+                      padding: '0.25rem',
+                      borderRadius: '4px',
+                      border: '1px solid var(--border)',
+                      fontSize: '0.7rem',
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Current Metric Card */}
+        {/* Metric Card - dynamically configured */}
         <MetricCard
-          title="Current"
+          title={measurementType === 'current' ? 'Current' : measurementType === 'voltage' ? 'Voltage' : measurementType === 'power' ? 'Active Power' : 'Energy'}
           value={currentValue}
-          unit="A"
-          gradient="linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"
-          range="3-Phase Avg"
+          unit={measurementType === 'current' ? 'A' : measurementType === 'voltage' ? 'V' : measurementType === 'power' ? 'kW' : 'kWh'}
+          gradient={
+            measurementType === 'current' ? 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' :
+            measurementType === 'voltage' ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' :
+            measurementType === 'power' ? 'linear-gradient(135deg, #11cd98 0%, #38a896 100%)' :
+            'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)'
+          }
+          range={
+            measurementType === 'current' ? '3-Phase Avg' :
+            measurementType === 'voltage' ? '3-Phase Avg' :
+            measurementType === 'power' ? 'Total kW' :
+            'Total kWh'
+          }
           chartData={chartData}
           currentValue={currentValue}
         />
@@ -351,7 +500,7 @@ interface MetricCardProps {
   unit: string
   gradient: string
   range: string
-  chartData: ParameterChartData | null
+  chartData: ChartData | null
   currentValue?: number
 }
 
@@ -373,7 +522,7 @@ function MetricCard({
     chartInstance.current = echarts.init(chartRef.current)
     const chart = chartInstance.current
 
-    const values = chartData.Iavg_A_data || []
+    const values = chartData.values || []
     const timestamps = chartData.timestamps
 
     const option: echarts.EChartsOption = {

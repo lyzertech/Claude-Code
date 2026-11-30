@@ -36,7 +36,7 @@ export function DeviceTreeNode({
     return (
       <button
         type="button"
-        onClick={() => node.deviceId && setSelectedDevice(node.deviceId)}
+        onClick={() => node.deviceId && setSelectedDevice(node.name)}
         style={{
           width: '100%',
           display: 'flex',

@@ -11,13 +11,16 @@ import LoadDurationTab from './tabs/LoadDurationTab'
 import AnnotationsTab from './tabs/AnnotationsTab'
 import DemandTab from './tabs/DemandTab'
 import RealtimeTab from './tabs/RealtimeTab'
+import type { MeasurementType } from './tabs/RealtimeTab'
+import type { TreeNode } from '@/app/monitoring/analysis/components/monitoring-types'
 
 export default function Analysis() {
   const [activeTab, setActiveTab] = useState('realtime')
   const [selectedDevice, setSelectedDevice] = useState<string | null>(null)
   const [expandedNodes, setExpandedNodes] = useState<string[]>([])
   const [dataInterval, setDataInterval] = useState(15)
-  const [deviceTree, setDeviceTree] = useState<{ id: string; name: string; type: 'facility' | 'device'; children?: Array<{ id: string; name: string; type: 'device'; deviceId: string }>; deviceId?: string }[]>([])
+  const [measurementType, setMeasurementType] = useState<MeasurementType>('current')
+  const [deviceTree, setDeviceTree] = useState<TreeNode[]>([])
   const [loadingTree, setLoadingTree] = useState(true)
 
   return (
@@ -52,6 +55,8 @@ export default function Analysis() {
           setDeviceTree={setDeviceTree}
           loadingTree={loadingTree}
           setLoadingTree={setLoadingTree}
+          measurementType={measurementType}
+          setMeasurementType={setMeasurementType}
         />
       )}
 
