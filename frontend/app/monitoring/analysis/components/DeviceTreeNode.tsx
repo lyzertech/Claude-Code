@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import Icon from '@/components/Icon'
 import { TreeNode } from './monitoring-types'
 
@@ -19,7 +18,7 @@ export function DeviceTreeNode({
   expandedNodes,
   setExpandedNodes,
 }: DeviceTreeNodeProps) {
-  const [isExpanded, setIsExpanded] = useState(expandedNodes.includes(node.id))
+  const isExpanded = expandedNodes.includes(node.id)
 
   const toggleNode = () => {
     const newExpanded = expandedNodes.includes(node.id)
