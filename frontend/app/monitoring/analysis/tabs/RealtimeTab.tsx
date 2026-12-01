@@ -15,6 +15,14 @@ export interface ChartData {
   values: (number | null)[]
 }
 
+// Chart configuration constants
+const MEASUREMENT_CONFIG = {
+  current: { label: 'Current', unit: 'A', range: '3-Phase Avg', color: 'rgba(240, 147, 251, 0.8)' },
+  voltage: { label: 'Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(102, 126, 234, 0.8)' },
+  power: { label: 'Active Power', unit: 'kW', range: 'Total kW', color: 'rgba(17, 205, 152, 0.8)' },
+  energy: { label: 'Energy', unit: 'kWh', range: 'Total kWh', color: 'rgba(255, 154, 158, 0.8)' },
+} as const
+
 interface RealtimeTabProps {
   selectedDevice: string | null
   setSelectedDevice: (deviceId: string | null) => void
@@ -47,7 +55,7 @@ export default function RealtimeTab({
   // Fetch data from API and build device tree
   useDeviceTree(setLoadingTree, setDeviceTree, setExpandedNodes)
 
-  // Chart data state for Current metric
+  // Chart data state
   const [chartData, setChartData] = useState<ChartData | null>(null)
   const [currentValue, setCurrentValue] = useState(45.3)
   const [timeRange, setTimeRange] = useState<{ start: string; end: string } | null>(null)
@@ -80,10 +88,20 @@ export default function RealtimeTab({
     const chart = chartInstance.current
 
     const option: echarts.EChartsOption = {
-      grid: { left: 0, right: 0, top: 5, bottom: 5 },
+      backgroundColor: 'transparent',
+      grid: { left: 10, right: 35, top: 10, bottom: 50 },
       xAxis: {
         type: 'category',
-        show: false,
+        show: true,
+        axisLabel: {
+          show: true,
+          rotate: -45,
+          margin: 8,
+          fontSize: 11,
+          color: '#666',
+        },
+        axisLine: { show: false },
+        axisTick: { show: false },
         data: [],
       },
       yAxis: {
@@ -107,23 +125,79 @@ export default function RealtimeTab({
 
     const values = chartData.values || []
     const timestamps = chartData.timestamps
-    // Format timestamps for display (HH:mm)
+    const config = MEASUREMENT_CONFIG[measurementType]
+
+    // Format timestamps for display with date and time
     const displayTimestamps = timestamps.map((ts: string) => {
       const date = new Date(ts)
-      return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`
+      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      const timeStr = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`
+      return `${dateStr}\n${timeStr}`
     })
 
     const option: echarts.EChartsOption = {
-      grid: { left: 5, right: 5, top: 5, bottom: 30 },
+      backgroundColor: 'transparent',
+      grid: { left: 10, right: 10, top: 10, bottom: 80 },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        formatter: (params: any) => {
+          const point = params[0]
+          const ts = timestamps[point.dataIndex]
+          const date = new Date(ts)
+          const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+          const timeStr = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:00`
+          const value = typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
+          return `<div style="padding: 10px;">
+            <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px;">${config.label}</div>
+            <div style="font-size: 11px; color: #666; margin-bottom: 4px;"><b>${dateStr}</b></div>
+            <div style="font-size: 11px; color: #666;">${timeStr}</div>
+            <div style="font-size: 14px; font-weight: 600; margin-top: 6px; color: #333;">${value} ${config.unit}</div>
+          </div>`
+        }
+      },
+      dataZoom: [
+        {
+          type: 'slider',
+          xAxisIndex: 0,
+          start: 0,
+          end: 100,
+          bottom: 10,
+          height: 30,
+          handleStyle: {
+            color: '#666',
+          },
+          textStyle: {
+            fontSize: 11,
+            color: '#999',
+          },
+        },
+        {
+          type: 'inside',
+          xAxisIndex: 0,
+          start: 0,
+          end: 100,
+        },
+      ],
       xAxis: {
         type: 'category',
         show: true,
         axisLabel: {
           show: true,
-          rotate: 45,
-          margin: 10,
+          rotate: -45,
+          margin: 8,
           fontSize: 11,
           color: '#666',
+          rich: {
+            date: {
+              fontSize: 10,
+              color: '#999',
+            },
+            time: {
+              fontSize: 11,
+              color: '#333',
+            },
+          },
         },
         axisLine: { show: false },
         axisTick: { show: false },
@@ -134,18 +208,23 @@ export default function RealtimeTab({
         show: false,
       },
       series: [{
+        name: config.label,
         data: values,
         type: 'line',
         smooth: true,
-        showSymbol: false,
-        lineStyle: { width: 2, color: 'rgba(240, 147, 251, 0.8)' },
+        showSymbol: true,
+        symbol: 'circle',
+        symbolSize: 4,
+        showSymbolOnHover: true,
+        lineStyle: { width: 2, color: config.color },
+        itemStyle: { color: config.color },
         areaStyle: {
           color: {
             type: 'linear',
             x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(240, 147, 251, 0.3)' },
-              { offset: 1, color: 'rgba(240, 147, 251, 0.05)' },
+              { offset: 0, color: config.color.replace('0.8', '0.3') },
+              { offset: 1, color: config.color.replace('0.8', '0.05') },
             ],
           },
         },
@@ -153,7 +232,7 @@ export default function RealtimeTab({
     }
 
     chartInstance.current?.setOption(option)
-  }, [chartData, currentValue])
+  }, [chartData, measurementType, currentValue])
 
   // Fetch measurements data from API
   useEffect(() => {
@@ -228,6 +307,8 @@ export default function RealtimeTab({
 
     fetchMeasurements()
   }, [selectedDevice, measurementType, dataInterval, timeRange])
+
+  const config = MEASUREMENT_CONFIG[measurementType]
 
   return (
     <div className="analysis-layout">
@@ -320,7 +401,7 @@ export default function RealtimeTab({
 
       {/* Main Content */}
       <div className="analysis-main">
-        {/* Status Bar - compact without padding */}
+        {/* Status Bar */}
         <section
           className="card rv"
           style={{ '--d': '80ms', '--i': 0 } as any}
@@ -482,164 +563,62 @@ export default function RealtimeTab({
           </div>
         </section>
 
-        {/* Metric Card - dynamically configured */}
-        <MetricCard
-          title={measurementType === 'current' ? 'Current' : measurementType === 'voltage' ? 'Voltage' : measurementType === 'power' ? 'Active Power' : 'Energy'}
-          value={currentValue}
-          unit={measurementType === 'current' ? 'A' : measurementType === 'voltage' ? 'V' : measurementType === 'power' ? 'kW' : 'kWh'}
-          gradient={
-            measurementType === 'current' ? 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' :
-            measurementType === 'voltage' ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' :
-            measurementType === 'power' ? 'linear-gradient(135deg, #11cd98 0%, #38a896 100%)' :
-            'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%)'
-          }
-          range={
-            measurementType === 'current' ? '3-Phase Avg' :
-            measurementType === 'voltage' ? '3-Phase Avg' :
-            measurementType === 'power' ? 'Total kW' :
-            'Total kWh'
-          }
-          chartData={chartData}
-          currentValue={currentValue}
-        />
-      </div>
-    </div>
-  )
-}
-
-// MetricCard Component - adapted from page_old.tsx
-interface MetricCardProps {
-  title: string
-  value: number
-  unit: string
-  gradient: string
-  range: string
-  chartData: ChartData | null
-  currentValue?: number
-}
-
-function MetricCard({
-  title,
-  value,
-  unit,
-  gradient,
-  range,
-  chartData,
-  currentValue,
-}: MetricCardProps) {
-  const chartRef = useRef<HTMLDivElement>(null)
-  const chartInstance = useRef<echarts.ECharts | null>(null)
-
-  useEffect(() => {
-    if (!chartRef.current || !chartData) return
-
-    chartInstance.current = echarts.init(chartRef.current)
-    const chart = chartInstance.current
-
-    const values = chartData.values || []
-    const timestamps = chartData.timestamps
-
-    const option: echarts.EChartsOption = {
-      grid: { left: 5, right: 5, top: 5, bottom: 30 },
-      xAxis: {
-        type: 'category',
-        show: true,
-        axisLabel: {
-          show: true,
-          rotate: 45,
-          margin: 10,
-          fontSize: 11,
-          color: '#666',
-        },
-        axisLine: { show: false },
-        axisTick: { show: false },
-        data: timestamps,
-      },
-      yAxis: {
-        type: 'value',
-        show: false,
-      },
-      series: [{
-        data: values,
-        type: 'line',
-        smooth: true,
-        showSymbol: false,
-        lineStyle: { width: 2, color: 'rgba(240, 147, 251, 0.8)' },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(240, 147, 251, 0.3)' },
-              { offset: 1, color: 'rgba(240, 147, 251, 0.05)' },
-            ],
-          },
-        },
-      }],
-    }
-
-    chart.setOption(option)
-
-    return () => {
-      chartInstance.current?.dispose()
-      chartInstance.current = null
-    }
-  }, [chartData, value])
-
-  return (
-    <section className="card rv" style={{ '--d': '60ms', '--i': 0 } as any}>
-      <div style={{ padding: '1rem' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '0.75rem',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '0.875rem',
-              color: 'var(--muted)',
-              fontWeight: 500,
-            }}
-          >
-            {title}
-          </div>
-          <div
-            style={{
-              fontSize: '1.75rem',
-              fontWeight: 600,
-              letterSpacing: '-0.02em',
-              color: 'var(--ink)',
-              lineHeight: 1,
-            }}
-          >
-            {value.toFixed(1)}
-            <span
+        {/* Chart Section - Integrated metric display */}
+        <section className="card rv" style={{ '--d': '60ms', '--i': 0 } as any}>
+          <div style={{ padding: '1rem' }}>
+            <div
               style={{
-                fontSize: '0.875rem',
-                fontWeight: 400,
-                color: 'var(--muted)',
-                marginLeft: '0.3rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: '0.75rem',
               }}
             >
-              {unit}
-            </span>
+              <div
+                style={{
+                  fontSize: '0.875rem',
+                  color: 'var(--muted)',
+                  fontWeight: 500,
+                }}
+              >
+                {config.label}
+              </div>
+              <div
+                style={{
+                  fontSize: '1.75rem',
+                  fontWeight: 600,
+                  letterSpacing: '-0.02em',
+                  color: 'var(--ink)',
+                  lineHeight: 1,
+                }}
+              >
+                {currentValue.toFixed(1)}
+                <span
+                  style={{
+                    fontSize: '0.875rem',
+                    fontWeight: 400,
+                    color: 'var(--muted)',
+                    marginLeft: '0.3rem',
+                  }}
+                >
+                  {config.unit}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              <span
+                style={{
+                  fontSize: '0.625rem',
+                  color: 'var(--muted)',
+                }}
+              >
+                {config.range}
+              </span>
+            </div>
+            <div ref={chartRef} style={{ width: '100%', height: '310px', marginTop: '0.75rem' }} />
           </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-          <span
-            style={{
-              fontSize: '0.625rem',
-              color: 'var(--muted)',
-            }}
-          >
-            {range}
-          </span>
-        </div>
-        <div ref={chartRef} style={{ width: '100%', height: '360px', marginTop: '0.75rem' }} />
+        </section>
       </div>
-    </section>
+    </div>
   )
 }
