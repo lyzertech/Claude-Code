@@ -119,24 +119,37 @@ export default function RealtimeTab({
     }
   }, [])
 
-  // Update chart when data changes
+  // Update chart when data changes - with animation reset
   useEffect(() => {
     if (!chartInstance.current || !chartData) return
+
+    // Reset chart to trigger animation from scratch
+    const chart = chartInstance.current
+    chart.clear()
 
     const values = chartData.values || []
     const timestamps = chartData.timestamps
     const config = MEASUREMENT_CONFIG[measurementType]
 
-    // Format timestamps for display with date and time
+    // Format timestamps for display with date and time (preserve original timezone)
     const displayTimestamps = timestamps.map((ts: string) => {
-      const date = new Date(ts)
-      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-      const timeStr = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`
-      return `${dateStr}\n${timeStr}`
+      // Parse ISO timestamp without timezone conversion
+      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+      if (!match) return ts;
+      const [, year, month, day, hour, minute] = match;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`;
+      const timeStr = `${hour}:${minute}`;
+      return `${dateStr}\n${timeStr}`;
     })
 
     const option: echarts.EChartsOption = {
       backgroundColor: 'transparent',
+      animation: true,
+      animationDuration: 2000,
+      animationEasing: 'cubicOut',
+      animationThreshold: 3000,
+      animationDurationUpdate: 1000,
       grid: { left: 10, right: 10, top: 10, bottom: 80 },
       tooltip: {
         trigger: 'axis',
@@ -144,10 +157,14 @@ export default function RealtimeTab({
         formatter: (params: any) => {
           const point = params[0]
           const ts = timestamps[point.dataIndex]
-          const date = new Date(ts)
-          const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
-          const timeStr = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}:00`
-          const value = typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
+          // Parse ISO timestamp without timezone conversion
+          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          if (!match) return config.label;
+          const [, year, month, day, hour, minute] = match;
+          const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`;
+          const timeStr = `${hour}:${minute}:00`;
+          const value = typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A';
           return `<div style="padding: 10px;">
             <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px;">${config.label}</div>
             <div style="font-size: 11px; color: #666; margin-bottom: 4px;"><b>${dateStr}</b></div>
@@ -209,13 +226,13 @@ export default function RealtimeTab({
       },
       series: [{
         name: config.label,
-        data: values,
         type: 'line',
         smooth: true,
         showSymbol: true,
         symbol: 'circle',
         symbolSize: 4,
         showSymbolOnHover: true,
+        data: values,
         lineStyle: { width: 2, color: config.color },
         itemStyle: { color: config.color },
         areaStyle: {
@@ -231,8 +248,9 @@ export default function RealtimeTab({
       }],
     }
 
+    console.log('Chart update - data length:', values.length, 'interval:', dataInterval, 'type:', measurementType)
     chartInstance.current?.setOption(option)
-  }, [chartData, measurementType, currentValue])
+  }, [chartData, measurementType, dataInterval])
 
   // Fetch measurements data from API
   useEffect(() => {
