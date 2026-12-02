@@ -83,8 +83,14 @@ export class MeasurementService {
 
     const response = this.formatResponse(rawData as any[], request.types);
 
-    await prisma.measurement_cache.create({
-      data: {
+    await prisma.measurement_cache.upsert({
+      where: { cache_key: cacheKey },
+      update: {
+        request_body: JSON.parse(JSON.stringify(request)) as any,
+        response_body: response as any,
+        expires_at: new Date(Date.now() + CACHE_DURATION_MINUTES * 60 * 1000),
+      },
+      create: {
         cache_key: cacheKey,
         request_body: JSON.parse(JSON.stringify(request)) as any,
         response_body: response as any,
