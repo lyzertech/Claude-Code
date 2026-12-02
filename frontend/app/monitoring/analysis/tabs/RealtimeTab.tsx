@@ -59,18 +59,58 @@ export default function RealtimeTab({
   const [chartData, setChartData] = useState<ChartData | null>(null)
   const [currentValue, setCurrentValue] = useState(45.3)
   const [timeRange, setTimeRange] = useState<{ start: string; end: string } | null>(null)
+  const [activePreset, setActivePreset] = useState('today')
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
 
+  // Helper to get ISO date parts (YYYY-MM-DDTHH:mm)
+  const getISODatePart = (date: Date) => date.toISOString().slice(0, 16)
+
+  // Compute date range based on preset
+  const computeDateRange = (preset: string): { start: string; end: string } => {
+    const now = new Date()
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59)
+
+    switch (preset) {
+      case 'today':
+        return { start: getISODatePart(todayStart), end: getISODatePart(now) }
+      case 'yesterday': {
+        const yesterday = new Date(todayStart)
+        yesterday.setDate(yesterday.getDate() - 1)
+        const yesterdayEnd = new Date(yesterday)
+        yesterdayEnd.setHours(23, 59, 59)
+        return { start: getISODatePart(yesterday), end: getISODatePart(yesterdayEnd) }
+      }
+      case 'this-week': {
+        const dayOfWeek = now.getDay()
+        const sunday = new Date(todayStart)
+        sunday.setDate(todayStart.getDate() - dayOfWeek)
+        return { start: getISODatePart(sunday), end: getISODatePart(now) }
+      }
+      case 'this-month': {
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+        return { start: getISODatePart(monthStart), end: getISODatePart(now) }
+      }
+      case 'last-month': {
+        const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+        const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59)
+        return { start: getISODatePart(lastMonthStart), end: getISODatePart(lastMonthEnd) }
+      }
+      case 'this-year': {
+        const yearStart = new Date(now.getFullYear(), 0, 1)
+        return { start: getISODatePart(yearStart), end: getISODatePart(now) }
+      }
+      default:
+        return { start: getISODatePart(todayStart), end: getISODatePart(now) }
+    }
+  }
+
   // Initialize time range on client side only
   useEffect(() => {
-    const now = new Date()
-    const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000)
-    setTimeRange({
-      start: twoHoursAgo.toISOString().slice(0, 16),
-      end: now.toISOString().slice(0, 16),
-    })
-  }, [])
+    const range = computeDateRange(activePreset)
+    setTimeRange(range)
+  }, [activePreset])
 
   // Map measurement type to API type
   const measurementApiMap: Record<MeasurementType, 'current' | 'voltage' | 'power' | 'energy'> = {
@@ -288,14 +328,21 @@ export default function RealtimeTab({
         if (!data.success) {
           console.error('Failed to fetch measurements:', data.error)
 
-          // Fallback to empty chart data
+          // Reset chart to empty state
           setChartData({ timestamps: [], values: [] })
+          setCurrentValue(0)
           return
         }
 
         // Process response data from measurement API
         const device = data.data.devices?.find((d: any) => d.device_name === selectedDevice)
-        if (!device || !device.measurements?.length) return
+
+        // Reset chart if no device or no measurements found
+        if (!device || !device.measurements?.length) {
+          setChartData({ timestamps: [], values: [] })
+          setCurrentValue(0)
+          return
+        }
 
         // Transform to chart format
         const timestamps: string[] = []
@@ -538,6 +585,29 @@ export default function RealtimeTab({
                 <option value={10}>10 min</option>
                 <option value={15}>15 min</option>
                 <option value={30}>30 min</option>
+              </select>
+
+              {/* Date Preset Selector - Like Interval Select */}
+              <select
+                value={activePreset}
+                onChange={(e) => setActivePreset(e.target.value)}
+                style={{
+                  padding: '0.25rem 0.5rem',
+                  borderRadius: '4px',
+                  border: '1px solid var(--border)',
+                  background: 'var(--soft)',
+                  fontSize: '0.75rem',
+                  color: 'var(--ink)',
+                  cursor: 'pointer',
+                  marginRight: '0.5rem',
+                }}
+              >
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="this-week">This Week</option>
+                <option value="this-month">This Month</option>
+                <option value="last-month">Last Month</option>
+                <option value="this-year">This Year</option>
               </select>
 
               {/* Time Range Inputs */}
