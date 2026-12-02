@@ -344,11 +344,30 @@ export default function RealtimeTab({
           return
         }
 
+        // Filter measurements by interval - only keep measurements at interval boundaries
+        const minutes = dataInterval
+        const filteredMeasurements = device.measurements.filter((m: any) => {
+          if (minutes >= 60) {
+            // Hourly - keep all (already filtered by API or we accept hourly)
+            return true
+          }
+          const ts = m.timestamp
+          const match = ts.match(/T(\d{2}):(\d{2}):/)
+          if (!match) return true
+          const [, hour, minuteStr] = match
+          const minute = parseInt(minuteStr)
+          if (minutes === 5) return true
+          if (minutes === 10) return [0, 10, 20, 30, 40, 50].includes(minute)
+          if (minutes === 15) return [0, 15, 30, 45].includes(minute)
+          if (minutes === 30) return [0, 30].includes(minute)
+          return true
+        })
+
         // Transform to chart format
         const timestamps: string[] = []
         const values: (number | null)[] = []
 
-        device.measurements.forEach((m: any) => {
+        filteredMeasurements.forEach((m: any) => {
           timestamps.push(m.timestamp)
 
           // Get the value based on measurement type
