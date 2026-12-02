@@ -1,4 +1,12 @@
-import { useLayoutEffect, useRef, useState, useEffect, RefObject, CSSProperties, MouseEvent } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useEffect,
+  RefObject,
+  CSSProperties,
+  MouseEvent,
+} from 'react'
 import { usePathname } from 'next/navigation'
 import Icon, { IconName } from './Icon'
 import { useApp } from '@/components/providers/AppProvider'
@@ -12,12 +20,12 @@ interface RailItem {
 
 const RAIL: RailItem[] = [
   { id: 'overview', icon: 'category', label: 'Dashboard' },
-  { id: 'schedule', icon: 'calendar', label: 'Schedule' },
-  { id: 'messages', icon: 'mail', label: 'Messages' },
-  { id: 'invoices', icon: 'note', label: 'Invoices' },
-  { id: 'contacts', icon: 'users', label: 'Contacts' },
-  { id: 'savings', icon: 'layers', label: 'Savings' },
-  { id: 'settings', icon: 'gear', label: 'Settings' },
+  // { id: 'schedule', icon: 'calendar', label: 'Schedule' },
+  // { id: 'messages', icon: 'mail', label: 'Messages' },
+  // { id: 'invoices', icon: 'note', label: 'Invoices' },
+  // { id: 'contacts', icon: 'users', label: 'Contacts' },
+  // { id: 'savings', icon: 'layers', label: 'Savings' },
+  // { id: 'settings', icon: 'gear', label: 'Settings' },
   { id: 'finance', icon: 'card', label: 'Finance' },
   { id: 'monitoring', icon: 'chart', label: 'Monitoring' },
   { id: 'vehicle', icon: 'car', label: 'Vehicle' },
@@ -38,7 +46,9 @@ const centre = (el: HTMLElement): { x: number; y: number } => {
 }
 
 /** Slides a group's highlight onto whichever button matches `selector`. */
-function useIndicator(selector: string): [RefObject<HTMLDivElement>, RefObject<HTMLSpanElement>] {
+function useIndicator(
+  selector: string,
+): [RefObject<HTMLDivElement>, RefObject<HTMLSpanElement>] {
   const group = useRef<HTMLDivElement>(null)
   const ind = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -76,7 +86,9 @@ export default function SideRail() {
     setMounted(true)
   }, [])
 
-  const [themeGroup, themeInd] = useIndicator(mounted ? `[data-mode="${theme}"]` : '[data-mode="none"]')
+  const [themeGroup, themeInd] = useIndicator(
+    mounted ? `[data-mode="${theme}"]` : '[data-mode="none"]',
+  )
   const [navGroup, navInd] = useIndicator(`[data-rail="${activeView}"]`)
   const [footGroup, footInd] = useIndicator(`[data-rail="${activeView}"]`)
 
@@ -99,9 +111,15 @@ export default function SideRail() {
               aria-pressed={mounted ? isActive : false}
               aria-label={m.label}
               data-tip={m.label}
-              onClick={(e: MouseEvent<HTMLButtonElement>) => switchTheme(m.mode, centre(e.currentTarget))}
+              onClick={(e: MouseEvent<HTMLButtonElement>) =>
+                switchTheme(m.mode, centre(e.currentTarget))
+              }
             >
-              <Icon name={m.icon} size={22} className={m.mode === 'light' ? 'sun-ic' : 'moon-ic'} />
+              <Icon
+                name={m.icon}
+                size={22}
+                className={m.mode === 'light' ? 'sun-ic' : 'moon-ic'}
+              />
             </button>
           )
         })}
