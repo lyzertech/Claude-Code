@@ -1,12 +1,11 @@
 import { prisma } from '../utils/prisma.js';
 import crypto from 'crypto';
 
-export type MeasurementType = 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency';
+export type MeasurementType = 'current' | 'voltage' | 'active_power' | 'energy' | 'frequency';
 
 const TYPE_COLUMN_MAPPING: Record<MeasurementType, string[]> = {
   current: ['I1', 'I2', 'I3', 'Iavg_A', 'In'],
-  ln_voltage: ['V1', 'V2', 'V3', 'Vnavg_V'],
-  ll_voltage: ['V12', 'V23', 'V31', 'Vlavg_V'],
+  voltage: ['V1', 'V2', 'V3', 'Vnavg_V'],
   active_power: ['P1', 'P2', 'P3', 'Psum_kW'],
   energy: ['EP_TOTAL_kWh'],
   frequency: ['Freq_Hz'],
@@ -82,8 +81,14 @@ export class MeasurementService {
       throw new Error('No valid measurement types specified');
     }
 
-    const startTime = new Date(request.start_time);
-    const endTime = new Date(request.end_time);
+    // Convert ISO datetime string (YYYY-MM-DDTHH:mm) to MySQL datetime string (YYYY-MM-DD HH:mm:ss)
+    // This ensures local time interpretation by MySQL (no timezone conversion)
+    const startTimeStr = request.start_time.replace('T', ' ')
+    const endTimeStr = request.end_time.replace('T', ' ')
+
+    console.log('[Backend Debug] SQL startTime:', startTimeStr)
+    console.log('[Backend Debug] SQL endTime:', endTimeStr)
+
     const escapedColumns = columns.join(', ');
     const escapedDevices = request.device_names.map(d => `'${d}'`).join(', ');
 
@@ -98,11 +103,12 @@ export class MeasurementService {
         ${columnsClean}
       FROM \`monitoring_data\`
       WHERE device_name IN (${escapedDevices})
-        AND Timestamp BETWEEN ? AND ?
+        AND Timestamp >= '${startTimeStr}'
+        AND Timestamp < '${endTimeStr}'
       ORDER BY device_name, Timestamp
     `;
 
-    const rawData = await prisma.$queryRawUnsafe(query, startTime, endTime);
+    const rawData = await prisma.$queryRawUnsafe(query);
 
     const response = this.formatResponse(rawData as any[], request.types);
 

@@ -8,7 +8,13 @@ import { useDeviceTree } from '../components/useDeviceTree'
 import { DeviceTreeNode } from '../components/DeviceTreeNode'
 import * as echarts from 'echarts'
 
-export type MeasurementType = 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency'
+export type MeasurementType =
+  | 'current'
+  | 'ln_voltage'
+  | 'll_voltage'
+  | 'active_power'
+  | 'energy'
+  | 'frequency'
 
 export interface ChartData {
   timestamps: string[]
@@ -17,12 +23,42 @@ export interface ChartData {
 
 // Chart configuration constants
 const MEASUREMENT_CONFIG = {
-  current: { label: 'Current', unit: 'A', range: '3-Phase Avg', color: 'rgba(240, 147, 251, 0.8)' },
-  ln_voltage: { label: 'LN Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(102, 126, 234, 0.8)' },
-  ll_voltage: { label: 'LL Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(255, 152, 158, 0.8)' },
-  active_power: { label: 'Active Power', unit: 'kW', range: '3-Phase Avg', color: 'rgba(17, 205, 152, 0.8)' },
-  energy: { label: 'Energy', unit: 'kWh', range: 'Total kWh', color: 'rgba(255, 154, 158, 0.8)' },
-  frequency: { label: 'Frequency', unit: 'Hz', range: 'System', color: 'rgba(255, 99, 132, 0.8)' },
+  current: {
+    label: 'Current',
+    unit: 'A',
+    range: '3-Phase Avg',
+    color: 'rgba(240, 147, 251, 0.8)',
+  },
+  ln_voltage: {
+    label: 'LN Voltage',
+    unit: 'V',
+    range: '3-Phase Avg',
+    color: 'rgba(102, 126, 234, 0.8)',
+  },
+  ll_voltage: {
+    label: 'LL Voltage',
+    unit: 'V',
+    range: '3-Phase Avg',
+    color: 'rgba(255, 152, 158, 0.8)',
+  },
+  active_power: {
+    label: 'Active Power',
+    unit: 'kW',
+    range: '3-Phase Avg',
+    color: 'rgba(17, 205, 152, 0.8)',
+  },
+  energy: {
+    label: 'Energy',
+    unit: 'kWh',
+    range: 'Total kWh',
+    color: 'rgba(255, 154, 158, 0.8)',
+  },
+  frequency: {
+    label: 'Frequency',
+    unit: 'Hz',
+    range: 'System',
+    color: 'rgba(255, 99, 132, 0.8)',
+  },
 } as const
 
 interface RealtimeTabProps {
@@ -60,51 +96,88 @@ export default function RealtimeTab({
   // Chart data state
   const [chartData, setChartData] = useState<ChartData | null>(null)
   const [currentValue, setCurrentValue] = useState(45.3)
-  const [timeRange, setTimeRange] = useState<{ start: string; end: string } | null>(null)
+  const [timeRange, setTimeRange] = useState<{
+    start: string
+    end: string
+  } | null>(null)
   const [activePreset, setActivePreset] = useState('today')
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
 
-  // Helper to get ISO date parts (YYYY-MM-DDTHH:mm)
-  const getISODatePart = (date: Date) => date.toISOString().slice(0, 16)
+  // Helper to get ISO date parts (YYYY-MM-DDTHH:mm) - always local timezone 00:00
+  const getISODatePart = (date: Date) => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}T00:00`
+  }
 
-  // Compute date range based on preset
+  // Compute date range based on preset - all times are 00:00
   const computeDateRange = (preset: string): { start: string; end: string } => {
     const now = new Date()
+    // Gunakan timezone lokal untuk menghitung hari ini
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59)
+    const tomorrowStart = new Date(todayStart)
+    tomorrowStart.setDate(tomorrowStart.getDate() + 1)
 
     switch (preset) {
       case 'today':
-        return { start: getISODatePart(todayStart), end: getISODatePart(now) }
+        // Today: today 00:00 until tomorrow 00:00
+        return { start: getISODatePart(todayStart), end: getISODatePart(tomorrowStart) }
       case 'yesterday': {
         const yesterday = new Date(todayStart)
         yesterday.setDate(yesterday.getDate() - 1)
-        const yesterdayEnd = new Date(yesterday)
-        yesterdayEnd.setHours(23, 59, 59)
-        return { start: getISODatePart(yesterday), end: getISODatePart(yesterdayEnd) }
+        const yesterdayNext = new Date(yesterday)
+        yesterdayNext.setDate(yesterdayNext.getDate() + 1)
+        return {
+          start: getISODatePart(yesterday),
+          end: getISODatePart(yesterdayNext),
+        }
       }
       case 'this-week': {
-        const dayOfWeek = now.getDay()
-        const sunday = new Date(todayStart)
-        sunday.setDate(todayStart.getDate() - dayOfWeek)
-        return { start: getISODatePart(sunday), end: getISODatePart(now) }
+        // Week starts from Monday (day 1)
+        const dayOfWeek = now.getDay() // 0 = Sunday, 1 = Monday, etc.
+        const monday = new Date(todayStart)
+        // If today is Sunday (0), go back 6 days, else go back to Monday
+        if (dayOfWeek === 0) {
+          monday.setDate(monday.getDate() - 6)
+        } else {
+          monday.setDate(monday.getDate() - dayOfWeek + 1)
+        }
+        const weekNext = new Date(monday)
+        weekNext.setDate(weekNext.getDate() + 7)
+        return { start: getISODatePart(monday), end: getISODatePart(weekNext) }
       }
       case 'this-month': {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-        return { start: getISODatePart(monthStart), end: getISODatePart(now) }
+        const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+        return { start: getISODatePart(monthStart), end: getISODatePart(nextMonthStart) }
       }
       case 'last-month': {
-        const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-        const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59)
-        return { start: getISODatePart(lastMonthStart), end: getISODatePart(lastMonthEnd) }
+        const lastMonthStart = new Date(
+          now.getFullYear(),
+          now.getMonth() - 1,
+          1,
+        )
+        const lastMonthEnd = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          0,
+        )
+        const lastMonthNext = new Date(lastMonthEnd)
+        lastMonthNext.setDate(lastMonthNext.getDate() + 1)
+        return {
+          start: getISODatePart(lastMonthStart),
+          end: getISODatePart(lastMonthNext),
+        }
       }
       case 'this-year': {
         const yearStart = new Date(now.getFullYear(), 0, 1)
-        return { start: getISODatePart(yearStart), end: getISODatePart(now) }
+        const nextYearStart = new Date(now.getFullYear() + 1, 0, 1)
+        return { start: getISODatePart(yearStart), end: getISODatePart(nextYearStart) }
       }
       default:
-        return { start: getISODatePart(todayStart), end: getISODatePart(now) }
+        return { start: getISODatePart(todayStart), end: getISODatePart(tomorrowStart) }
     }
   }
 
@@ -115,7 +188,15 @@ export default function RealtimeTab({
   }, [activePreset])
 
   // Map measurement type to API type
-  const measurementApiMap: Record<MeasurementType, 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency'> = {
+  const measurementApiMap: Record<
+    MeasurementType,
+    | 'current'
+    | 'ln_voltage'
+    | 'll_voltage'
+    | 'active_power'
+    | 'energy'
+    | 'frequency'
+  > = {
     current: 'current',
     ln_voltage: 'ln_voltage',
     ll_voltage: 'll_voltage',
@@ -192,23 +273,36 @@ export default function RealtimeTab({
       const dataMin = Math.min(...numericValues)
       const dataMax = Math.max(...numericValues)
       const range = dataMax - dataMin
-      const margin = range * 0.10  // 10% margin
+      const margin = range * 0.1 // 10% margin
       const rawMin = dataMin - margin
       const rawMax = dataMax + margin
-      var yMin = Math.max(0, Math.floor(rawMin))   // Round down to nearest integer
-      var yMax = Math.ceil(rawMax)                  // Round up to nearest integer
+      var yMin = Math.max(0, Math.floor(rawMin)) // Round down to nearest integer
+      var yMax = Math.ceil(rawMax) // Round up to nearest integer
     }
 
     // Format timestamps for display with date and time (preserve original timezone)
     const displayTimestamps = timestamps.map((ts: string) => {
       // Parse ISO timestamp without timezone conversion
-      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
-      if (!match) return ts;
-      const [, year, month, day, hour, minute] = match;
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`;
-      const timeStr = `${hour}:${minute}`;
-      return `${dateStr}\n${timeStr}`;
+      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/)
+      if (!match) return ts
+      const [, year, month, day, hour, minute] = match
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ]
+      const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`
+      const timeStr = `${hour}:${minute}`
+      return `${dateStr}\n${timeStr}`
     })
 
     const option: echarts.EChartsOption = {
@@ -226,20 +320,34 @@ export default function RealtimeTab({
           const point = params[0]
           const ts = timestamps[point.dataIndex]
           // Parse ISO timestamp without timezone conversion
-          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
-          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          if (!match) return config.label;
-          const [, year, month, day, hour, minute] = match;
-          const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`;
-          const timeStr = `${hour}:${minute}:00`;
-          const value = typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A';
+          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+          const months = [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
+          ]
+          if (!match) return config.label
+          const [, year, month, day, hour, minute] = match
+          const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`
+          const timeStr = `${hour}:${minute}:00`
+          const value =
+            typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
           return `<div style="padding: 10px;">
             <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px;">${config.label}</div>
             <div style="font-size: 11px; color: #666; margin-bottom: 4px;"><b>${dateStr}</b></div>
             <div style="font-size: 11px; color: #666;">${timeStr}</div>
             <div style="font-size: 14px; font-weight: 600; margin-top: 6px; color: #333;">${value} ${config.unit}</div>
           </div>`
-        }
+        },
       },
       dataZoom: [
         {
@@ -302,31 +410,43 @@ export default function RealtimeTab({
         axisLine: { show: false },
         axisTick: { show: false },
       },
-      series: [{
-        name: config.label,
-        type: 'line',
-        smooth: true,
-        showSymbol: true,
-        symbol: 'circle',
-        symbolSize: 4,
-        showSymbolOnHover: true,
-        data: values,
-        lineStyle: { width: 2, color: config.color },
-        itemStyle: { color: config.color },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0, y: 0, x2: 0, y2: 1,
-            colorStops: [
-              { offset: 0, color: config.color.replace('0.8', '0.3') },
-              { offset: 1, color: config.color.replace('0.8', '0.05') },
-            ],
+      series: [
+        {
+          name: config.label,
+          type: 'line',
+          smooth: true,
+          showSymbol: true,
+          symbol: 'circle',
+          symbolSize: 4,
+          showSymbolOnHover: true,
+          data: values,
+          lineStyle: { width: 2, color: config.color },
+          itemStyle: { color: config.color },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: config.color.replace('0.8', '0.3') },
+                { offset: 1, color: config.color.replace('0.8', '0.05') },
+              ],
+            },
           },
         },
-      }],
+      ],
     }
 
-    console.log('Chart update - data length:', values.length, 'interval:', dataInterval, 'type:', measurementType)
+    console.log(
+      'Chart update - data length:',
+      values.length,
+      'interval:',
+      dataInterval,
+      'type:',
+      measurementType,
+    )
     chartInstance.current?.setOption(option)
   }, [chartData, measurementType, dataInterval])
 
@@ -340,9 +460,11 @@ export default function RealtimeTab({
       try {
         const apiType = measurementApiMap[measurementType]
 
-        // Format datetime to ISO string with timezone
-        const startTime = timeRange.start ? new Date(`${timeRange.start}:00`).toISOString() : ''
-        const endTime = timeRange.end ? new Date(`${timeRange.end}:00`).toISOString() : ''
+        // Format datetime - treat as local time (WIB/UTC+7)
+        // Input format: YYYY-MM-DDTHH:mm -> send to backend as local time
+        // Backend will handle timezone conversion
+        const startTime = timeRange?.start || ''
+        const endTime = timeRange?.end || ''
 
         const requestBody = {
           device_names: [selectedDevice],
@@ -352,13 +474,20 @@ export default function RealtimeTab({
           interval: `${dataInterval}m`,
         }
 
-        console.log('Request body:', requestBody)
+        // Debug: show what we're sending
+        console.log('[Frontend Debug] timeRange:', timeRange)
+        console.log('[Frontend Debug] startTime:', startTime, '-> Date object:', new Date(startTime))
+        console.log('[Frontend Debug] endTime:', endTime, '-> Date object:', new Date(endTime))
+        console.log('[Frontend Debug] Request body:', requestBody)
 
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/measurements`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestBody),
-        })
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/measurements`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody),
+          },
+        )
 
         const data = await response.json()
         console.log('Response:', data)
@@ -373,7 +502,9 @@ export default function RealtimeTab({
         }
 
         // Process response data from measurement API
-        const device = data.data.devices?.find((d: any) => d.device_name === selectedDevice)
+        const device = data.data.devices?.find(
+          (d: any) => d.device_name === selectedDevice,
+        )
 
         // Reset chart if no device or no measurements found
         if (!device || !device.measurements?.length) {
@@ -532,10 +663,7 @@ export default function RealtimeTab({
       {/* Main Content */}
       <div className="analysis-main">
         {/* Status Bar */}
-        <section
-          className="card rv"
-          style={{ '--d': '80ms', '--i': 0 } as any}
-        >
+        <section className="card rv" style={{ '--d': '80ms', '--i': 0 } as any}>
           <div
             style={{
               display: 'flex',
@@ -591,9 +719,7 @@ export default function RealtimeTab({
                 </div>
               </div>
             </div>
-            <div
-              style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}
-            >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               {/* Measurement Type Buttons */}
               <div
                 style={{
@@ -619,8 +745,12 @@ export default function RealtimeTab({
                     onClick={() => setMeasurementType(btn.key)}
                     style={{
                       padding: '0.25rem 0.5rem',
-                      background: measurementType === btn.key ? 'var(--accent)' : 'transparent',
-                      color: measurementType === btn.key ? '#fff' : 'var(--muted)',
+                      background:
+                        measurementType === btn.key
+                          ? 'var(--accent)'
+                          : 'transparent',
+                      color:
+                        measurementType === btn.key ? '#fff' : 'var(--muted)',
                       border: 'none',
                       borderRadius: '2px',
                       fontSize: '0.7rem',
@@ -685,31 +815,63 @@ export default function RealtimeTab({
                   alignItems: 'center',
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.625rem', color: 'var(--muted)' }}>Start</label>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.25rem',
+                  }}
+                >
+                  <label
+                    style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
+                  >
+                    Start
+                  </label>
                   <input
-                    type="datetime-local"
-                    value={timeRange?.start || ''}
-                    onChange={(e) => timeRange && setTimeRange({ ...timeRange, start: e.target.value })}
+                    type="date"
+                    value={timeRange?.start?.slice(0, 10) || ''}
+                    onChange={(e) => {
+                      const date = e.target.value
+                      if (date && timeRange) {
+                        setTimeRange({ ...timeRange, start: `${date}T00:00` })
+                      }
+                    }}
                     style={{
                       padding: '0.25rem',
                       borderRadius: '4px',
                       border: '1px solid var(--border)',
                       fontSize: '0.7rem',
+                      width: '120px',
                     }}
                   />
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                  <label style={{ fontSize: '0.625rem', color: 'var(--muted)' }}>End</label>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.25rem',
+                  }}
+                >
+                  <label
+                    style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
+                  >
+                    End
+                  </label>
                   <input
-                    type="datetime-local"
-                    value={timeRange?.end || ''}
-                    onChange={(e) => timeRange && setTimeRange({ ...timeRange, end: e.target.value })}
+                    type="date"
+                    value={timeRange?.end?.slice(0, 10) || ''}
+                    onChange={(e) => {
+                      const date = e.target.value
+                      if (date && timeRange) {
+                        setTimeRange({ ...timeRange, end: `${date}T00:00` })
+                      }
+                    }}
                     style={{
                       padding: '0.25rem',
                       borderRadius: '4px',
                       border: '1px solid var(--border)',
                       fontSize: '0.7rem',
+                      width: '120px',
                     }}
                   />
                 </div>
@@ -760,7 +922,9 @@ export default function RealtimeTab({
                 </span>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+            >
               <span
                 style={{
                   fontSize: '0.625rem',
@@ -770,7 +934,10 @@ export default function RealtimeTab({
                 {config.range}
               </span>
             </div>
-            <div ref={chartRef} style={{ width: '100%', height: '310px', marginTop: '0.75rem' }} />
+            <div
+              ref={chartRef}
+              style={{ width: '100%', height: '310px', marginTop: '0.75rem' }}
+            />
           </div>
         </section>
       </div>
