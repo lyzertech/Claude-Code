@@ -91,6 +91,7 @@ export default function RealtimeTab({
   setMeasurementType,
 }: RealtimeTabProps) {
   // Fetch data from API and build device tree
+  // Hook akan auto-expand facility pertama via callback setExpandedNodes
   useDeviceTree(setLoadingTree, setDeviceTree, setExpandedNodes)
 
   // Chart data state

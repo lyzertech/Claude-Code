@@ -5,3 +5,8 @@
 @import '../styles/pages.css';
 @import '../styles/crm.css';
 @import './chat.css';
+
+/* Device Tree Spinner Animation */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

@@ -177,7 +177,7 @@ export function DeviceTreeNode({
         >
           {node.name}
         </span>
-        {node.children && (
+        {node.children && node.type === 'facility' && (
           <span
             style={{
               fontSize: '0.6875rem',
@@ -196,8 +196,8 @@ export function DeviceTreeNode({
         )}
       </button>
 
-      {/* Device List with connecting lines */}
-      {node.children && isFacility && (
+      {/* Device List with connecting lines - ONLY show when facility is expanded */}
+      {isExpanded && node.children && node.type === 'facility' && (
         <div
           style={{
             marginTop: '0.375rem',
