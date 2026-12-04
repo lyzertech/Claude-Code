@@ -410,16 +410,8 @@ export default function RealtimeTab({
           } else if (measurementType === 'voltage') {
             values.push(m.voltage?.Vnavg_V ?? null)
           } else if (measurementType === 'active_power') {
-            // Read P1, P2, P3 for active power (use Psum_kW as total if available)
-            const power = m.active_power || {}
-            const pSum = power.Psum_kW ?? null
-            const p1 = power.P1 ?? null
-            const p2 = power.P2 ?? null
-            const p3 = power.P3 ?? null
-            // Calculate average of phases if individual values exist, otherwise use total
-            const hasPhases = p1 !== null && p2 !== null && p3 !== null
-            const avgPower = hasPhases ? ((p1! + p2! + p3!) / 3) : pSum
-            values.push(avgPower)
+            // Use Psum_kW directly from database
+            values.push(m.active_power?.Psum_kW ?? null)
           } else {
             values.push(m.energy?.EP_TOTAL_kWh ?? null)
           }
