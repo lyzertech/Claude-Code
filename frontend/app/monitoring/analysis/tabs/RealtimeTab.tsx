@@ -8,7 +8,7 @@ import { useDeviceTree } from '../components/useDeviceTree'
 import { DeviceTreeNode } from '../components/DeviceTreeNode'
 import * as echarts from 'echarts'
 
-export type MeasurementType = 'current' | 'voltage' | 'active_power' | 'energy'
+export type MeasurementType = 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency'
 
 export interface ChartData {
   timestamps: string[]
@@ -18,9 +18,11 @@ export interface ChartData {
 // Chart configuration constants
 const MEASUREMENT_CONFIG = {
   current: { label: 'Current', unit: 'A', range: '3-Phase Avg', color: 'rgba(240, 147, 251, 0.8)' },
-  voltage: { label: 'Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(102, 126, 234, 0.8)' },
+  ln_voltage: { label: 'LN Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(102, 126, 234, 0.8)' },
+  ll_voltage: { label: 'LL Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(255, 152, 158, 0.8)' },
   active_power: { label: 'Active Power', unit: 'kW', range: '3-Phase Avg', color: 'rgba(17, 205, 152, 0.8)' },
   energy: { label: 'Energy', unit: 'kWh', range: 'Total kWh', color: 'rgba(255, 154, 158, 0.8)' },
+  frequency: { label: 'Frequency', unit: 'Hz', range: 'System', color: 'rgba(255, 99, 132, 0.8)' },
 } as const
 
 interface RealtimeTabProps {
@@ -113,11 +115,13 @@ export default function RealtimeTab({
   }, [activePreset])
 
   // Map measurement type to API type
-  const measurementApiMap: Record<MeasurementType, 'current' | 'voltage' | 'active_power' | 'energy'> = {
+  const measurementApiMap: Record<MeasurementType, 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency'> = {
     current: 'current',
-    voltage: 'voltage',
+    ln_voltage: 'ln_voltage',
+    ll_voltage: 'll_voltage',
     active_power: 'active_power',
     energy: 'energy',
+    frequency: 'frequency',
   }
 
   // Initialize chart on mount
@@ -407,11 +411,18 @@ export default function RealtimeTab({
           // Get the value based on measurement type
           if (measurementType === 'current') {
             values.push(m.current?.Iavg_A ?? null)
-          } else if (measurementType === 'voltage') {
-            values.push(m.voltage?.Vnavg_V ?? null)
+          } else if (measurementType === 'ln_voltage') {
+            // Use Vnavg_V directly from database
+            values.push(m.ln_voltage?.Vnavg_V ?? null)
+          } else if (measurementType === 'll_voltage') {
+            // Use Vlavg_V directly from database
+            values.push(m.ll_voltage?.Vlavg_V ?? null)
           } else if (measurementType === 'active_power') {
             // Use Psum_kW directly from database
             values.push(m.active_power?.Psum_kW ?? null)
+          } else if (measurementType === 'frequency') {
+            // Use Freq_Hz directly from database
+            values.push(m.frequency?.Freq_Hz ?? null)
           } else {
             values.push(m.energy?.EP_TOTAL_kWh ?? null)
           }
@@ -596,9 +607,11 @@ export default function RealtimeTab({
                 {(
                   [
                     { key: 'current', label: 'Current', unit: 'A' },
-                    { key: 'voltage', label: 'Voltage', unit: 'V' },
+                    { key: 'ln_voltage', label: 'LN Voltage', unit: 'V' },
+                    { key: 'll_voltage', label: 'LL Voltage', unit: 'V' },
                     { key: 'active_power', label: 'Active Power', unit: 'kW' },
                     { key: 'energy', label: 'Energy', unit: 'kWh' },
+                    { key: 'frequency', label: 'Frequency', unit: 'Hz' },
                   ] as const
                 ).map((btn) => (
                   <button
