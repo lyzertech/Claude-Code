@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import Script from "next/script";
 import { AppProvider } from "@/components/providers/AppProvider";
 import { DashboardShell } from "@/components/DashboardShell";
 
@@ -19,24 +18,19 @@ export const metadata: Metadata = {
   },
 };
 
+// This is a Server Component by default
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" style={{ scrollBehavior: 'auto' }} suppressHydrationWarning>
+    <html
+      lang="en"
+      style={{ scrollBehavior: 'auto' }}
+      suppressHydrationWarning
+    >
       <head>
         <meta name="theme-color" content="#f4f4f4" />
-        <Script id="theme-init" strategy="beforeInteractive">
-          {`
-            try {
-              document.documentElement.dataset.theme = localStorage.getItem('vertix-theme') || 'light'
-              document.documentElement.dataset.accent = localStorage.getItem('vertix-accent') || 'orange'
-              if ('scrollRestoration' in history) {
-                history.scrollRestoration = 'manual'
-              }
-            } catch (e) {}
-          `}
-        </Script>
       </head>
       <body className={inter.className} suppressHydrationWarning>
+        {/* Theme initialization moved to AppProvider's useLayoutEffect */}
         <AppProvider>
           <DashboardShell>
             {children}

@@ -4,7 +4,7 @@ import { measurementService } from '../services/measurementService.js';
 
 const measurementRequestSchema = z.object({
   device_names: z.array(z.string().min(1)).min(1).max(4),
-  types: z.array(z.enum(['current', 'voltage', 'power', 'energy'])).min(1),
+  types: z.array(z.enum(['current', 'voltage', 'active_power', 'energy'])).min(1),
   start_time: z.string().datetime(),
   end_time: z.string().datetime(),
   interval: z.string().optional(),

@@ -8,7 +8,7 @@ import { useDeviceTree } from '../components/useDeviceTree'
 import { DeviceTreeNode } from '../components/DeviceTreeNode'
 import * as echarts from 'echarts'
 
-export type MeasurementType = 'current' | 'voltage' | 'power' | 'energy'
+export type MeasurementType = 'current' | 'voltage' | 'active_power' | 'energy'
 
 export interface ChartData {
   timestamps: string[]
@@ -19,7 +19,7 @@ export interface ChartData {
 const MEASUREMENT_CONFIG = {
   current: { label: 'Current', unit: 'A', range: '3-Phase Avg', color: 'rgba(240, 147, 251, 0.8)' },
   voltage: { label: 'Voltage', unit: 'V', range: '3-Phase Avg', color: 'rgba(102, 126, 234, 0.8)' },
-  power: { label: 'Active Power', unit: 'kW', range: 'Total kW', color: 'rgba(17, 205, 152, 0.8)' },
+  active_power: { label: 'Active Power', unit: 'kW', range: '3-Phase Avg', color: 'rgba(17, 205, 152, 0.8)' },
   energy: { label: 'Energy', unit: 'kWh', range: 'Total kWh', color: 'rgba(255, 154, 158, 0.8)' },
 } as const
 
@@ -113,10 +113,10 @@ export default function RealtimeTab({
   }, [activePreset])
 
   // Map measurement type to API type
-  const measurementApiMap: Record<MeasurementType, 'current' | 'voltage' | 'power' | 'energy'> = {
+  const measurementApiMap: Record<MeasurementType, 'current' | 'voltage' | 'active_power' | 'energy'> = {
     current: 'current',
     voltage: 'voltage',
-    power: 'power',
+    active_power: 'active_power',
     energy: 'energy',
   }
 
@@ -147,6 +147,13 @@ export default function RealtimeTab({
       yAxis: {
         type: 'value',
         show: false,
+        axisLabel: {
+          show: true,
+          formatter: '{value}' as any,
+          color: '#666',
+          fontSize: 11,
+        },
+        splitNumber: 5,
       },
       series: [],
     }
@@ -170,6 +177,23 @@ export default function RealtimeTab({
     const values = chartData.values || []
     const timestamps = chartData.timestamps
     const config = MEASUREMENT_CONFIG[measurementType]
+
+    // Calculate Y-Axis range with margin (±10% from data range, rounded)
+    const numericValues = values.filter((v): v is number => v !== null)
+    if (numericValues.length === 0) {
+      // Default range if no data
+      var yMin = 0
+      var yMax = 100
+    } else {
+      const dataMin = Math.min(...numericValues)
+      const dataMax = Math.max(...numericValues)
+      const range = dataMax - dataMin
+      const margin = range * 0.10  // 10% margin
+      const rawMin = dataMin - margin
+      const rawMax = dataMax + margin
+      var yMin = Math.max(0, Math.floor(rawMin))   // Round down to nearest integer
+      var yMax = Math.ceil(rawMax)                  // Round up to nearest integer
+    }
 
     // Format timestamps for display with date and time (preserve original timezone)
     const displayTimestamps = timestamps.map((ts: string) => {
@@ -262,7 +286,17 @@ export default function RealtimeTab({
       },
       yAxis: {
         type: 'value',
-        show: false,
+        show: true,
+        min: yMin,
+        max: yMax,
+        axisLabel: {
+          formatter: '{value}' as any,
+          color: '#666',
+          fontSize: 11,
+        },
+        splitNumber: 5,
+        axisLine: { show: false },
+        axisTick: { show: false },
       },
       series: [{
         name: config.label,
@@ -375,8 +409,17 @@ export default function RealtimeTab({
             values.push(m.current?.Iavg_A ?? null)
           } else if (measurementType === 'voltage') {
             values.push(m.voltage?.Vnavg_V ?? null)
-          } else if (measurementType === 'power') {
-            values.push(m.power?.Psum_kW ?? null)
+          } else if (measurementType === 'active_power') {
+            // Read P1, P2, P3 for active power (use Psum_kW as total if available)
+            const power = m.active_power || {}
+            const pSum = power.Psum_kW ?? null
+            const p1 = power.P1 ?? null
+            const p2 = power.P2 ?? null
+            const p3 = power.P3 ?? null
+            // Calculate average of phases if individual values exist, otherwise use total
+            const hasPhases = p1 !== null && p2 !== null && p3 !== null
+            const avgPower = hasPhases ? ((p1! + p2! + p3!) / 3) : pSum
+            values.push(avgPower)
           } else {
             values.push(m.energy?.EP_TOTAL_kWh ?? null)
           }
@@ -562,7 +605,7 @@ export default function RealtimeTab({
                   [
                     { key: 'current', label: 'Current', unit: 'A' },
                     { key: 'voltage', label: 'Voltage', unit: 'V' },
-                    { key: 'power', label: 'Active Power', unit: 'kW' },
+                    { key: 'active_power', label: 'Active Power', unit: 'kW' },
                     { key: 'energy', label: 'Energy', unit: 'kWh' },
                   ] as const
                 ).map((btn) => (
