@@ -461,6 +461,11 @@ export default function RealtimeTab({
       try {
         const apiType = measurementApiMap[measurementType]
 
+        // Debug: validate apiType
+        if (!apiType) {
+          throw new Error(`Invalid measurementType: ${measurementType}. API type not found in mapping.`)
+        }
+
         // Format datetime - treat as local time (WIB/UTC+7)
         // Input format: YYYY-MM-DDTHH:mm -> send to backend as local time
         // Backend will handle timezone conversion
@@ -541,19 +546,18 @@ export default function RealtimeTab({
           timestamps.push(m.timestamp)
 
           // Get the value based on measurement type
+          // Backend returns nested objects with column names
           if (measurementType === 'current') {
             values.push(m.current?.Iavg_A ?? null)
           } else if (measurementType === 'ln_voltage') {
-            // Use Vnavg_V directly from database
+            // Vnavg_V = Line-to-Neutral average voltage
             values.push(m.ln_voltage?.Vnavg_V ?? null)
           } else if (measurementType === 'll_voltage') {
-            // Use Vlavg_V directly from database
+            // Vlavg_V = Line-to-Line average voltage
             values.push(m.ll_voltage?.Vlavg_V ?? null)
           } else if (measurementType === 'active_power') {
-            // Use Psum_kW directly from database
             values.push(m.active_power?.Psum_kW ?? null)
           } else if (measurementType === 'frequency') {
-            // Use Freq_Hz directly from database
             values.push(m.frequency?.Freq_Hz ?? null)
           } else {
             values.push(m.energy?.EP_TOTAL_kWh ?? null)

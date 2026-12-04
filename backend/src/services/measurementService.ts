@@ -1,11 +1,12 @@
 import { prisma } from '../utils/prisma.js';
 import crypto from 'crypto';
 
-export type MeasurementType = 'current' | 'voltage' | 'active_power' | 'energy' | 'frequency';
+export type MeasurementType = 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency';
 
 const TYPE_COLUMN_MAPPING: Record<MeasurementType, string[]> = {
   current: ['I1', 'I2', 'I3', 'Iavg_A', 'In'],
-  voltage: ['V1', 'V2', 'V3', 'Vnavg_V'],
+  ln_voltage: ['V1', 'V2', 'V3', 'Vnavg_V'],
+  ll_voltage: ['V1', 'V2', 'V3', 'Vlavg_V'],
   active_power: ['P1', 'P2', 'P3', 'Psum_kW'],
   energy: ['EP_TOTAL_kWh'],
   frequency: ['Freq_Hz'],
