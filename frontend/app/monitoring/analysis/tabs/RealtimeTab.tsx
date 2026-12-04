@@ -553,8 +553,10 @@ export default function RealtimeTab({
             // Vnavg_V = Line-to-Neutral average voltage
             values.push(m.ln_voltage?.Vnavg_V ?? null)
           } else if (measurementType === 'll_voltage') {
-            // Vlavg_V = Line-to-Line average voltage
-            values.push(m.ll_voltage?.Vlavg_V ?? null)
+            // Vlavg_V = Line-to-Line average voltage (V12+ V23+ V31)/3
+            // Full LL voltages: V12, V23, V31 available if needed
+            const vData = m.ll_voltage
+            values.push(vData?.Vlavg_V ?? vData?.V12 ?? null)
           } else if (measurementType === 'active_power') {
             values.push(m.active_power?.Psum_kW ?? null)
           } else if (measurementType === 'frequency') {
