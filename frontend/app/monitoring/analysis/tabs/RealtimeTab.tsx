@@ -105,6 +105,66 @@ export default function RealtimeTab({
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
 
+  // Interval options based on preset
+  type IntervalOption = { value: number; label: string }
+  const INTERVAL_OPTIONS: Record<string, IntervalOption[]> = {
+    'today': [
+      { value: 5, label: '5 min' },
+      { value: 10, label: '10 min' },
+      { value: 15, label: '15 min' },
+      { value: 30, label: '30 min' },
+    ],
+    'yesterday': [
+      { value: 5, label: '5 min' },
+      { value: 10, label: '10 min' },
+      { value: 15, label: '15 min' },
+      { value: 30, label: '30 min' },
+    ],
+    'this-week': [
+      { value: 15, label: '15 min' },
+      { value: 30, label: '30 min' },
+    ],
+    'last-month': [
+      { value: 15, label: '15 min' },
+      { value: 30, label: '30 min' },
+      { value: 60, label: '1 hour' },
+      { value: 1440, label: '1 day' },
+    ],
+    'this-month': [
+      { value: 15, label: '15 min' },
+      { value: 30, label: '30 min' },
+      { value: 60, label: '1 hour' },
+      { value: 1440, label: '1 day' },
+    ],
+    'this-year': [
+      { value: 1440, label: '1 day' },
+      { value: 10080, label: '1 week' },
+    ],
+    'last-year': [
+      { value: 1440, label: '1 day' },
+      { value: 10080, label: '1 week' },
+    ],
+  }
+
+  // Get default interval for preset (stored in state for persistence)
+  const getDefaultInterval = (preset: string): number => {
+    const defaults: Record<string, number> = {
+      'today': 5,
+      'yesterday': 5,
+      'this-week': 15,
+      'this-month': 1440,
+      'last-month': 1440,
+      'this-year': 1440,
+      'last-year': 1440,
+    }
+    return defaults[preset] ?? 15
+  }
+
+  // Update dataInterval when activePreset changes
+  useEffect(() => {
+    setDataInterval(getDefaultInterval(activePreset))
+  }, [activePreset])
+
   // Helper to get ISO date parts (YYYY-MM-DDTHH:mm) - always local timezone 00:00
   const getISODatePart = (date: Date) => {
     const year = date.getFullYear()
@@ -177,9 +237,55 @@ export default function RealtimeTab({
         const nextYearStart = new Date(now.getFullYear() + 1, 0, 1)
         return { start: getISODatePart(yearStart), end: getISODatePart(nextYearStart) }
       }
+      case 'last-year': {
+        const lastYearStart = new Date(now.getFullYear() - 1, 0, 1)
+        const thisYearStart = new Date(now.getFullYear(), 0, 1)
+        return { start: getISODatePart(lastYearStart), end: getISODatePart(thisYearStart) }
+      }
       default:
         return { start: getISODatePart(todayStart), end: getISODatePart(tomorrowStart) }
     }
+  }
+
+  // Generate predefined timestamps based on time range and interval
+  const generatePredefinedTimestamps = (
+    start: string,
+    end: string,
+    intervalMinutes: number
+  ): string[] => {
+    const timestamps: string[] = []
+
+    // Parse start and end as LOCAL time (not UTC)
+    // start format: "YYYY-MM-DDTHH:mm" (e.g., "2026-12-05T00:00")
+    const [startDateStr, startTimeStr] = start.split('T')
+    const [endDateStr, endTimeStr] = end.split('T')
+
+    const parseToLocalDate = (dateStr: string, timeStr?: string): Date => {
+      const [year, month, day] = dateStr.split('-').map(Number)
+      // timeStr format: "HH:mm" or undefined
+      const [hour = 0, minute = 0] = timeStr ? timeStr.split(':').map(Number) : [0, 0]
+      // Create date in LOCAL timezone
+      return new Date(year, month - 1, day, hour, minute, 0, 0)
+    }
+
+    let currentDate = parseToLocalDate(startDateStr, startTimeStr)
+    const endDate = parseToLocalDate(endDateStr, endTimeStr)
+
+    const intervalMs = intervalMinutes * 60 * 1000
+
+    while (currentDate < endDate) {
+      // Format back to YYYY-MM-DDTHH:mm format (local time) - matches input format
+      const year = currentDate.getFullYear()
+      const month = String(currentDate.getMonth() + 1).padStart(2, '0')
+      const day = String(currentDate.getDate()).padStart(2, '0')
+      const hour = String(currentDate.getHours()).padStart(2, '0')
+      const minute = String(currentDate.getMinutes()).padStart(2, '0')
+
+      timestamps.push(`${year}-${month}-${day}T${hour}:${minute}`)
+      currentDate.setTime(currentDate.getTime() + intervalMs)
+    }
+
+    return timestamps
   }
 
   // Initialize time range on client side only
@@ -284,7 +390,8 @@ export default function RealtimeTab({
     // Format timestamps for display with date and time (preserve original timezone)
     const displayTimestamps = timestamps.map((ts: string) => {
       // Parse ISO timestamp without timezone conversion
-      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/)
+      // Supports both HH:mm and HH:mm:ss formats
+      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/)
       if (!match) return ts
       const [, year, month, day, hour, minute] = match
       const months = [
@@ -420,6 +527,7 @@ export default function RealtimeTab({
           symbol: 'circle',
           symbolSize: 4,
           showSymbolOnHover: true,
+          connectEmpty: false, // Show gaps in the line where data is null
           data: values,
           lineStyle: { width: 2, color: config.color },
           itemStyle: { color: config.color },
@@ -440,14 +548,6 @@ export default function RealtimeTab({
       ],
     }
 
-    console.log(
-      'Chart update - data length:',
-      values.length,
-      'interval:',
-      dataInterval,
-      'type:',
-      measurementType,
-    )
     chartInstance.current?.setOption(option)
   }, [chartData, measurementType, dataInterval])
 
@@ -480,12 +580,6 @@ export default function RealtimeTab({
           interval: `${dataInterval}m`,
         }
 
-        // Debug: show what we're sending
-        console.log('[Frontend Debug] timeRange:', timeRange)
-        console.log('[Frontend Debug] startTime:', startTime, '-> Date object:', new Date(startTime))
-        console.log('[Frontend Debug] endTime:', endTime, '-> Date object:', new Date(endTime))
-        console.log('[Frontend Debug] Request body:', requestBody)
-
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/measurements`,
           {
@@ -496,13 +590,22 @@ export default function RealtimeTab({
         )
 
         const data = await response.json()
-        console.log('Response:', data)
 
-        if (!data.success) {
-          console.error('Failed to fetch measurements:', data.error)
+        // Always generate predefined timestamps for X-axis
+        const predefinedTimestamps = generatePredefinedTimestamps(
+          timeRange.start,
+          timeRange.end,
+          dataInterval
+        )
 
-          // Reset chart to empty state
-          setChartData({ timestamps: [], values: [] })
+        // Handle API error or no data - show empty chart with predefined timestamps
+        if (!data.success || !data.data?.devices?.length) {
+          // Only log error if there's an actual error message (not just no data)
+          if (data.error && !data.success) {
+            console.error('Failed to fetch measurements:', data.error)
+          }
+          const emptyValues = predefinedTimestamps.map(() => null)
+          setChartData({ timestamps: predefinedTimestamps, values: emptyValues })
           setCurrentValue(0)
           return
         }
@@ -512,64 +615,84 @@ export default function RealtimeTab({
           (d: any) => d.device_name === selectedDevice,
         )
 
-        // Reset chart if no device or no measurements found
-        if (!device || !device.measurements?.length) {
-          setChartData({ timestamps: [], values: [] })
+        // If device not found but we have other devices, use predefined timestamps with nulls
+        if (!device) {
+          const emptyValues = predefinedTimestamps.map(() => null)
+          setChartData({ timestamps: predefinedTimestamps, values: emptyValues })
           setCurrentValue(0)
           return
         }
 
-        // Filter measurements by interval - only keep measurements at interval boundaries
-        const minutes = dataInterval
-        const filteredMeasurements = device.measurements.filter((m: any) => {
-          if (minutes >= 60) {
-            // Hourly - keep all (already filtered by API or we accept hourly)
-            return true
-          }
-          const ts = m.timestamp
-          const match = ts.match(/T(\d{2}):(\d{2}):/)
-          if (!match) return true
-          const [, hour, minuteStr] = match
-          const minute = parseInt(minuteStr)
-          if (minutes === 5) return true
-          if (minutes === 10) return [0, 10, 20, 30, 40, 50].includes(minute)
-          if (minutes === 15) return [0, 15, 30, 45].includes(minute)
-          if (minutes === 30) return [0, 30].includes(minute)
-          return true
+        // Create a map of measurement data for quick lookup (indexed by timestamp)
+        const measurementMap = new Map<string, any>()
+        device.measurements.forEach((m: any) => {
+          measurementMap.set(m.timestamp, m)
         })
 
-        // Transform to chart format
-        const timestamps: string[] = []
-        const values: (number | null)[] = []
-
-        filteredMeasurements.forEach((m: any) => {
-          timestamps.push(m.timestamp)
-
-          // Get the value based on measurement type
-          // Backend returns nested objects with column names
+        // Helper function to get value based on measurement type
+        const getMeasurementValue = (m: any): number | null => {
           if (measurementType === 'current') {
-            values.push(m.current?.Iavg_A ?? null)
+            return m.current?.Iavg_A ?? null
           } else if (measurementType === 'ln_voltage') {
-            // Vnavg_V = Line-to-Neutral average voltage
-            values.push(m.ln_voltage?.Vnavg_V ?? null)
+            return m.ln_voltage?.Vnavg_V ?? null
           } else if (measurementType === 'll_voltage') {
-            // Vlavg_V = Line-to-Line average voltage (V12+ V23+ V31)/3
-            // Full LL voltages: V12, V23, V31 available if needed
             const vData = m.ll_voltage
-            values.push(vData?.Vlavg_V ?? vData?.V12 ?? null)
+            return vData?.Vlavg_V ?? vData?.V12 ?? null
           } else if (measurementType === 'active_power') {
-            values.push(m.active_power?.Psum_kW ?? null)
+            return m.active_power?.Psum_kW ?? null
           } else if (measurementType === 'frequency') {
-            values.push(m.frequency?.Freq_Hz ?? null)
+            return m.frequency?.Freq_Hz ?? null
           } else {
-            values.push(m.energy?.EP_TOTAL_kWh ?? null)
+            return m.energy?.EP_TOTAL_kWh ?? null
+          }
+        }
+
+        // Build chart data: merge predefined timestamps with available measurements
+        // Match by finding closest measurement within a small tolerance
+        const values: (number | null)[] = []
+        const TOLERANCE_MS = dataInterval * 60 * 1000 // Allow within interval
+
+        predefinedTimestamps.forEach((ts) => {
+          const targetDate = new Date(ts).getTime()
+
+          // Find measurement with timestamp closest to our predefined timestamp
+          let closestMeasurement: any = null
+          let closestDiff = Infinity
+
+          device.measurements.forEach((m: any) => {
+            const mTime = new Date(m.timestamp).getTime()
+            const diff = Math.abs(mTime - targetDate)
+
+            if (diff < closestDiff && diff <= TOLERANCE_MS) {
+              closestDiff = diff
+              closestMeasurement = m
+            }
+          })
+
+          if (closestMeasurement) {
+            const value = getMeasurementValue(closestMeasurement)
+            values.push(value)
+          } else {
+            // No data for this timestamp - show as gap (null)
+            values.push(null)
           }
         })
 
-        setChartData({ timestamps, values })
-        setCurrentValue(values[values.length - 1] ?? 0)
+        // Check if we have any data values
+        const hasData = values.some((v) => v !== null)
+        setChartData({ timestamps: predefinedTimestamps, values })
+        setCurrentValue(hasData ? (values.filter((v) => v !== null)[values.length - 1] ?? 0) : 0)
       } catch (error) {
         console.error('Failed to fetch measurements:', error)
+        // Show empty chart with predefined timestamps on error
+        const emptyTimestamps = generatePredefinedTimestamps(
+          timeRange?.start || new Date().toISOString(),
+          timeRange?.end || new Date().toISOString(),
+          dataInterval
+        )
+        const emptyValues = emptyTimestamps.map(() => null)
+        setChartData({ timestamps: emptyTimestamps, values: emptyValues })
+        setCurrentValue(0)
       }
     }
 
@@ -783,12 +906,13 @@ export default function RealtimeTab({
                   cursor: 'pointer',
                 }}
               >
-                <option value={1}>1 min</option>
-                <option value={2}>2 min</option>
-                <option value={5}>5 min</option>
-                <option value={10}>10 min</option>
-                <option value={15}>15 min</option>
-                <option value={30}>30 min</option>
+                {(INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']).map(
+                  (option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  )
+                )}
               </select>
 
               {/* Date Preset Selector - Like Interval Select */}
@@ -812,6 +936,7 @@ export default function RealtimeTab({
                 <option value="this-month">This Month</option>
                 <option value="last-month">Last Month</option>
                 <option value="this-year">This Year</option>
+                <option value="last-year">Last Year</option>
               </select>
 
               {/* Time Range Inputs */}
