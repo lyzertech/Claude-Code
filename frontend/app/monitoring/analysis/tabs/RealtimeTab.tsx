@@ -387,30 +387,19 @@ export default function RealtimeTab({
       var yMax = Math.ceil(rawMax) // Round up to nearest integer
     }
 
-    // Format timestamps for display with date and time (preserve original timezone)
+    // Format timestamps for display with 2-line format:
+    // Line 1: HH:mm
+    // Line 2: Month DD, YYYY (e.g., Dec 30, 2026)
     const displayTimestamps = timestamps.map((ts: string) => {
       // Parse ISO timestamp without timezone conversion
-      // Supports both HH:mm and HH:mm:ss formats
       const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/)
       if (!match) return ts
       const [, year, month, day, hour, minute] = match
-      const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ]
-      const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      const monthName = months[parseInt(month) - 1]
+      const dateStr = `${monthName} ${parseInt(day)}, ${year}`
       const timeStr = `${hour}:${minute}`
-      return `${dateStr}\n${timeStr}`
+      return `${timeStr}\n${dateStr}`
     })
 
     const option: echarts.EChartsOption = {
@@ -420,39 +409,25 @@ export default function RealtimeTab({
       animationEasing: 'cubicOut',
       animationThreshold: 3000,
       animationDurationUpdate: 1000,
-      grid: { left: 10, right: 10, top: 10, bottom: 80 },
+      grid: { left: 10, right: 10, top: 10, bottom: 100 },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
         formatter: (params: any) => {
           const point = params[0]
           const ts = timestamps[point.dataIndex]
-          // Parse ISO timestamp without timezone conversion
-          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
-          const months = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec',
-          ]
+          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/)
           if (!match) return config.label
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
           const [, year, month, day, hour, minute] = match
-          const dateStr = `${months[parseInt(month) - 1]} ${parseInt(day)}, ${year}`
-          const timeStr = `${hour}:${minute}:00`
+          const monthName = months[parseInt(month) - 1]
+          const dateStr = `${monthName} ${parseInt(day)}, ${year}`
+          const timeStr = `${hour}:${minute}`
           const value =
             typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
           return `<div style="padding: 10px;">
             <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px;">${config.label}</div>
-            <div style="font-size: 11px; color: #666; margin-bottom: 4px;"><b>${dateStr}</b></div>
-            <div style="font-size: 11px; color: #666;">${timeStr}</div>
+            <div style="font-size: 11px; color: #666; line-height: 1.3;">${timeStr}<br>${dateStr}</div>
             <div style="font-size: 14px; font-weight: 600; margin-top: 6px; color: #333;">${value} ${config.unit}</div>
           </div>`
         },
@@ -485,20 +460,9 @@ export default function RealtimeTab({
         show: true,
         axisLabel: {
           show: true,
-          rotate: -45,
-          margin: 8,
+          margin: 14,
           fontSize: 11,
           color: '#666',
-          rich: {
-            date: {
-              fontSize: 10,
-              color: '#999',
-            },
-            time: {
-              fontSize: 11,
-              color: '#333',
-            },
-          },
         },
         axisLine: { show: false },
         axisTick: { show: false },
