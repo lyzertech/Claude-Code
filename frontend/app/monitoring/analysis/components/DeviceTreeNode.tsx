@@ -28,14 +28,29 @@ export function DeviceTreeNode({
   }
 
   const isDevice = node.type === 'device'
-  const isSelected = node.deviceId === selectedDevice
+  const isSelected = node.name === selectedDevice
   const isFacility = node.type === 'facility'
+
+  // Check if facility contains the selected device
+  const containsSelectedDevice = (facilityNode: TreeNode): boolean => {
+    if (!facilityNode.children) return false
+    return facilityNode.children.some((child) => {
+      if (child.type === 'device' && child.name === selectedDevice) {
+        return true
+      }
+      if (child.type === 'facility') {
+        return containsSelectedDevice(child)
+      }
+      return false
+    })
+  }
+  const isFacilityActive = isFacility && containsSelectedDevice(node)
 
   if (isDevice) {
     return (
       <button
         type="button"
-        onClick={() => node.deviceId && setSelectedDevice(node.name)}
+        onClick={() => node.name && setSelectedDevice(node.name)}
         style={{
           width: '100%',
           display: 'flex',
@@ -133,27 +148,41 @@ export function DeviceTreeNode({
           gap: '0.5rem',
           padding: '0.625rem 0.75rem',
           borderRadius: '6px',
-          background: isExpanded ? 'var(--soft)' : 'transparent',
+          background: isFacilityActive
+            ? 'var(--accent-soft)'
+            : isExpanded
+              ? 'var(--soft)'
+              : 'transparent',
           border: '1px solid',
-          borderColor: isExpanded ? 'var(--border-2)' : 'transparent',
-          color: 'var(--ink)',
+          borderColor: isFacilityActive
+            ? 'var(--accent)'
+            : isExpanded
+              ? 'var(--border-2)'
+              : 'transparent',
+          color: isFacilityActive ? 'var(--accent)' : 'var(--ink)',
           fontSize: '0.875rem',
-          fontWeight: 500,
+          fontWeight: isFacilityActive ? 500 : 500,
           transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
           textAlign: 'left',
           cursor: 'pointer',
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'var(--soft)'
-          e.currentTarget.style.borderColor = 'var(--border)'
+          if (!isFacilityActive) {
+            e.currentTarget.style.background = 'var(--soft)'
+            e.currentTarget.style.borderColor = 'var(--border)'
+          }
         }}
         onMouseLeave={(e) => {
           if (!isExpanded) {
-            e.currentTarget.style.background = 'transparent'
-            e.currentTarget.style.borderColor = 'transparent'
+            if (!isFacilityActive) {
+              e.currentTarget.style.background = 'transparent'
+              e.currentTarget.style.borderColor = 'transparent'
+            }
           } else {
-            e.currentTarget.style.background = 'var(--soft)'
-            e.currentTarget.style.borderColor = 'var(--border-2)'
+            if (!isFacilityActive) {
+              e.currentTarget.style.background = 'var(--soft)'
+              e.currentTarget.style.borderColor = 'var(--border-2)'
+            }
           }
         }}
       >
