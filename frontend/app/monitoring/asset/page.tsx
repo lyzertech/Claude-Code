@@ -185,6 +185,11 @@ export default function AssetManagement() {
     fetchDevices()
   }, [])
 
+  // Reset devices page when filter changes
+  useEffect(() => {
+    setDevicesCurrentPage(1)
+  }, [deviceFilterFacility, deviceSearchQuery])
+
   // Pagination helpers
   const paginate = (items: any[], currentPage: number, itemsPerPage: number) => {
     const startIndex = (currentPage - 1) * itemsPerPage
@@ -351,8 +356,12 @@ export default function AssetManagement() {
                           <td>{facility.createdAt}</td>
                           <td>
                             <div style={{ display: 'flex', gap: '0.5rem' }}>
-                              <button type="button" className="icon-btn soft" aria-label="Edit">
-                                <Icon name="edit" size={16} />
+                              <button type="button" className="btn soft" onClick={() => {
+                                setDeviceFilterFacility(facility.id)
+                                setDevicesCurrentPage(1)
+                                setActiveTab('devices')
+                              }}>
+                                Manage
                               </button>
                               <button type="button" className="icon-btn soft" aria-label="Delete">
                                 <Icon name="trash" size={16} />
