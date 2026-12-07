@@ -40,9 +40,78 @@ export default function Monitoring() {
             <h2 className="card-title">Facility Dashboard</h2>
             <p className="card-sub">Monitor facility-level metrics and performance</p>
           </div>
-          <div className="rv" style={{ '--i': 1, padding: '2rem', textAlign: 'center' } as any}>
-            <Icon name="pin" size={64} style={{ opacity: 0.3, marginBottom: '1rem' }} />
-            <p style={{ color: 'var(--text-2)' }}>Facility dashboard content will appear here</p>
+          <div className="rv" style={{ '--i': 1, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' } as any}>
+            {/* Facility Overview Card */}
+            <div style={{
+              border: '1px solid var(--line-2)',
+              borderRadius: '12px',
+              padding: '1.5rem',
+              background: 'var(--card)'
+            }}>
+              <h3 style={{ margin: '0 0 1rem 0', fontSize: '1rem', fontWeight: 600 }}>Facility Overview</h3>
+
+              {/* Status Section */}
+              <div style={{ marginBottom: '1.25rem' }}>
+                <p style={{ fontSize: '0.875rem', color: 'var(--text-2)', marginBottom: '0.5rem' }}>Device Status</p>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.875rem',
+                    background: 'var(--green)',
+                    color: '#fff'
+                  }}>Online (12)</span>
+                  <span style={{
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.875rem',
+                    background: 'var(--red)',
+                    color: '#fff'
+                  }}>Offline (3)</span>
+                  <span style={{
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '9999px',
+                    fontSize: '0.875rem',
+                    background: 'var(--yellow)',
+                    color: '#fff'
+                  }}>OnDemand (2)</span>
+                </div>
+              </div>
+
+              {/* Categories Section */}
+              <div style={{ marginBottom: '1rem' }}>
+                <p style={{ fontSize: '0.875rem', color: 'var(--text-2)', marginBottom: '0.5rem' }}>Device Categories</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div style={{
+                    padding: '0.5rem 1rem',
+                    borderRadius: '8px',
+                    background: 'var(--blue)',
+                    color: '#fff',
+                    fontSize: '0.875rem'
+                  }}>
+                    ⚡ Electricity (8)
+                  </div>
+                  <div style={{
+                    padding: '0.5rem 1rem',
+                    borderRadius: '8px',
+                    background: 'var(--violet)',
+                    color: '#fff',
+                    fontSize: '0.875rem'
+                  }}>
+                    💧 Water (4)
+                  </div>
+                  <div style={{
+                    padding: '0.5rem 1rem',
+                    borderRadius: '8px',
+                    background: 'var(--amber)',
+                    color: '#fff',
+                    fontSize: '0.875rem'
+                  }}>
+                    🔥 Gas (3)
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       )}
