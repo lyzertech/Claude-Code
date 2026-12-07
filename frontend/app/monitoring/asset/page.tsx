@@ -71,8 +71,13 @@ export default function AssetManagement() {
   const [scannedDevices, setScannedDevices] = useState<ScannedDevice[]>([])
   const [selectedScannedDevices, setSelectedScannedDevices] = useState<string[]>([])
   const [selectedFacilityForScan, setSelectedFacilityForScan] = useState('')
+  const [deviceFilterFacility, setDeviceFilterFacility] = useState('')
   const [isScanning, setIsScanning] = useState(false)
   const [loading, setLoading] = useState({ facilities: true, devices: true })
+  // Pagination states
+  const [facilitiesCurrentPage, setFacilitiesCurrentPage] = useState(1)
+  const [devicesCurrentPage, setDevicesCurrentPage] = useState(1)
+  const itemsPerPage = 7
 
   const fetchFacilities = async () => {
     try {
@@ -180,6 +185,62 @@ export default function AssetManagement() {
     fetchDevices()
   }, [])
 
+  // Pagination helpers
+  const paginate = (items: any[], currentPage: number, itemsPerPage: number) => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    return items.slice(startIndex, startIndex + itemsPerPage)
+  }
+
+  const totalPages = (items: any[]) => Math.ceil(items.length / itemsPerPage)
+
+  const PaginationControls = ({ currentPage, totalPages, onPageChange }: {
+    currentPage: number
+    totalPages: number
+    onPageChange: (page: number) => void
+  }) => {
+    if (totalPages <= 1) return null
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginTop: '1rem' }}>
+        <button
+          className={`btn soft ${currentPage === 1 ? 'disabled' : ''}`}
+          onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+          disabled={currentPage === 1}
+        >
+          Prev
+        </button>
+        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+          let pageNum: number
+          if (totalPages <= 5) {
+            pageNum = i + 1
+          } else if (currentPage <= 3) {
+            pageNum = i + 1
+          } else if (currentPage >= totalPages - 2) {
+            pageNum = totalPages - 4 + i
+          } else {
+            pageNum = currentPage - 2 + i
+          }
+          if (pageNum > totalPages || pageNum < 1) return null
+          return (
+            <button
+              key={pageNum}
+              className={currentPage === pageNum ? 'solid' : 'soft'}
+              onClick={() => onPageChange(pageNum)}
+            >
+              {pageNum}
+            </button>
+          )
+        })}
+        <button
+          className={`btn soft ${currentPage === totalPages ? 'disabled' : ''}`}
+          onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+          disabled={currentPage === totalPages}
+        >
+          Next
+        </button>
+      </div>
+    )
+  }
+
   const tabs = [
     { key: 'facilities', label: 'Facilities' },
     { key: 'devices', label: 'Devices' },
@@ -266,8 +327,8 @@ export default function AssetManagement() {
                     </tr>
                   </thead>
                   <tbody>
-                    {facilities
-                      .filter((facility, index) => {
+                    {(() => {
+                      const filteredFacilities = facilities.filter((facility) => {
                         const query = searchQuery.toLowerCase();
                         return (
                           (facility.facilityName || '').toLowerCase().includes(query) ||
@@ -276,10 +337,11 @@ export default function AssetManagement() {
                           (facility.country || '').toLowerCase().includes(query) ||
                           facility.id.toLowerCase().includes(query)
                         );
-                      })
-                      .map((facility, index) => (
+                      });
+                      const paginatedFacilities = paginate(filteredFacilities, facilitiesCurrentPage, itemsPerPage);
+                      return paginatedFacilities.map((facility, index) => (
                         <tr key={facility.id}>
-                          <td><strong>{index + 1}</strong></td>
+                          <td><strong>{(facilitiesCurrentPage - 1) * itemsPerPage + index + 1}</strong></td>
                           <td>{facility.facilityName}</td>
                           <td>{facility.occupancyType}</td>
                           <td>{facility.area} {facility.defaultUnitArea}</td>
@@ -298,10 +360,25 @@ export default function AssetManagement() {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                      ));
+                    })()}
                   </tbody>
                 </table>
               </div>
+              <PaginationControls
+                currentPage={facilitiesCurrentPage}
+                totalPages={totalPages(facilities.filter((facility) => {
+                  const query = searchQuery.toLowerCase();
+                  return (
+                    (facility.facilityName || '').toLowerCase().includes(query) ||
+                    (facility.occupancyType || '').toLowerCase().includes(query) ||
+                    (facility.city || '').toLowerCase().includes(query) ||
+                    (facility.country || '').toLowerCase().includes(query) ||
+                    facility.id.toLowerCase().includes(query)
+                  );
+                }))}
+                onPageChange={setFacilitiesCurrentPage}
+              />
             </div>
           )}
         </section>
@@ -315,6 +392,24 @@ export default function AssetManagement() {
               <p className="card-sub">Monitor and configure connected devices</p>
             </div>
             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <select
+                value={deviceFilterFacility}
+                onChange={(e) => setDeviceFilterFacility(e.target.value)}
+                style={{
+                  width: '180px',
+                  height: '40px',
+                  padding: '0 12px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--line-2)',
+                  background: 'var(--card)',
+                  fontSize: '14px'
+                }}
+              >
+                <option value="">All Facilities</option>
+                {facilities.map((f) => (
+                  <option key={f.id} value={f.id}>{f.facilityName}</option>
+                ))}
+              </select>
               <div style={{ position: 'relative', width: '280px' }}>
                 <Icon name="search" size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)', pointerEvents: 'none' }} />
                 <input
@@ -386,10 +481,10 @@ export default function AssetManagement() {
                     </tr>
                   </thead>
                   <tbody>
-                    {devices
-                      .filter((device, index) => {
+                    {(() => {
+                      const filteredDevices = devices.filter((device) => {
                         const query = deviceSearchQuery.toLowerCase();
-                        return (
+                        const matchesSearch = (
                           (device.deviceName || '').toLowerCase().includes(query) ||
                           (device.facilityName || '').toLowerCase().includes(query) ||
                           (device.model || '').toLowerCase().includes(query) ||
@@ -397,10 +492,13 @@ export default function AssetManagement() {
                           (device.utilityType || '').toLowerCase().includes(query) ||
                           device.id.toLowerCase().includes(query)
                         );
-                      })
-                      .map((device, index) => (
+                        const matchesFacility = deviceFilterFacility ? device.facilityId === deviceFilterFacility : true;
+                        return matchesSearch && matchesFacility;
+                      });
+                      const paginatedDevices = paginate(filteredDevices, devicesCurrentPage, itemsPerPage);
+                      return paginatedDevices.map((device, index) => (
                         <tr key={device.id}>
-                          <td><strong>{index + 1}</strong></td>
+                          <td><strong>{(devicesCurrentPage - 1) * itemsPerPage + index + 1}</strong></td>
                           <td>{device.deviceName}</td>
                           <td>{device.facilityName}</td>
                           <td>{device.model}</td>
@@ -424,10 +522,30 @@ export default function AssetManagement() {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                      ));
+                    })()}
                   </tbody>
                 </table>
               </div>
+              <PaginationControls
+                currentPage={devicesCurrentPage}
+                totalPages={totalPages(
+                  devices.filter((device) => {
+                    const query = deviceSearchQuery.toLowerCase();
+                    const matchesSearch = (
+                      (device.deviceName || '').toLowerCase().includes(query) ||
+                      (device.facilityName || '').toLowerCase().includes(query) ||
+                      (device.model || '').toLowerCase().includes(query) ||
+                      (device.serialNumber || '').toLowerCase().includes(query) ||
+                      (device.utilityType || '').toLowerCase().includes(query) ||
+                      device.id.toLowerCase().includes(query)
+                    );
+                    const matchesFacility = deviceFilterFacility ? device.facilityId === deviceFilterFacility : true;
+                    return matchesSearch && matchesFacility;
+                  })
+                )}
+                onPageChange={setDevicesCurrentPage}
+              />
             </div>
           )}
         </section>
