@@ -108,13 +108,13 @@ export default function RealtimeTab({
   // Interval options based on preset
   type IntervalOption = { value: number; label: string }
   const INTERVAL_OPTIONS: Record<string, IntervalOption[]> = {
-    'today': [
+    today: [
       { value: 5, label: '5 min' },
       { value: 10, label: '10 min' },
       { value: 15, label: '15 min' },
       { value: 30, label: '30 min' },
     ],
-    'yesterday': [
+    yesterday: [
       { value: 5, label: '5 min' },
       { value: 10, label: '10 min' },
       { value: 15, label: '15 min' },
@@ -149,8 +149,8 @@ export default function RealtimeTab({
   // Get default interval for preset (stored in state for persistence)
   const getDefaultInterval = (preset: string): number => {
     const defaults: Record<string, number> = {
-      'today': 5,
-      'yesterday': 5,
+      today: 5,
+      yesterday: 5,
       'this-week': 15,
       'this-month': 1440,
       'last-month': 1440,
@@ -177,14 +177,21 @@ export default function RealtimeTab({
   const computeDateRange = (preset: string): { start: string; end: string } => {
     const now = new Date()
     // Gunakan timezone lokal untuk menghitung hari ini
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const todayStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    )
     const tomorrowStart = new Date(todayStart)
     tomorrowStart.setDate(tomorrowStart.getDate() + 1)
 
     switch (preset) {
       case 'today':
         // Today: today 00:00 until tomorrow 00:00
-        return { start: getISODatePart(todayStart), end: getISODatePart(tomorrowStart) }
+        return {
+          start: getISODatePart(todayStart),
+          end: getISODatePart(tomorrowStart),
+        }
       case 'yesterday': {
         const yesterday = new Date(todayStart)
         yesterday.setDate(yesterday.getDate() - 1)
@@ -211,8 +218,15 @@ export default function RealtimeTab({
       }
       case 'this-month': {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
-        const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-        return { start: getISODatePart(monthStart), end: getISODatePart(nextMonthStart) }
+        const nextMonthStart = new Date(
+          now.getFullYear(),
+          now.getMonth() + 1,
+          1,
+        )
+        return {
+          start: getISODatePart(monthStart),
+          end: getISODatePart(nextMonthStart),
+        }
       }
       case 'last-month': {
         const lastMonthStart = new Date(
@@ -220,11 +234,7 @@ export default function RealtimeTab({
           now.getMonth() - 1,
           1,
         )
-        const lastMonthEnd = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          0,
-        )
+        const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0)
         const lastMonthNext = new Date(lastMonthEnd)
         lastMonthNext.setDate(lastMonthNext.getDate() + 1)
         return {
@@ -235,15 +245,24 @@ export default function RealtimeTab({
       case 'this-year': {
         const yearStart = new Date(now.getFullYear(), 0, 1)
         const nextYearStart = new Date(now.getFullYear() + 1, 0, 1)
-        return { start: getISODatePart(yearStart), end: getISODatePart(nextYearStart) }
+        return {
+          start: getISODatePart(yearStart),
+          end: getISODatePart(nextYearStart),
+        }
       }
       case 'last-year': {
         const lastYearStart = new Date(now.getFullYear() - 1, 0, 1)
         const thisYearStart = new Date(now.getFullYear(), 0, 1)
-        return { start: getISODatePart(lastYearStart), end: getISODatePart(thisYearStart) }
+        return {
+          start: getISODatePart(lastYearStart),
+          end: getISODatePart(thisYearStart),
+        }
       }
       default:
-        return { start: getISODatePart(todayStart), end: getISODatePart(tomorrowStart) }
+        return {
+          start: getISODatePart(todayStart),
+          end: getISODatePart(tomorrowStart),
+        }
     }
   }
 
@@ -251,7 +270,7 @@ export default function RealtimeTab({
   const generatePredefinedTimestamps = (
     start: string,
     end: string,
-    intervalMinutes: number
+    intervalMinutes: number,
   ): string[] => {
     const timestamps: string[] = []
 
@@ -263,7 +282,9 @@ export default function RealtimeTab({
     const parseToLocalDate = (dateStr: string, timeStr?: string): Date => {
       const [year, month, day] = dateStr.split('-').map(Number)
       // timeStr format: "HH:mm" or undefined
-      const [hour = 0, minute = 0] = timeStr ? timeStr.split(':').map(Number) : [0, 0]
+      const [hour = 0, minute = 0] = timeStr
+        ? timeStr.split(':').map(Number)
+        : [0, 0]
       // Create date in LOCAL timezone
       return new Date(year, month - 1, day, hour, minute, 0, 0)
     }
@@ -392,10 +413,25 @@ export default function RealtimeTab({
     // Line 2: Month DD, YYYY (e.g., Dec 30, 2026)
     const displayTimestamps = timestamps.map((ts: string) => {
       // Parse ISO timestamp without timezone conversion
-      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/)
+      const match = ts.match(
+        /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/,
+      )
       if (!match) return ts
       const [, year, month, day, hour, minute] = match
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ]
       const monthName = months[parseInt(month) - 1]
       const dateStr = `${monthName} ${parseInt(day)}, ${year}`
       const timeStr = `${hour}:${minute}`
@@ -416,9 +452,24 @@ export default function RealtimeTab({
         formatter: (params: any) => {
           const point = params[0]
           const ts = timestamps[point.dataIndex]
-          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/)
+          const match = ts.match(
+            /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/,
+          )
           if (!match) return config.label
-          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+          const months = [
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
+          ]
           const [, year, month, day, hour, minute] = match
           const monthName = months[parseInt(month) - 1]
           const dateStr = `${monthName} ${parseInt(day)}, ${year}`
@@ -527,7 +578,9 @@ export default function RealtimeTab({
 
         // Debug: validate apiType
         if (!apiType) {
-          throw new Error(`Invalid measurementType: ${measurementType}. API type not found in mapping.`)
+          throw new Error(
+            `Invalid measurementType: ${measurementType}. API type not found in mapping.`,
+          )
         }
 
         // Format datetime - treat as local time (WIB/UTC+7)
@@ -559,7 +612,7 @@ export default function RealtimeTab({
         const predefinedTimestamps = generatePredefinedTimestamps(
           timeRange.start,
           timeRange.end,
-          dataInterval
+          dataInterval,
         )
 
         // Handle API error or no data - show empty chart with predefined timestamps
@@ -569,7 +622,10 @@ export default function RealtimeTab({
             console.error('Failed to fetch measurements:', data.error)
           }
           const emptyValues = predefinedTimestamps.map(() => null)
-          setChartData({ timestamps: predefinedTimestamps, values: emptyValues })
+          setChartData({
+            timestamps: predefinedTimestamps,
+            values: emptyValues,
+          })
           setCurrentValue(0)
           return
         }
@@ -582,7 +638,10 @@ export default function RealtimeTab({
         // If device not found but we have other devices, use predefined timestamps with nulls
         if (!device) {
           const emptyValues = predefinedTimestamps.map(() => null)
-          setChartData({ timestamps: predefinedTimestamps, values: emptyValues })
+          setChartData({
+            timestamps: predefinedTimestamps,
+            values: emptyValues,
+          })
           setCurrentValue(0)
           return
         }
@@ -645,14 +704,18 @@ export default function RealtimeTab({
         // Check if we have any data values
         const hasData = values.some((v) => v !== null)
         setChartData({ timestamps: predefinedTimestamps, values })
-        setCurrentValue(hasData ? (values.filter((v) => v !== null)[values.length - 1] ?? 0) : 0)
+        setCurrentValue(
+          hasData
+            ? (values.filter((v) => v !== null)[values.length - 1] ?? 0)
+            : 0,
+        )
       } catch (error) {
         console.error('Failed to fetch measurements:', error)
         // Show empty chart with predefined timestamps on error
         const emptyTimestamps = generatePredefinedTimestamps(
           timeRange?.start || new Date().toISOString(),
           timeRange?.end || new Date().toISOString(),
-          dataInterval
+          dataInterval,
         )
         const emptyValues = emptyTimestamps.map(() => null)
         setChartData({ timestamps: emptyTimestamps, values: emptyValues })
@@ -870,13 +933,13 @@ export default function RealtimeTab({
                   cursor: 'pointer',
                 }}
               >
-                {(INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']).map(
-                  (option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  )
-                )}
+                {(
+                  INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']
+                ).map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
 
               {/* Date Preset Selector - Like Interval Select */}
