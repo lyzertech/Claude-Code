@@ -147,9 +147,12 @@ export class MeasurementService {
         });
       }
 
-      const measurement: any = {
-        timestamp: row.Timestamp,
-      };
+      // Format timestamp to local format (YYYY-MM-DD HH:mm:ss) instead of ISO with Z
+      const timestampIso = row.Timestamp instanceof Date
+        ? row.Timestamp.toISOString().replace('T', ' ').replace('Z', '')
+        : row.Timestamp;
+
+      const measurement: any = { timestamp: timestampIso };
 
       types.forEach((type) => {
         measurement[type] = {};
