@@ -32,6 +32,7 @@ const RAIL: RailItem[] = [
   { id: 'crm', icon: 'users', label: 'CRM' },
   { id: 'design', icon: 'layers', label: 'Design' },
   { id: 'chat', icon: 'chat', label: 'Chat' },
+  { id: 'products', icon: 'layers', label: 'Products' },
 ]
 
 // Get parent route from pathname (e.g., /invoices/pending -> invoices)
@@ -140,6 +141,7 @@ export default function SideRail() {
               aria-label={r.label}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => go(r.id)}
+              suppressHydrationWarning
             >
               <Icon name={r.icon} size={22} />
             </button>

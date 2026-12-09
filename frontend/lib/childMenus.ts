@@ -103,4 +103,12 @@ export const CHILD_MENUS: ChildMenus = {
     { id: 'reports', label: 'Reports', path: '/design/reports' },
   ],
   chat: [{ id: 'overview', label: 'Chat', path: '/chat' }],
+  products: [
+    { id: 'overview', label: 'Overview', path: '/products' },
+    { id: 'catalog', label: 'Catalog', path: '/products/catalog' },
+    { id: 'categories', label: 'Categories', path: '/products/categories' },
+    { id: 'inventory', label: 'Inventory', path: '/products/inventory' },
+    { id: 'orders', label: 'Orders', path: '/products/orders' },
+    { id: 'analytics', label: 'Analytics', path: '/products/analytics' },
+  ],
 }
