@@ -14,7 +14,7 @@
 }
 
 .device-tree-scroll {
-  height: calc(100vh - 440px);
+  height: calc(100vh - 336px);
   overflow-y: auto;
   padding: 0 0.75rem 0.75rem;
 }
