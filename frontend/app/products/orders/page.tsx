@@ -27,7 +27,7 @@ export default function ProductsOrdersPage() {
       <div className="kpis three">
         <Kpi icon="chart" label="Total Orders" value={orders.length} />
         <Kpi icon="check" label="Shipped" value={count('shipped')} />
-        <Kpi icon="clock" label="Pending" value={count('pending')} note={count('processing')} />
+        <Kpi icon="clock" label="Pending" value={count('pending')} note={`${count('processing')}`} />
       </div>
 
       <section className="card orders-card">

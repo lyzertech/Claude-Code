@@ -24,7 +24,7 @@ const k = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 
 
 export default function Reports() {
   const { activities, toast, booting } = useApp()
-  const [period, setPeriod] = useState('month')
+  const [period, setPeriod] = useState<'week' | 'month' | 'year'>('month')
   const [slice, setSlice] = useState<number | null>(null)
   const data = REPORTS[period]
   const income = data.income.reduce((s: number, v: number) => s + v, 0)
@@ -37,7 +37,7 @@ export default function Reports() {
   return (
     <>
       <PageHead title="Reports" sub="See where your money comes from — and where it goes.">
-        <Segmented items={PERIODS} value={period} onChange={setPeriod} />
+        <Segmented items={PERIODS} value={period} onChange={setPeriod as any} />
         <button
           type="button"
           className="btn solid lg"

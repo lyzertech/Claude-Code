@@ -541,7 +541,6 @@ export default function RealtimeTab({
           showSymbol: true,
           symbol: 'circle',
           symbolSize: 4,
-          showSymbolOnHover: true,
           connectEmpty: false, // Show gaps in the line where data is null
           data: values,
           lineStyle: { width: 2, color: config.color },
@@ -560,7 +559,7 @@ export default function RealtimeTab({
             },
           },
         },
-      ],
+      ] as any,
     }
 
     chartInstance.current?.setOption(option)

@@ -13,7 +13,7 @@ import { CURRENCIES, STATS, PNL } from '@/data/seed'
 
 const ICON_LIST: IconName[] = [
   'category', 'calendar', 'mail', 'note', 'users', 'layers', 'gear', 'card',
-  'chart', 'car', 'grid', 'plus', 'transfer', 'check', 'arrowUp', 'arrowDown',
+  'chart', 'car', 'plus', 'transfer', 'check', 'arrowUp', 'arrowDown',
   'help', 'logout', 'search', 'bell', 'info', 'sun', 'moon', 'chevDown',
   'arrowRight', 'close', 'dotsV', 'lock', 'send', 'refresh', 'download', 'shield'
 ]

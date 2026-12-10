@@ -88,7 +88,7 @@ export const liquidSwitch = (x: number, y: number, apply: () => void): void => {
   const vt = document.startViewTransition(apply)
   vt.ready
     .then(() => {
-      root.animate(blobFrames(x, y, window.innerWidth, window.innerHeight), {
+      root.animate(blobFrames(x, y, window.innerWidth, window.innerHeight) as unknown as Keyframe[], {
         duration: 1150,
         easing: 'linear',
         pseudoElement: '::view-transition-new(root)',

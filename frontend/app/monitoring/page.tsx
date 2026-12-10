@@ -11,7 +11,7 @@ export default function Monitoring() {
     <>
       <div
         className="rv"
-        style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' }}
+        style={{ '--d': '0ms', '--i': 0, marginBottom: '1.5rem' } as any}
       >
         <Segmented
           items={[

@@ -201,7 +201,7 @@ export default function Settings() {
                     <strong>Two-factor authentication</strong>
                     <small>{security.twoFactor ? 'On — codes go to +880 •••• 678' : 'Off — we strongly recommend turning this on'}</small>
                   </span>
-                  <Toggle on={security.twoFactor} label="Two-factor authentication" onChange={(v) => setSecurity((s) => ({ ...s, twoFactor: v }))} />
+                  <Toggle on={security.twoFactor} label="Two-factor authentication" onChange={(v) => setSecurity((s: { twoFactor: boolean }) => ({ ...s, twoFactor: v }))} />
                 </div>
                 <h3 className="sub-title">Change password</h3>
                 <PasswordForm toast={toast} />
@@ -219,7 +219,7 @@ export default function Settings() {
                     className="btn tiny danger"
                     disabled={sessions.length <= 1}
                     onClick={() => {
-                      setSessions((list) => list.filter((s) => s.current))
+                      setSessions((list: any[]) => list.filter((s: any) => s.current))
                       toast('Signed out elsewhere', 'Only this device is still signed in.', { icon: 'logout' })
                     }}
                   >

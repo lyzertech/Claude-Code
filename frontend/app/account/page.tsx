@@ -133,7 +133,8 @@ export default function Account() {
               type="button"
               className="add-new"
               onClick={() => {
-                const n = String(Math.floor(1000 + Math.random() * 9000))
+                const timestamp = Date.now() % 10000
+                const n = String(1000 + (timestamp % 9000))
                 setBanks((b: any) => [...b, { id: uid(), name: 'Atlas Bank', mask: `•••• ${n}`, type: 'Checking', primary: false, hue: 262 }])
                 toast('Bank linked', `Atlas Bank •••• ${n} is ready for transfers.`, { icon: 'bank' })
               }}

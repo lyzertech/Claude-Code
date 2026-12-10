@@ -12,7 +12,7 @@ export default function ProductsInventoryPage() {
   const items = CHILD_MENUS.products || []
   const inventory = items.map((p: any, i: number) => ({
     ...p,
-    stock: p.stock || Math.floor(Math.random() * 100),
+    stock: p.stock || (i * 17 + 23) % 97,
     minStock: p.minStock || 10,
     id: i,
   })).sort((a: any, b: any) => a.stock - b.stock)
@@ -29,7 +29,7 @@ export default function ProductsInventoryPage() {
       <div className="kpis three">
         <Kpi icon="chart" label="Total Items" value={inventory.length} note="in catalog" />
         <Kpi icon="check" label="In Stock" value={inventory.filter((i: any) => i.stock > 0).length} note="Available for sale" tone="green" />
-        <Kpi icon="clock" label="Low Stock" value={lowStock.length} note={outOfStock.length} tone={outOfStock.length > 0 ? 'red' : 'amber'} />
+        <Kpi icon="clock" label="Low Stock" value={lowStock.length} note={`${outOfStock.length}`} tone={outOfStock.length > 0 ? 'red' : 'amber'} />
       </div>
 
       <section className="card inventory-card">

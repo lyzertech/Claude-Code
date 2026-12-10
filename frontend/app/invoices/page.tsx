@@ -8,13 +8,23 @@ import { useApp } from '@/components/providers/AppProvider'
 import { isoDay, money, shortDate } from '@/lib/format'
 import { saveFile } from '@/lib/csv'
 
-const TAX = 0.05
-const totalOf = (inv: any) => inv.items.reduce((s: any, it: any) => s + it.q * it.p, 0) * (1 + TAX)
-const LABEL = { paid: 'Paid', pending: 'Pending', overdue: 'Overdue' }
+interface InvoiceItem { d: string; q: number; p: number }
 
-function NewInvoice({ onCreate }: { onCreate: any }) {
-  const [f, setF] = useState({ client: '', email: '', item: '', amount: '', days: '14' })
-  const set = (k: string) => (e: any) => setF((d: any) => ({ ...d, [k]: e.target.value }))
+const TAX = 0.05
+const totalOf = (inv: { items: InvoiceItem[] }) => inv.items.reduce((s: number, it: InvoiceItem) => s + it.q * it.p, 0) * (1 + TAX)
+const LABEL: Record<string, string> = { paid: 'Paid', pending: 'Pending', overdue: 'Overdue' }
+
+interface NewInvoiceForm {
+  client: string
+  email: string
+  item: string
+  amount: string
+  days: string
+}
+
+function NewInvoice({ onCreate }: { onCreate: (f: NewInvoiceForm) => void }) {
+  const [f, setF] = useState<NewInvoiceForm>({ client: '', email: '', item: '', amount: '', days: '14' })
+  const set = (k: keyof NewInvoiceForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((d) => ({ ...d, [k]: e.target.value }))
   const valid = f.client.trim() && f.item.trim() && Number(f.amount) > 0
   return (
     <form
@@ -69,10 +79,10 @@ export default function Invoices() {
 
   const shown = invoices.filter((i) => filter === 'all' || i.status === filter)
   const sel = invoices.find((i) => i.id === selId) ?? shown[0]
-  const sum = (st: any) => invoices.filter((i) => st.includes(i.status)).reduce((s, i) => s + totalOf(i), 0)
+  const sum = (st: string[]) => invoices.filter((i) => st.includes(i.status)).reduce((s, i) => s + totalOf(i), 0)
   const count = (st: string) => invoices.filter((i) => i.status === st).length
 
-  const setStatus = (id: string, status: string) => setInvoices((list: any) => list.map((i: any) => (i.id === id ? { ...i, status } : i)))
+  const setStatus = (id: string, status: string) => setInvoices((list: any[]) => list.map((i: any) => (i.id === id ? { ...i, status } : i)))
 
   return (
     <>
@@ -158,7 +168,7 @@ export default function Invoices() {
                   <span>Rate</span>
                   <span>Amount</span>
                 </div>
-                {sel.items.map((it) => (
+                {sel.items.map((it: InvoiceItem) => (
                   <div key={it.d} className="pi-row">
                     <span>{it.d}</span>
                     <span>{it.q}</span>
@@ -208,7 +218,7 @@ export default function Invoices() {
                   type="button"
                   className="btn"
                   onClick={() => {
-                    const lines = sel.items.map((it) => `${it.d}  x${it.q}  ${money(it.q * it.p)}`).join('\n')
+                    const lines = sel.items.map((it: InvoiceItem) => `${it.d}  x${it.q}  ${money(it.q * it.p)}`).join('\n')
                     saveFile(`${sel.id}.txt`, `INVOICE ${sel.id}\nBilled to: ${sel.client}\nDue: ${shortDate(sel.due)}\n\n${lines}\n\nTotal: ${money(totalOf(sel))}\n`)
                   }}
                 >
@@ -231,8 +241,8 @@ export default function Invoices() {
               const due = new Date(today.getTime() + Number(f.days) * 864e5)
               const n = Math.max(...invoices.map((i) => Number(i.id.split('-')[2]))) + 1
               const id = `INV-2026-${String(n).padStart(3, '0')}`
-              setInvoices((list) => [
-                { id, client: f.client.trim(), email: f.email || 'billing@client.com', issued: isoDay(today), due: isoDay(due), status: 'pending', hue: Math.floor(Math.random() * 360), items: [{ d: f.item.trim(), q: 1, p: Number(f.amount) }] },
+              setInvoices((list: any[]) => [
+                { id, client: f.client.trim(), email: f.email || 'billing@client.com', issued: isoDay(today), due: isoDay(due), status: 'pending', hue: Math.abs(id.split('').reduce((a, c) => { const v = a * 31 + c.charCodeAt(0); return v & 0x7fffffff }, 0)) % 360, items: [{ d: f.item.trim(), q: 1, p: Number(f.amount) }] },
                 ...list,
               ])
               setFilter('all')

@@ -49,7 +49,7 @@ const centre = (el: HTMLElement): { x: number; y: number } => {
 /** Slides a group's highlight onto whichever button matches `selector`. */
 function useIndicator(
   selector: string,
-): [RefObject<HTMLDivElement>, RefObject<HTMLSpanElement>] {
+): [RefObject<HTMLDivElement | null>, RefObject<HTMLSpanElement | null>] {
   const group = useRef<HTMLDivElement>(null)
   const ind = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {

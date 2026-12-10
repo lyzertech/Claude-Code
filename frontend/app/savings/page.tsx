@@ -74,7 +74,7 @@ export default function Savings() {
   const handleCreateGoal = (f: any) => {
     setGoals((list: any) => [
       ...list,
-      { id: uid(), name: f.name.trim(), icon: f.icon, saved: 0, target: Number(f.target), due: f.due, hue: Math.floor(Math.random() * 360) }
+      { id: uid(), name: f.name.trim(), icon: f.icon, saved: 0, target: Number(f.target), due: f.due, hue: Date.now() % 360 }
     ])
     setCreating(false)
     toast('Goal created', f.name.trim(), { icon: 'sparkle' })

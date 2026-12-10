@@ -43,11 +43,12 @@ export default function Messages() {
     const now = clock(new Date())
     setConversations((list: any) => list.map((c: any) => (c.id === id ? { ...c, messages: [...c.messages, { from: 'me', text, time: now }] } : c)))
     setDraft('')
+    const replyIndex = Date.now() % AUTO_REPLIES.length
     timers.current.push(
       window.setTimeout(() => setTyping(id), 500),
       window.setTimeout(() => {
         setTyping(null)
-        const reply = AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)]
+        const reply = AUTO_REPLIES[replyIndex]
         setConversations((list) =>
           list.map((c) => (c.id === id ? { ...c, messages: [...c.messages, { from: 'them', text: reply, time: clock(new Date()) }] } : c)),
         )

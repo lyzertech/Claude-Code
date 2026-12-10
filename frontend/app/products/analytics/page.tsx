@@ -12,7 +12,7 @@ export default function ProductsAnalyticsPage() {
     week: { views: 1245, sales: 89, revenue: 8942.50 },
     month: { views: 4890, sales: 342, revenue: 34200.75 },
     day: { views: 156, sales: 12, revenue: 1245.60 },
-  }[period]
+  }[period]!
 
   return (
     <>

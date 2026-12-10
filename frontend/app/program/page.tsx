@@ -24,7 +24,7 @@ function Redeem({ onClose }: { onClose: any }) {
         return (
           <div key={r.id} className="redeem-row" style={{ '--i': i } as React.CSSProperties}>
             <span className="control-ic">
-              <Icon name={r.icon} size={19} />
+              <Icon name={r.icon as any} size={19} />
             </span>
             <span className="control-txt">
               <strong>{r.title}</strong>
@@ -163,7 +163,7 @@ export default function Program() {
             <h2 className="card-title big">Points history</h2>
           </div>
           <ul className="history">
-            {points.log.map((p, i) => (
+            {points.log.map((p: { id: string; title: string; pts: number; date: string }, i: number) => (
               <li key={p.id} className="rv" style={{ '--i': i + 1 } as React.CSSProperties}>
                 <span className={`hist-ic ${p.pts < 0 ? 'neg' : ''}`}>
                   <Icon name={p.pts < 0 ? 'gift' : 'star'} size={16} />

@@ -203,7 +203,7 @@ export default function Contacts() {
             onAdd={(f: any) => {
               const id = uid()
               setContacts((list: any) => [
-                { id, name: f.name.trim(), handle: f.handle || '@new', bank: f.bank || 'Bank details pending', kind: f.kind, fav: true, last: 0, lastDate: '—', hue: Math.floor(Math.random() * 360) },
+                { id, name: f.name.trim(), handle: f.handle || '@new', bank: f.bank || 'Bank details pending', kind: f.kind, fav: true, last: 0, lastDate: '—', hue: id.split('').reduce((a, c) => { const v = a * 31 + c.charCodeAt(0); return v & 0x7fffffff }, 0) % 360 },
                 ...list,
               ])
               setPickId(id)

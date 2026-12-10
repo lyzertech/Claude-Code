@@ -15,24 +15,32 @@ import { Toasts } from '@/components/ui'
 // @ts-ignore
 import { Logo } from '@/components/Brand'
 import { ReactNode, useEffect, useState } from 'react'
+import Icon, { IconName } from './Icon'
 
-const VIEWS = [
-  { id: 'overview', label: 'Overview', rail: 'Dashboard', icon: 'category' },
-  { id: 'activity', label: 'Activity', icon: 'refresh' },
-  { id: 'manage', label: 'Manage', icon: 'card' },
-  { id: 'program', label: 'Program', icon: 'gift' },
-  { id: 'account', label: 'Account', icon: 'user' },
-  { id: 'reports', label: 'Reports', icon: 'chart' },
-  { id: 'schedule', label: 'Schedule', icon: 'calendar' },
-  { id: 'messages', label: 'Messages', icon: 'mail' },
-  { id: 'invoices', label: 'Invoices', icon: 'note' },
-  { id: 'contacts', label: 'Contacts', icon: 'users' },
-  { id: 'savings', label: 'Savings', icon: 'layers' },
-  { id: 'settings', label: 'Settings', icon: 'gear' },
-  { id: 'monitoring', label: 'Monitoring', icon: 'chart' },
-  { id: 'vehicle', label: 'Vehicle', icon: 'car' },
-  { id: 'finance', label: 'Finance', icon: 'card' },
-  { id: 'help', label: 'Help Center', icon: 'help' },
+interface View {
+  id: string
+  label: string
+  rail?: string
+  icon: IconName
+}
+
+const VIEWS: View[] = [
+  { id: 'overview', label: 'Overview', rail: 'Dashboard', icon: 'category' as IconName },
+  { id: 'activity', label: 'Activity', icon: 'refresh' as IconName },
+  { id: 'manage', label: 'Manage', icon: 'card' as IconName },
+  { id: 'program', label: 'Program', icon: 'gift' as IconName },
+  { id: 'account', label: 'Account', icon: 'user' as IconName },
+  { id: 'reports', label: 'Reports', icon: 'chart' as IconName },
+  { id: 'schedule', label: 'Schedule', icon: 'calendar' as IconName },
+  { id: 'messages', label: 'Messages', icon: 'mail' as IconName },
+  { id: 'invoices', label: 'Invoices', icon: 'note' as IconName },
+  { id: 'contacts', label: 'Contacts', icon: 'users' as IconName },
+  { id: 'savings', label: 'Savings', icon: 'layers' as IconName },
+  { id: 'settings', label: 'Settings', icon: 'gear' as IconName },
+  { id: 'monitoring', label: 'Monitoring', icon: 'chart' as IconName },
+  { id: 'vehicle', label: 'Vehicle', icon: 'car' as IconName },
+  { id: 'finance', label: 'Finance', icon: 'card' as IconName },
+  { id: 'help', label: 'Help Center', icon: 'help' as IconName },
 ]
 
 /** Main content wrapper with entrance animations */

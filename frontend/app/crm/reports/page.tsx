@@ -8,7 +8,7 @@ import { useApp } from '@/components/providers/AppProvider'
 const REPORT_METRICS = [
   { id: 'total_revenue', label: 'Total Revenue', value: 405000, delta: 12, icon: 'chart', period: 'This Quarter' },
   { id: 'active_customers', label: 'Active Customers', value: 1250, delta: 8, icon: 'user', period: 'This Month' },
-  { id: 'conversion_rate', label: 'Conversion Rate', value: 34, delta: 5, icon: 'target', period: 'This Month' },
+  { id: 'conversion_rate', label: 'Conversion Rate', value: 34, delta: 5, icon: 'chart' as any, period: 'This Month' },
   { id: 'avg_deal_size', label: 'Avg Deal Size', value: 15600, delta: -3, icon: 'note', period: 'This Quarter' },
 ]
 

@@ -457,7 +457,7 @@ export default function AssetManagement() {
                     borderRadius: '50%',
                     animation: 'spin 1s linear infinite'
                   }} />
-                ) : <Icon name="scan" size={16} />}
+                ) : <Icon name={"scan" as any} size={16} />}
                 Scan Devices
               </button>
               <button type="button" className="btn solid" onClick={() => setShowAddDeviceModal(true)}>

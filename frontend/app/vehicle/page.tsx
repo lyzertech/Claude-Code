@@ -165,12 +165,13 @@ function VehicleCard({ v, i, delay }: { v: any; i: number; delay: number }) {
   const { go } = useApp()
   const [menu, setMenu] = useState(false)
 
+  type VehicleStatus = 'operational' | 'warning' | 'maintenance' | 'critical'
   const statusColor = {
     operational: 'var(--green)',
     warning: 'var(--amber)',
     maintenance: 'var(--blue)',
     critical: 'var(--red)',
-  }[v.status] || 'var(--text-3)'
+  }[(v as { status: VehicleStatus }).status] || 'var(--text-3)'
 
   return (
     <div className={`wallet ${v.status} ${menu ? 'menu-open' : ''}`} style={{ '--w': i } as any}>

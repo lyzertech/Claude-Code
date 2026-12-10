@@ -148,7 +148,7 @@ export default function Manage() {
               step="500"
               value={spend.limit}
               style={{ '--p': `${((spend.limit - 1000) / 19000) * 100}%` } as React.CSSProperties}
-              onChange={(e) => setSpend((s) => ({ ...s, limit: Number(e.target.value) }))}
+              onChange={(e) => setSpend((s: { limit: number; spent: number }) => ({ ...s, limit: Number(e.target.value) }))}
               aria-label="Monthly spending limit"
             />
             <div className="le-scale">

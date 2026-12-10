@@ -55,7 +55,7 @@ export default function CRMOverview() {
               <span className="stat-head">
                 <span>{s.label}</span>
                 <i className="stat-ic">
-                  <Icon name={s.icon} size={17} />
+                  <Icon name={s.icon as any} size={17} />
                 </i>
               </span>
               <strong className="stat-val">

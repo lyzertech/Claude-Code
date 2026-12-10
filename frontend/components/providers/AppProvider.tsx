@@ -200,7 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error('Failed to fetch finance data')
       const { data: accounts } = await response.json()
 
-      const fetchedCards = accounts
+      const fetchedCards: any[] = accounts
         .map((account: any) => {
           if (account.account_type !== 'credit_card') return null
           let details: any = {}
@@ -217,12 +217,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
             controls: details.controls || { online: true, contactless: false, atm: false, abroad: false }
           }
         })
-        .filter((card): card is any => card !== null)
+        .filter((card: any) => card != null)
 
       if (fetchedCards.length > 0) setCards(fetchedCards)
 
       const currencyInfo = (currency: string) => CURRENCY_MAP[currency] || { flag: 'us', symbol: '$' }
-      const fetchedWallets = accounts.map((account: any) => ({
+      const fetchedWallets = accounts.map((account: { id: string; name: string; currency: string; balance: string; is_active: boolean }) => ({
         id: account.id.toString(),
         code: account.name,
         flag: currencyInfo(account.currency).flag,
@@ -233,10 +233,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }))
       if (fetchedWallets.length > 0) setWallets(fetchedWallets)
 
-      const totals = accounts.reduce<Record<string, number>>((result, account: any) => {
+      const totals = accounts.reduce((result: Record<string, number>, account: { is_active: boolean; currency: string; balance: string }) => {
         if (account.is_active) result[account.currency] = (result[account.currency] || 0) + Number(account.balance)
         return result
-      }, {})
+      }, {} as Record<string, number>)
       setBalancesByCurrency(totals)
       setBalance(totals.USD || 0)
     } catch (error) {
