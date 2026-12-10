@@ -1,0 +1,1 @@
+{"version":3,"file":"chatConfigController.d.ts","sourceRoot":"","sources":["../../src/controllers/chatConfigController.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,cAAc,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AAYvD,eAAO,MAAM,oBAAoB;mBACV,cAAc,SAAS,YAAY;oBAWlC,cAAc,SAAS,YAAY;CAe1D,CAAC"}

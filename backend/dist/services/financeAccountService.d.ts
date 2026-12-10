@@ -1,0 +1,204 @@
+import { FinanceAccountType } from '@prisma/client';
+export interface CreateAccountInput {
+    user_id: number;
+    name: string;
+    account_type: FinanceAccountType;
+    balance?: number;
+    currency?: string;
+    bank_name?: string;
+    account_number?: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+}
+export interface UpdateAccountInput {
+    name?: string;
+    account_type?: FinanceAccountType;
+    balance?: number;
+    bank_name?: string;
+    account_number?: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+    is_active?: boolean;
+}
+export declare const financeAccountService: {
+    getAccountsByUserId(userId: number): Promise<{
+        id: number;
+        is_active: boolean;
+        created_at: Date;
+        updated_at: Date;
+        name: string;
+        user_id: number;
+        account_type: import(".prisma/client").$Enums.FinanceAccountType;
+        balance: import("@prisma/client/runtime/library").Decimal;
+        currency: string;
+        bank_name: string | null;
+        account_number: string | null;
+        description: string | null;
+        icon: string | null;
+        color: string | null;
+    }[]>;
+    getAccountById(id: number, userId: number): Promise<{
+        id: number;
+        is_active: boolean;
+        created_at: Date;
+        updated_at: Date;
+        name: string;
+        user_id: number;
+        account_type: import(".prisma/client").$Enums.FinanceAccountType;
+        balance: import("@prisma/client/runtime/library").Decimal;
+        currency: string;
+        bank_name: string | null;
+        account_number: string | null;
+        description: string | null;
+        icon: string | null;
+        color: string | null;
+    } | null>;
+    createAccount(data: CreateAccountInput): Promise<{
+        id: number;
+        is_active: boolean;
+        created_at: Date;
+        updated_at: Date;
+        name: string;
+        user_id: number;
+        account_type: import(".prisma/client").$Enums.FinanceAccountType;
+        balance: import("@prisma/client/runtime/library").Decimal;
+        currency: string;
+        bank_name: string | null;
+        account_number: string | null;
+        description: string | null;
+        icon: string | null;
+        color: string | null;
+    }>;
+    updateAccount(id: number, userId: number, data: UpdateAccountInput): Promise<{
+        id: number;
+        is_active: boolean;
+        created_at: Date;
+        updated_at: Date;
+        name: string;
+        user_id: number;
+        account_type: import(".prisma/client").$Enums.FinanceAccountType;
+        balance: import("@prisma/client/runtime/library").Decimal;
+        currency: string;
+        bank_name: string | null;
+        account_number: string | null;
+        description: string | null;
+        icon: string | null;
+        color: string | null;
+    }>;
+    deleteAccount(id: number, userId: number): Promise<{
+        id: number;
+        is_active: boolean;
+        created_at: Date;
+        updated_at: Date;
+        name: string;
+        user_id: number;
+        account_type: import(".prisma/client").$Enums.FinanceAccountType;
+        balance: import("@prisma/client/runtime/library").Decimal;
+        currency: string;
+        bank_name: string | null;
+        account_number: string | null;
+        description: string | null;
+        icon: string | null;
+        color: string | null;
+    }>;
+    createTransfer(userId: number, input: {
+        account_id: number;
+        destination_account_id: number;
+        amount: number;
+        note?: string;
+    }): Promise<{
+        id: bigint;
+        created_at: Date;
+        updated_at: Date;
+        user_id: number;
+        currency: string;
+        description: string | null;
+        account_id: number;
+        category_id: number;
+        transaction_type: import(".prisma/client").$Enums.FinanceTransactionType;
+        amount: import("@prisma/client/runtime/library").Decimal;
+        transaction_date: Date;
+        notes: string | null;
+        attachment_url: string | null;
+        tags: string | null;
+        is_recurring: boolean;
+        recurring_id: number | null;
+    }>;
+    createTransaction(userId: number, input: {
+        account_id: number;
+        transaction_type: "income" | "expense";
+        amount: number;
+        category: string;
+        note?: string;
+    }): Promise<{
+        id: bigint;
+        created_at: Date;
+        updated_at: Date;
+        user_id: number;
+        currency: string;
+        description: string | null;
+        account_id: number;
+        category_id: number;
+        transaction_type: import(".prisma/client").$Enums.FinanceTransactionType;
+        amount: import("@prisma/client/runtime/library").Decimal;
+        transaction_date: Date;
+        notes: string | null;
+        attachment_url: string | null;
+        tags: string | null;
+        is_recurring: boolean;
+        recurring_id: number | null;
+    }>;
+    getTransactions(userId: number): Promise<({
+        account: {
+            id: number;
+            is_active: boolean;
+            created_at: Date;
+            updated_at: Date;
+            name: string;
+            user_id: number;
+            account_type: import(".prisma/client").$Enums.FinanceAccountType;
+            balance: import("@prisma/client/runtime/library").Decimal;
+            currency: string;
+            bank_name: string | null;
+            account_number: string | null;
+            description: string | null;
+            icon: string | null;
+            color: string | null;
+        };
+        category: {
+            id: number;
+            is_active: boolean;
+            created_at: Date;
+            updated_at: Date;
+            name: string;
+            user_id: number | null;
+            icon: string | null;
+            color: string | null;
+            category_type: import(".prisma/client").$Enums.FinanceCategoryType;
+            is_system: boolean;
+        };
+    } & {
+        id: bigint;
+        created_at: Date;
+        updated_at: Date;
+        user_id: number;
+        currency: string;
+        description: string | null;
+        account_id: number;
+        category_id: number;
+        transaction_type: import(".prisma/client").$Enums.FinanceTransactionType;
+        amount: import("@prisma/client/runtime/library").Decimal;
+        transaction_date: Date;
+        notes: string | null;
+        attachment_url: string | null;
+        tags: string | null;
+        is_recurring: boolean;
+        recurring_id: number | null;
+    })[]>;
+    getTotalIncome(userId: number): Promise<number>;
+    getTotalExpenses(userId: number): Promise<number>;
+    getTotalBalance(userId: number): Promise<Record<string, number>>;
+};
+//# sourceMappingURL=financeAccountService.d.ts.map
