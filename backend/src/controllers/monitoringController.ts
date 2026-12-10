@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { monitoringService, CreateDeviceInput } from '../services/monitoringService.js';
+import { monitoringService } from '../services/monitoringService.js';
 import { z } from 'zod';
 
 const createFacilitySchema = z.object({
@@ -53,7 +53,7 @@ const createMultipleDevicesSchema = z.object({
   utility_type: z.enum(['Electricity', 'Gas', 'Water', 'Steam']).optional(),
   device_source: z.enum(['AcuCloud', 'Modbus', 'BACnet', 'Manual']).optional(),
   is_gateway: z.boolean().optional(),
-  installation_time: z.string().optional(),
+  installation_time: z.date().optional(),
   location: z.string().optional(),
   include_in_facility_total: z.boolean().optional(),
   subscription_tier: z.enum(['Basic', 'Standard', 'Premium', 'Enterprise']).optional(),
@@ -62,7 +62,7 @@ const createMultipleDevicesSchema = z.object({
 export const monitoringController = {
   async getFacilities(req: FastifyRequest, reply: FastifyReply) {
     try {
-      const facilities = await monitoringService.getFacilities(1);
+      const facilities = await monitoringService.getFacilities();
       return reply.send({ success: true, data: facilities });
     } catch (error) {
       req.log.error(error);
@@ -123,7 +123,7 @@ export const monitoringController = {
 
   async getDevices(req: FastifyRequest, reply: FastifyReply) {
     try {
-      const devices = await monitoringService.getDevices(1);
+      const devices = await monitoringService.getDevices();
       return reply.send({ success: true, data: devices });
     } catch (error) {
       req.log.error(error);

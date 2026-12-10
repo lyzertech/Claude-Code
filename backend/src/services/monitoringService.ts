@@ -1,8 +1,11 @@
 import { prisma } from '../utils/prisma.js';
 
+// Prisma generated types
+type MonitoringOccupancyType = 'Commercial' | 'Industrial' | 'Residential' | 'Laboratory' | 'Healthcare' | 'Educational';
+
 export interface CreateFacilityInput {
   facility_name: string;
-  occupancy_type?: string;
+  occupancy_type?: MonitoringOccupancyType;
   area?: number;
   default_unit_area?: string;
   description?: string;
@@ -19,7 +22,7 @@ export interface CreateFacilityInput {
 
 export interface UpdateFacilityInput {
   facility_name?: string;
-  occupancy_type?: string;
+  occupancy_type?: MonitoringOccupancyType;
   area?: number;
   default_unit_area?: string;
   description?: string;
@@ -59,7 +62,7 @@ export interface UpdateDeviceInput {
 }
 
 export const monitoringService = {
-  async getFacilities(userId: number) {
+  async getFacilities() {
     return prisma.monitoring_facilities.findMany({
       orderBy: { created_at: 'desc' },
     });
@@ -91,7 +94,7 @@ export const monitoringService = {
     });
   },
 
-  async getDevices(userId: number) {
+  async getDevices() {
     return prisma.monitoring_devices.findMany({
       orderBy: { created_at: 'desc' },
     });
@@ -121,7 +124,7 @@ export const monitoringService = {
     return prisma.monitoring_devices.create({
       data: {
         ...data,
-        facility_name: facility?.facility_name,
+        facility_name: facility?.facility_name ?? '',
       },
     });
   },
@@ -140,14 +143,15 @@ export const monitoringService = {
   },
 
   async searchFacilities(query: string) {
+    // MySQL with latin1 charset is case-insensitive by default for string comparisons
+    // For occupancy_type enum, we need direct string comparison
     return prisma.monitoring_facilities.findMany({
       where: {
         OR: [
-          { facility_name: { contains: query, mode: 'insensitive' } },
-          { occupancy_type: { equals: query, mode: 'insensitive' } },
-          { city: { contains: query, mode: 'insensitive' } },
-          { country: { contains: query, mode: 'insensitive' } },
-          { id: { contains: query, mode: 'insensitive' } },
+          { facility_name: { contains: query } },
+          { city: { contains: query } },
+          { country: { contains: query } },
+          { id: { contains: query } },
         ],
       },
       orderBy: { created_at: 'desc' },
@@ -155,14 +159,14 @@ export const monitoringService = {
   },
 
   async searchDevices(query: string) {
+    // MySQL with latin1 charset is case-insensitive by default for string comparisons
     return prisma.monitoring_devices.findMany({
       where: {
         OR: [
-          { device_name: { contains: query, mode: 'insensitive' } },
-          { facility_name: { contains: query, mode: 'insensitive' } },
-          { model: { contains: query, mode: 'insensitive' } },
-          { utility_type: { equals: query, mode: 'insensitive' } },
-          { id: { contains: query, mode: 'insensitive' } },
+          { device_name: { contains: query } },
+          { facility_name: { contains: query } },
+          { model: { contains: query } },
+          { id: { contains: query } },
         ],
       },
       orderBy: { created_at: 'desc' },

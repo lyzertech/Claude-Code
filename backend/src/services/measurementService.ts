@@ -39,23 +39,6 @@ export class MeasurementService {
     return crypto.createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
   }
 
-  private getBucketExpression(interval: string | undefined): string {
-    const minutes = parseInt(interval?.replace(/[^\d]/g, '') || '15');
-
-    if (minutes % 60 === 0) {
-      // Hourly: e.g., '1h', '60m'
-      const hours = minutes / 60;
-      return `DATE_FORMAT(Timestamp, '%Y-%m-%d %H:00:00') as timestamp_bucket`;
-    }
-    if (minutes % 30 === 0) {
-      // 30-minute intervals
-      return `DATE_FORMAT(Timestamp, CONCAT('%Y-%m-%d %H:', LPAD(FLOOR(MINUTE(Timestamp) / 30) * 30, 2, '0'), ':00:00')) as timestamp_bucket`;
-    }
-    // Default: 10, 15, 5 minute intervals
-    const roundedMinute = Math.round(minutes / 5) * 5;
-    return `DATE_FORMAT(Timestamp, CONCAT('%Y-%m-%d %H:', LPAD(FLOOR(MINUTE(Timestamp) / ${roundedMinute}) * ${roundedMinute}, 2, '0'), ':00:00')) as timestamp_bucket`;
-  }
-
   async getMeasurements(request: MeasurementRequest): Promise<any> {
     const cacheKey = this.generateCacheKey(request);
 
@@ -90,12 +73,10 @@ export class MeasurementService {
     console.log('[Backend Debug] SQL startTime:', startTimeStr)
     console.log('[Backend Debug] SQL endTime:', endTimeStr)
 
-    const escapedColumns = columns.join(', ');
     const escapedDevices = request.device_names.map(d => `'${d}'`).join(', ');
 
     // Group measurements by interval - get exact timestamps at interval boundaries
     const columnsClean = columns.join(', ');
-    const minutes = parseInt(request.interval?.replace(/[^\d]/g, '') || '15');
 
     const query = `
       SELECT
