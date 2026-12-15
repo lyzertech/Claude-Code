@@ -14,6 +14,8 @@ columns = [
     "PF1", "PF2", "PF3", "PF"
 ]
 
+# Reactive Power and Apparent Power are already included in columns
+
 gateways = ["GW-001", "GW-002", "GW-003"]
 devices = ["DEV-A", "DEV-B", "DEV-C", "DEV-D"]
 

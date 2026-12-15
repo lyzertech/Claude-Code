@@ -1,7 +1,7 @@
 import { prisma } from '../utils/prisma.js';
 import crypto from 'crypto';
 
-export type MeasurementType = 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency';
+export type MeasurementType = 'current' | 'ln_voltage' | 'll_voltage' | 'active_power' | 'energy' | 'frequency' | 'reactive_power' | 'apparent_power';
 
 const TYPE_COLUMN_MAPPING: Record<MeasurementType, string[]> = {
   current: ['I1', 'I2', 'I3', 'Iavg_A', 'In'],
@@ -10,6 +10,8 @@ const TYPE_COLUMN_MAPPING: Record<MeasurementType, string[]> = {
   active_power: ['P1', 'P2', 'P3', 'Psum_kW'],
   energy: ['EP_TOTAL_kWh'],
   frequency: ['Freq_Hz'],
+  reactive_power: ['Q1', 'Q2', 'Q3', 'Qsum_kvar'],
+  apparent_power: ['S1', 'S2', 'S3', 'Ssum_kVA'],
 };
 
 // Escape function for MySQL identifiers

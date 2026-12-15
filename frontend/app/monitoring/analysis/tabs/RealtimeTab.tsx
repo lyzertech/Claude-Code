@@ -15,6 +15,8 @@ export type MeasurementType =
   | 'active_power'
   | 'energy'
   | 'frequency'
+  | 'reactive_power'
+  | 'apparent_power'
 
 export interface ChartData {
   timestamps: string[]
@@ -58,6 +60,18 @@ const MEASUREMENT_CONFIG = {
     unit: 'Hz',
     range: 'System',
     color: 'rgba(255, 99, 132, 0.8)',
+  },
+  reactive_power: {
+    label: 'Reactive Power',
+    unit: 'kvar',
+    range: '3-Phase Avg',
+    color: 'rgba(255, 193, 7, 0.8)',
+  },
+  apparent_power: {
+    label: 'Apparent Power',
+    unit: 'kVA',
+    range: '3-Phase Avg',
+    color: 'rgba(156, 39, 176, 0.8)',
   },
 } as const
 
@@ -324,6 +338,8 @@ export default function RealtimeTab({
     | 'active_power'
     | 'energy'
     | 'frequency'
+    | 'reactive_power'
+    | 'apparent_power'
   > = {
     current: 'current',
     ln_voltage: 'ln_voltage',
@@ -331,6 +347,8 @@ export default function RealtimeTab({
     active_power: 'active_power',
     energy: 'energy',
     frequency: 'frequency',
+    reactive_power: 'reactive_power',
+    apparent_power: 'apparent_power',
   }
 
   // Initialize chart on mount
@@ -664,6 +682,10 @@ export default function RealtimeTab({
             return m.active_power?.Psum_kW ?? null
           } else if (measurementType === 'frequency') {
             return m.frequency?.Freq_Hz ?? null
+          } else if (measurementType === 'reactive_power') {
+            return m.reactive_power?.Qsum_kvar ?? null
+          } else if (measurementType === 'apparent_power') {
+            return m.apparent_power?.Ssum_kVA ?? null
           } else {
             return m.energy?.EP_TOTAL_kWh ?? null
           }
@@ -892,6 +914,16 @@ export default function RealtimeTab({
                     { key: 'ln_voltage', label: 'LN Voltage', unit: 'V' },
                     { key: 'll_voltage', label: 'LL Voltage', unit: 'V' },
                     { key: 'active_power', label: 'Active Power', unit: 'kW' },
+                    {
+                      key: 'reactive_power',
+                      label: 'Reactive Power',
+                      unit: 'kvar',
+                    },
+                    {
+                      key: 'apparent_power',
+                      label: 'Apparent Power',
+                      unit: 'kVA',
+                    },
                     { key: 'energy', label: 'Energy', unit: 'kWh' },
                     { key: 'frequency', label: 'Frequency', unit: 'Hz' },
                   ] as const

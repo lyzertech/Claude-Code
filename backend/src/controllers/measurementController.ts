@@ -4,7 +4,7 @@ import { measurementService } from '../services/measurementService.js';
 
 const measurementRequestSchema = z.object({
   device_names: z.array(z.string().min(1)).min(1).max(4),
-  types: z.array(z.enum(['current', 'ln_voltage', 'll_voltage', 'active_power', 'energy', 'frequency'])).min(1),
+  types: z.array(z.enum(['current', 'ln_voltage', 'll_voltage', 'active_power', 'energy', 'frequency', 'reactive_power', 'apparent_power'])).min(1),
   // Allow datetime with or without seconds (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss)
   start_time: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/),
   end_time: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/),
