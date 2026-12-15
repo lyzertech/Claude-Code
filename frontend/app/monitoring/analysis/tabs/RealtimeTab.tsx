@@ -913,6 +913,39 @@ export default function RealtimeTab({
                     { key: 'current', label: 'Current', unit: 'A' },
                     { key: 'ln_voltage', label: 'LN Voltage', unit: 'V' },
                     { key: 'll_voltage', label: 'LL Voltage', unit: 'V' },
+                  ] as const
+                ).map((btn) => (
+                  <button
+                    key={btn.key}
+                    onClick={() => setMeasurementType(btn.key)}
+                    style={{
+                      padding: '0.25rem 0.5rem',
+                      background:
+                        measurementType === btn.key
+                          ? 'var(--accent)'
+                          : 'transparent',
+                      color:
+                        measurementType === btn.key ? '#fff' : 'var(--muted)',
+                      border: 'none',
+                      borderRadius: '2px',
+                      fontSize: '0.7rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+                {/* Divider between LL Voltage and Active Power */}
+                <div
+                  style={{
+                    width: '1px',
+                    height: '48px',
+                    background: '#EF6537',
+                    margin: '0 0.5rem',
+                  }}
+                />
+                {(
+                  [
                     { key: 'active_power', label: 'Active Power', unit: 'kW' },
                     {
                       key: 'reactive_power',
@@ -924,6 +957,39 @@ export default function RealtimeTab({
                       label: 'Apparent Power',
                       unit: 'kVA',
                     },
+                  ] as const
+                ).map((btn) => (
+                  <button
+                    key={btn.key}
+                    onClick={() => setMeasurementType(btn.key)}
+                    style={{
+                      padding: '0.25rem 0.5rem',
+                      background:
+                        measurementType === btn.key
+                          ? 'var(--accent)'
+                          : 'transparent',
+                      color:
+                        measurementType === btn.key ? '#fff' : 'var(--muted)',
+                      border: 'none',
+                      borderRadius: '2px',
+                      fontSize: '0.7rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+                {/* Divider between LL Voltage and Active Power */}
+                <div
+                  style={{
+                    width: '1px',
+                    height: '48px',
+                    background: '#EF6537',
+                    margin: '0 0.5rem',
+                  }}
+                />
+                {(
+                  [
                     { key: 'energy', label: 'Energy', unit: 'kWh' },
                     { key: 'frequency', label: 'Frequency', unit: 'Hz' },
                   ] as const
