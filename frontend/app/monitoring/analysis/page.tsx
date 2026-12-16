@@ -62,7 +62,22 @@ export default function Analysis() {
 
       {activeTab === 'energy' && <EnergyTab />}
 
-      {activeTab === 'table-view' && <TableViewTab />}
+      {activeTab === 'table-view' && (
+        <TableViewTab
+          selectedDevice={selectedDevice}
+          setSelectedDevice={setSelectedDevice}
+          expandedNodes={expandedNodes}
+          setExpandedNodes={setExpandedNodes}
+          dataInterval={dataInterval}
+          setDataInterval={setDataInterval}
+          deviceTree={deviceTree}
+          setDeviceTree={setDeviceTree}
+          loadingTree={loadingTree}
+          setLoadingTree={setLoadingTree}
+          measurementType={measurementType}
+          setMeasurementType={setMeasurementType}
+        />
+      )}
 
       {activeTab === 'heatmap' && <HeatmapTab />}
 
