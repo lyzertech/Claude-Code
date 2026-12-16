@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Segmented } from '@/components/ui'
 import EnergyTab from './tabs/EnergyTab'
-import AccumulativeTab from './tabs/AccumulativeTab'
+import TableViewTab from './tabs/TableViewTab'
 import HeatmapTab from './tabs/HeatmapTab'
 import ScheduleTab from './tabs/ScheduleTab'
 import EnergyFlowTab from './tabs/EnergyFlowTab'
@@ -30,7 +30,7 @@ export default function Analysis() {
           items={[
             { key: 'realtime', label: 'Realtime' },
             { key: 'energy', label: 'Energy' },
-            { key: 'accumulative', label: 'Accumulative' },
+            { key: 'table-view', label: 'Table View' },
             { key: 'heatmap', label: 'Heatmap' },
             { key: 'schedule', label: 'Schedule' },
             { key: 'energy-flow', label: 'Energy Flow' },
@@ -62,7 +62,7 @@ export default function Analysis() {
 
       {activeTab === 'energy' && <EnergyTab />}
 
-      {activeTab === 'accumulative' && <AccumulativeTab />}
+      {activeTab === 'table-view' && <TableViewTab />}
 
       {activeTab === 'heatmap' && <HeatmapTab />}
 

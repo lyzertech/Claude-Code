@@ -2,12 +2,12 @@
 
 import Icon from '@/components/Icon'
 
-export default function AccumulativeTab() {
+export default function TableViewTab() {
   return (
     <section className="card" style={{ '--d': '60ms' } as any}>
       <div className="section-head rv" style={{ '--i': 0 } as any}>
-        <h2 className="card-title">Accumulative</h2>
-        <p className="card-sub">Cumulative energy consumption over time</p>
+        <h2 className="card-title">Table View</h2>
+        <p className="card-sub">Cumulative energy consumption view</p>
       </div>
       <div
         className="rv"
@@ -19,7 +19,7 @@ export default function AccumulativeTab() {
           style={{ opacity: 0.3, marginBottom: '1rem' }}
         />
         <p style={{ color: 'var(--text-2)' }}>
-          Accumulative data will appear here
+          Table View data will appear here
         </p>
       </div>
     </section>

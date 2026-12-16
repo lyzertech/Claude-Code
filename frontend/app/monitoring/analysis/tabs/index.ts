@@ -1,6 +1,6 @@
 export { default as RealtimeTab } from './RealtimeTab'
 export { default as EnergyTab } from './EnergyTab'
-export { default as AccumulativeTab } from './AccumulativeTab'
+export { default as TableViewTab } from './TableViewTab'
 export { default as HeatmapTab } from './HeatmapTab'
 export { default as ScheduleTab } from './ScheduleTab'
 export { default as EnergyFlowTab } from './EnergyFlowTab'
