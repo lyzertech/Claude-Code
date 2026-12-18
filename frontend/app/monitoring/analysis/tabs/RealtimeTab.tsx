@@ -979,7 +979,7 @@ export default function RealtimeTab({
                     {btn.label}
                   </button>
                 ))}
-                {/* Divider between LL Voltage and Active Power */}
+                {/* Divider between Active Power and Energy */}
                 <div
                   style={{
                     width: '1px',

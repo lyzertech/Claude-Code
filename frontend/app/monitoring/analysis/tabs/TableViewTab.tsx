@@ -108,6 +108,7 @@ export default function TableViewTab({
     end: string
   } | null>(null)
   const [activePreset, setActivePreset] = useState('today')
+  const [viewMode, setViewMode] = useState<'normal' | 'latest'>('normal')
 
   // Interval options based on preset
   type IntervalOption = { value: number; label: string }
@@ -266,6 +267,43 @@ export default function TableViewTab({
     }
   }
 
+  // Generate timestamps from now going back 24 hours based on latest measurement
+  const generatePredefinedTimestampsForLatest = (
+    deviceMeasurements: any[],
+    intervalMinutes: number,
+  ): string[] => {
+    if (!deviceMeasurements?.length) return []
+
+    // Sort measurements by timestamp
+    const sorted = [...deviceMeasurements].sort(
+      (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    )
+
+    if (!sorted.length) return []
+
+    // Get the latest timestamp
+    const latestTimestamp = new Date(sorted[sorted.length - 1].timestamp)
+
+    // Calculate start time (24 hours before latest)
+    const startDate = new Date(latestTimestamp.getTime() - 24 * 60 * 60 * 1000)
+
+    const timestamps: string[] = []
+    let currentDate = new Date(startDate)
+
+    while (currentDate <= latestTimestamp) {
+      const year = currentDate.getFullYear()
+      const month = String(currentDate.getMonth() + 1).padStart(2, '0')
+      const day = String(currentDate.getDate()).padStart(2, '0')
+      const hour = String(currentDate.getHours()).padStart(2, '0')
+      const minute = String(currentDate.getMinutes()).padStart(2, '0')
+
+      timestamps.push(`${year}-${month}-${day}T${hour}:${minute}`)
+      currentDate.setTime(currentDate.getTime() + intervalMinutes * 60 * 1000)
+    }
+
+    return timestamps
+  }
+
   // Generate predefined timestamps based on time range and interval
   const generatePredefinedTimestamps = (
     start: string,
@@ -382,11 +420,23 @@ export default function TableViewTab({
 
         const data = await response.json()
 
-        const predefinedTimestamps = generatePredefinedTimestamps(
-          timeRange.start,
-          timeRange.end,
-          dataInterval,
-        )
+        // Get raw measurements for latest mode calculation
+        const rawMeasurements = data.data?.devices?.[0]?.measurements || []
+
+        // Generate timestamps based on view mode
+        let predefinedTimestamps: string[]
+        if (viewMode === 'latest' && rawMeasurements.length > 0) {
+          predefinedTimestamps = generatePredefinedTimestampsForLatest(
+            rawMeasurements,
+            dataInterval
+          )
+        } else {
+          predefinedTimestamps = generatePredefinedTimestamps(
+            timeRange.start,
+            timeRange.end,
+            dataInterval,
+          )
+        }
 
         if (!data.success || !data.data?.devices?.length) {
           if (data.error && !data.success) {
@@ -401,7 +451,7 @@ export default function TableViewTab({
               values: { [measurementType]: null },
             }
           })
-          setTableData(emptyRows)
+          setTableData(viewMode === 'latest' ? emptyRows.filter(() => false) : emptyRows)
           setCurrentValue(0)
           return
         }
@@ -420,7 +470,7 @@ export default function TableViewTab({
               values: { [measurementType]: null },
             }
           })
-          setTableData(emptyRows)
+          setTableData(viewMode === 'latest' ? emptyRows.filter(() => false) : emptyRows)
           setCurrentValue(0)
           return
         }
@@ -487,14 +537,37 @@ export default function TableViewTab({
         })
 
         const hasData = values.some((v) => v !== null)
-        setTableData(rows)
-        setCurrentValue(
-          hasData
-            ? (values.filter((v) => v !== null)[values.length - 1] ?? 0)
-            : 0,
-        )
+
+        if (viewMode === 'latest') {
+          // In latest mode, only show the single most recent row with data
+          const rowsWithData = rows.filter(row => row.values[measurementType] !== null)
+          if (rowsWithData.length > 0) {
+            // Get the latest row (last one in the array, which has the most recent timestamp)
+            const latestRow = rowsWithData[rowsWithData.length - 1]
+            setTableData([latestRow])
+            setCurrentValue(latestRow.values[measurementType] ?? 0)
+          } else {
+            setTableData([])
+            setCurrentValue(0)
+          }
+        } else {
+          setTableData(rows)
+          setCurrentValue(
+            hasData
+              ? (values.filter((v) => v !== null)[values.length - 1] ?? 0)
+              : 0,
+          )
+        }
       } catch (error) {
         console.error('Failed to fetch measurements:', error)
+
+        // For latest mode, return empty without predefined timestamps
+        if (viewMode === 'latest') {
+          setTableData([])
+          setCurrentValue(0)
+          return
+        }
+
         const emptyTimestamps = generatePredefinedTimestamps(
           timeRange?.start || new Date().toISOString(),
           timeRange?.end || new Date().toISOString(),
@@ -515,7 +588,7 @@ export default function TableViewTab({
     }
 
     fetchMeasurements()
-  }, [selectedDevice, measurementType, dataInterval, timeRange])
+  }, [selectedDevice, measurementType, dataInterval, timeRange, viewMode])
 
   const config = MEASUREMENT_CONFIG[measurementType] || MEASUREMENT_CONFIG.current
 
@@ -786,10 +859,61 @@ export default function TableViewTab({
                 ))}
               </div>
 
-              {/* Interval Select */}
+              {/* Interval Select - Hidden in latest mode */}
+              {viewMode === 'normal' && (
+                <select
+                  value={dataInterval}
+                  onChange={(e) => setDataInterval(Number(e.target.value))}
+                  style={{
+                    padding: '0.25rem 0.5rem',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--soft)',
+                    fontSize: '0.75rem',
+                    color: 'var(--ink)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {(
+                    INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']
+                  ).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {/* Date Preset Selector - Hidden in latest mode */}
+              {viewMode === 'normal' && (
+                <select
+                  value={activePreset}
+                  onChange={(e) => setActivePreset(e.target.value)}
+                  style={{
+                    padding: '0.25rem 0.5rem',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--soft)',
+                    fontSize: '0.75rem',
+                    color: 'var(--ink)',
+                    cursor: 'pointer',
+                    marginRight: '0.5rem',
+                  }}
+                >
+                  <option value="today">Today</option>
+                  <option value="yesterday">Yesterday</option>
+                  <option value="this-week">This Week</option>
+                  <option value="this-month">This Month</option>
+                  <option value="last-month">Last Month</option>
+                  <option value="this-year">This Year</option>
+                  <option value="last-year">Last Year</option>
+                </select>
+              )}
+
+              {/* View Mode Toggle - Always visible */}
               <select
-                value={dataInterval}
-                onChange={(e) => setDataInterval(Number(e.target.value))}
+                value={viewMode}
+                onChange={(e) => setViewMode(e.target.value as 'normal' | 'latest')}
                 style={{
                   padding: '0.25rem 0.5rem',
                   borderRadius: '4px',
@@ -800,108 +924,81 @@ export default function TableViewTab({
                   cursor: 'pointer',
                 }}
               >
-                {(
-                  INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']
-                ).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
+                <option value="normal">Normal</option>
+                <option value="latest">Latest Data</option>
               </select>
 
-              {/* Date Preset Selector */}
-              <select
-                value={activePreset}
-                onChange={(e) => setActivePreset(e.target.value)}
-                style={{
-                  padding: '0.25rem 0.5rem',
-                  borderRadius: '4px',
-                  border: '1px solid var(--border)',
-                  background: 'var(--soft)',
-                  fontSize: '0.75rem',
-                  color: 'var(--ink)',
-                  cursor: 'pointer',
-                  marginRight: '0.5rem',
-                }}
-              >
-                <option value="today">Today</option>
-                <option value="yesterday">Yesterday</option>
-                <option value="this-week">This Week</option>
-                <option value="this-month">This Month</option>
-                <option value="last-month">Last Month</option>
-                <option value="this-year">This Year</option>
-                <option value="last-year">Last Year</option>
-              </select>
-
-              {/* Time Range Inputs */}
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '0.5rem',
-                  alignItems: 'center',
-                }}
-              >
+              {/* Time Range Inputs - Hidden in latest mode */}
+              {viewMode === 'normal' && (
                 <div
                   style={{
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
+                    gap: '0.5rem',
+                    alignItems: 'center',
                   }}
                 >
-                  <label
-                    style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
-                  >
-                    Start
-                  </label>
-                  <input
-                    type="date"
-                    value={timeRange?.start?.slice(0, 10) || ''}
-                    onChange={(e) => {
-                      const date = e.target.value
-                      if (date && timeRange) {
-                        setTimeRange({ ...timeRange, start: `${date}T00:00` })
-                      }
-                    }}
+                  <div
                     style={{
-                      padding: '0.25rem',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border)',
-                      fontSize: '0.7rem',
-                      width: '120px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
                     }}
-                  />
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
-                  }}
-                >
-                  <label
-                    style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
                   >
-                    End
-                  </label>
-                  <input
-                    type="date"
-                    value={timeRange?.end?.slice(0, 10) || ''}
-                    onChange={(e) => {
-                      const date = e.target.value
-                      if (date && timeRange) {
-                        setTimeRange({ ...timeRange, end: `${date}T00:00` })
-                      }
-                    }}
+                    <label
+                      style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
+                    >
+                      Start
+                    </label>
+                    <input
+                      type="date"
+                      value={timeRange?.start?.slice(0, 10) || ''}
+                      onChange={(e) => {
+                        const date = e.target.value
+                        if (date && timeRange) {
+                          setTimeRange({ ...timeRange, start: `${date}T00:00` })
+                        }
+                      }}
+                      style={{
+                        padding: '0.25rem',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border)',
+                        fontSize: '0.7rem',
+                        width: '120px',
+                      }}
+                    />
+                  </div>
+                  <div
                     style={{
-                      padding: '0.25rem',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border)',
-                      fontSize: '0.7rem',
-                      width: '120px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
                     }}
-                  />
+                  >
+                    <label
+                      style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
+                    >
+                      End
+                    </label>
+                    <input
+                      type="date"
+                      value={timeRange?.end?.slice(0, 10) || ''}
+                      onChange={(e) => {
+                        const date = e.target.value
+                        if (date && timeRange) {
+                          setTimeRange({ ...timeRange, end: `${date}T00:00` })
+                        }
+                      }}
+                      style={{
+                        padding: '0.25rem',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border)',
+                        fontSize: '0.7rem',
+                        width: '120px',
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </section>
@@ -960,7 +1057,7 @@ export default function TableViewTab({
             >
               <span>{config.range}</span>
               <span>•</span>
-              <span>Showing {tableData.length} rows</span>
+              <span>{viewMode === 'latest' ? 'Latest data' : `Showing ${tableData.length} rows`}</span>
             </div>
 
             {/* Data Table */}
