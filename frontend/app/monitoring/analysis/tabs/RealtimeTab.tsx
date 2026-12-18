@@ -504,9 +504,8 @@ export default function RealtimeTab({
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow' },
-        formatter: (params: any) => {
-          const point = params[0]
-          const ts = timestamps[point.dataIndex]
+        formatter: function(params: any) {
+          const ts = timestamps[params[0].dataIndex]
           const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
           if (!match) return config.label
           const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -514,12 +513,23 @@ export default function RealtimeTab({
           const monthName = months[parseInt(month) - 1]
           const dateStr = `${monthName} ${parseInt(day)}, ${year}`
           const timeStr = `${hour}:${minute}`
-          const value = typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
-          return `<div style="padding: 10px;">
+
+          // Build tooltip for all series (devices)
+          let tooltip = `<div style="padding: 10px;">
             <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px;">${config.label}</div>
-            <div style="font-size: 11px; color: #666; line-height: 1.3;">${timeStr}<br>${dateStr}</div>
-            <div style="font-size: 14px; font-weight: 600; margin-top: 6px; color: #333;">${value} ${config.unit}</div>
-          </div>`
+            <div style="font-size: 11px; color: #666; line-height: 1.3;">${timeStr}<br>${dateStr}</div>`
+
+          params.forEach((param: any, idx: number) => {
+            const deviceName = param.seriesName || selectedDevices[idx] || `Device ${idx + 1}`
+            const color = DEVICE_COLORS[idx % DEVICE_COLORS.length] || '#667eea'
+            const value = typeof param.value === 'number' ? param.value.toFixed(2) : 'N/A'
+            tooltip += `<div style="font-size: 14px; font-weight: 600; margin-top: 6px; color: ${color};">
+              ${deviceName} - ${value} ${config.unit}
+            </div>`
+          })
+
+          tooltip += '</div>'
+          return tooltip
         },
       },
       dataZoom: [
@@ -567,20 +577,13 @@ export default function RealtimeTab({
         symbolSize: 4,
         connectEmpty: false,
         data: s.data,
-        lineStyle: { width: 2, color: DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea' },
-        itemStyle: { color: DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea' },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: (DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea').replace('0.8', '0.3') },
-              { offset: 1, color: (DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea').replace('0.8', '0.05') },
-            ],
-          },
+        lineStyle: {
+          width: 2,
+          color: DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea',
+          opacity: 0.9
+        },
+        itemStyle: {
+          color: DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea'
         },
       })),
     }
