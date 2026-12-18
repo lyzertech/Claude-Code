@@ -20,7 +20,10 @@ export type MeasurementType =
 
 export interface ChartData {
   timestamps: string[]
-  values: (number | null)[]
+  series: Array<{
+    name: string
+    data: (number | null)[]
+  }>
 }
 
 // Chart configuration constants
@@ -75,9 +78,28 @@ const MEASUREMENT_CONFIG = {
   },
 } as const
 
+// Device colors for multi-device selection
+const DEVICE_COLORS = [
+  '#667eea',
+  '#764ba2',
+  '#17a2b8',
+  '#28a745',
+  '#dc3545',
+  '#ffc107',
+  '#17a2b8',
+  '#6f42c1',
+  '#e07b39',
+  '#505050',
+]
+
+interface DeviceInfo {
+  name: string
+  color: string
+}
+
 interface RealtimeTabProps {
-  selectedDevice: string | null
-  setSelectedDevice: (deviceId: string | null) => void
+  selectedDevices: string[]  // Changed: array instead of single
+  setSelectedDevices: (deviceIds: string[]) => void
   expandedNodes: string[]
   setExpandedNodes: (nodes: string[]) => void
   dataInterval: number
@@ -91,8 +113,8 @@ interface RealtimeTabProps {
 }
 
 export default function RealtimeTab({
-  selectedDevice,
-  setSelectedDevice,
+  selectedDevices = [],  // Changed: default to empty array
+  setSelectedDevices,
   expandedNodes,
   setExpandedNodes,
   dataInterval,
@@ -105,7 +127,6 @@ export default function RealtimeTab({
   setMeasurementType,
 }: RealtimeTabProps) {
   // Fetch data from API and build device tree
-  // Hook akan auto-expand facility pertama via callback setExpandedNodes
   useDeviceTree(setLoadingTree, setDeviceTree, setExpandedNodes)
 
   // Chart data state
@@ -116,8 +137,23 @@ export default function RealtimeTab({
     end: string
   } | null>(null)
   const [activePreset, setActivePreset] = useState('today')
+  const [viewMode, setViewMode] = useState<'normal' | 'latest'>('normal')
+  const [deviceInfo, setDeviceInfo] = useState<DeviceInfo[]>([])
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInstance = useRef<echarts.ECharts | null>(null)
+
+  // Get device info with colors
+  useEffect(() => {
+    if (selectedDevices.length === 0) {
+      setDeviceInfo([])
+      return
+    }
+    const info = selectedDevices.map((name, idx) => ({
+      name,
+      color: DEVICE_COLORS[idx % DEVICE_COLORS.length],
+    }))
+    setDeviceInfo(info)
+  }, [selectedDevices])
 
   // Interval options based on preset
   type IntervalOption = { value: number; label: string }
@@ -190,7 +226,6 @@ export default function RealtimeTab({
   // Compute date range based on preset - all times are 00:00
   const computeDateRange = (preset: string): { start: string; end: string } => {
     const now = new Date()
-    // Gunakan timezone lokal untuk menghitung hari ini
     const todayStart = new Date(
       now.getFullYear(),
       now.getMonth(),
@@ -201,7 +236,6 @@ export default function RealtimeTab({
 
     switch (preset) {
       case 'today':
-        // Today: today 00:00 until tomorrow 00:00
         return {
           start: getISODatePart(todayStart),
           end: getISODatePart(tomorrowStart),
@@ -217,10 +251,8 @@ export default function RealtimeTab({
         }
       }
       case 'this-week': {
-        // Week starts from Monday (day 1)
-        const dayOfWeek = now.getDay() // 0 = Sunday, 1 = Monday, etc.
+        const dayOfWeek = now.getDay()
         const monday = new Date(todayStart)
-        // If today is Sunday (0), go back 6 days, else go back to Monday
         if (dayOfWeek === 0) {
           monday.setDate(monday.getDate() - 6)
         } else {
@@ -280,6 +312,39 @@ export default function RealtimeTab({
     }
   }
 
+  // Generate timestamps from now going back 24 hours based on latest measurement
+  const generatePredefinedTimestampsForLatest = (
+    deviceMeasurements: any[],
+    intervalMinutes: number,
+  ): string[] => {
+    if (!deviceMeasurements?.length) return []
+
+    const sorted = [...deviceMeasurements].sort(
+      (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    )
+
+    if (!sorted.length) return []
+
+    const latestTimestamp = new Date(sorted[sorted.length - 1].timestamp)
+    const startDate = new Date(latestTimestamp.getTime() - 24 * 60 * 60 * 1000)
+
+    const timestamps: string[] = []
+    let currentDate = new Date(startDate)
+
+    while (currentDate <= latestTimestamp) {
+      const year = currentDate.getFullYear()
+      const month = String(currentDate.getMonth() + 1).padStart(2, '0')
+      const day = String(currentDate.getDate()).padStart(2, '0')
+      const hour = String(currentDate.getHours()).padStart(2, '0')
+      const minute = String(currentDate.getMinutes()).padStart(2, '0')
+
+      timestamps.push(`${year}-${month}-${day}T${hour}:${minute}`)
+      currentDate.setTime(currentDate.getTime() + intervalMinutes * 60 * 1000)
+    }
+
+    return timestamps
+  }
+
   // Generate predefined timestamps based on time range and interval
   const generatePredefinedTimestamps = (
     start: string,
@@ -288,18 +353,14 @@ export default function RealtimeTab({
   ): string[] => {
     const timestamps: string[] = []
 
-    // Parse start and end as LOCAL time (not UTC)
-    // start format: "YYYY-MM-DDTHH:mm" (e.g., "2026-12-05T00:00")
     const [startDateStr, startTimeStr] = start.split('T')
     const [endDateStr, endTimeStr] = end.split('T')
 
     const parseToLocalDate = (dateStr: string, timeStr?: string): Date => {
       const [year, month, day] = dateStr.split('-').map(Number)
-      // timeStr format: "HH:mm" or undefined
       const [hour = 0, minute = 0] = timeStr
         ? timeStr.split(':').map(Number)
         : [0, 0]
-      // Create date in LOCAL timezone
       return new Date(year, month - 1, day, hour, minute, 0, 0)
     }
 
@@ -309,7 +370,6 @@ export default function RealtimeTab({
     const intervalMs = intervalMinutes * 60 * 1000
 
     while (currentDate < endDate) {
-      // Format back to YYYY-MM-DDTHH:mm format (local time) - matches input format
       const year = currentDate.getFullYear()
       const month = String(currentDate.getMonth() + 1).padStart(2, '0')
       const day = String(currentDate.getDate()).padStart(2, '0')
@@ -401,55 +461,32 @@ export default function RealtimeTab({
   useEffect(() => {
     if (!chartInstance.current || !chartData) return
 
-    // Reset chart to trigger animation from scratch
     const chart = chartInstance.current
     chart.clear()
 
-    const values = chartData.values || []
     const timestamps = chartData.timestamps
     const config = MEASUREMENT_CONFIG[measurementType]
 
-    // Calculate Y-Axis range with margin (±10% from data range, rounded)
-    const numericValues = values.filter((v): v is number => v !== null)
-    if (numericValues.length === 0) {
-      // Default range if no data
-      var yMin = 0
-      var yMax = 100
-    } else {
-      const dataMin = Math.min(...numericValues)
-      const dataMax = Math.max(...numericValues)
+    // Calculate Y-Axis range across all series
+    const allValues = chartData.series.flatMap(s => s.data.filter(v => v !== null) as number[])
+    let yMin = 0
+    let yMax = 100
+
+    if (allValues.length > 0) {
+      const dataMin = Math.min(...allValues)
+      const dataMax = Math.max(...allValues)
       const range = dataMax - dataMin
-      const margin = range * 0.1 // 10% margin
-      const rawMin = dataMin - margin
-      const rawMax = dataMax + margin
-      var yMin = Math.max(0, Math.floor(rawMin)) // Round down to nearest integer
-      var yMax = Math.ceil(rawMax) // Round up to nearest integer
+      const margin = range * 0.1
+      yMin = Math.max(0, Math.floor(dataMin - margin))
+      yMax = Math.ceil(dataMax + margin)
     }
 
-    // Format timestamps for display with 2-line format:
-    // Line 1: HH:mm
-    // Line 2: Month DD, YYYY (e.g., Dec 30, 2026)
+    // Format timestamps for display
     const displayTimestamps = timestamps.map((ts: string) => {
-      // Parse ISO timestamp without timezone conversion
-      const match = ts.match(
-        /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/,
-      )
+      const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
       if (!match) return ts
       const [, year, month, day, hour, minute] = match
-      const months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ]
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
       const monthName = months[parseInt(month) - 1]
       const dateStr = `${monthName} ${parseInt(day)}, ${year}`
       const timeStr = `${hour}:${minute}`
@@ -470,30 +507,14 @@ export default function RealtimeTab({
         formatter: (params: any) => {
           const point = params[0]
           const ts = timestamps[point.dataIndex]
-          const match = ts.match(
-            /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/,
-          )
+          const match = ts.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
           if (!match) return config.label
-          const months = [
-            'Jan',
-            'Feb',
-            'Mar',
-            'Apr',
-            'May',
-            'Jun',
-            'Jul',
-            'Aug',
-            'Sep',
-            'Oct',
-            'Nov',
-            'Dec',
-          ]
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
           const [, year, month, day, hour, minute] = match
           const monthName = months[parseInt(month) - 1]
           const dateStr = `${monthName} ${parseInt(day)}, ${year}`
           const timeStr = `${hour}:${minute}`
-          const value =
-            typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
+          const value = typeof point.value === 'number' ? point.value.toFixed(2) : 'N/A'
           return `<div style="padding: 10px;">
             <div style="font-size: 13px; font-weight: 500; margin-bottom: 6px;">${config.label}</div>
             <div style="font-size: 11px; color: #666; line-height: 1.3;">${timeStr}<br>${dateStr}</div>
@@ -509,13 +530,8 @@ export default function RealtimeTab({
           end: 100,
           bottom: 10,
           height: 30,
-          handleStyle: {
-            color: '#666',
-          },
-          textStyle: {
-            fontSize: 11,
-            color: '#999',
-          },
+          handleStyle: { color: '#666' },
+          textStyle: { fontSize: 11, color: '#999' },
         },
         {
           type: 'inside',
@@ -527,12 +543,7 @@ export default function RealtimeTab({
       xAxis: {
         type: 'category',
         show: true,
-        axisLabel: {
-          show: true,
-          margin: 14,
-          fontSize: 11,
-          color: '#666',
-        },
+        axisLabel: { show: true, margin: 14, fontSize: 11, color: '#666' },
         axisLine: { show: false },
         axisTick: { show: false },
         data: displayTimestamps,
@@ -542,132 +553,117 @@ export default function RealtimeTab({
         show: true,
         min: yMin,
         max: yMax,
-        axisLabel: {
-          formatter: '{value}' as any,
-          color: '#666',
-          fontSize: 11,
-        },
+        axisLabel: { formatter: '{value}' as any, color: '#666', fontSize: 11 },
         splitNumber: 5,
         axisLine: { show: false },
         axisTick: { show: false },
       },
-      series: [
-        {
-          name: config.label,
-          type: 'line',
-          smooth: true,
-          showSymbol: true,
-          symbol: 'circle',
-          symbolSize: 4,
-          connectEmpty: false, // Show gaps in the line where data is null
-          data: values,
-          lineStyle: { width: 2, color: config.color },
-          itemStyle: { color: config.color },
-          areaStyle: {
-            color: {
-              type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                { offset: 0, color: config.color.replace('0.8', '0.3') },
-                { offset: 1, color: config.color.replace('0.8', '0.05') },
-              ],
-            },
+      series: chartData.series.map(s => ({
+        name: s.name,
+        type: 'line',
+        smooth: true,
+        showSymbol: true,
+        symbol: 'circle',
+        symbolSize: 4,
+        connectEmpty: false,
+        data: s.data,
+        lineStyle: { width: 2, color: DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea' },
+        itemStyle: { color: DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: (DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea').replace('0.8', '0.3') },
+              { offset: 1, color: (DEVICE_COLORS[selectedDevices.indexOf(s.name) % DEVICE_COLORS.length] || '#667eea').replace('0.8', '0.05') },
+            ],
           },
         },
-      ] as any,
+      })),
     }
 
     chartInstance.current?.setOption(option)
-  }, [chartData, measurementType, dataInterval])
+  }, [chartData, measurementType, dataInterval, selectedDevices])
 
   // Fetch measurements data from API
   useEffect(() => {
-    if (!selectedDevice || !timeRange) return
+    // Require at least one device selected
+    if (!timeRange || selectedDevices.length === 0) return
 
     const fetchMeasurements = async () => {
-      if (!selectedDevice || !timeRange) return
+      if (!timeRange || selectedDevices.length === 0) return
 
       try {
         const apiType = measurementApiMap[measurementType]
 
-        // Debug: validate apiType
         if (!apiType) {
           throw new Error(
             `Invalid measurementType: ${measurementType}. API type not found in mapping.`,
           )
         }
 
-        // Format datetime - treat as local time (WIB/UTC+7)
-        // Input format: YYYY-MM-DDTHH:mm -> send to backend as local time
-        // Backend will handle timezone conversion
         const startTime = timeRange?.start || ''
         const endTime = timeRange?.end || ''
 
-        const requestBody = {
-          device_names: [selectedDevice],
-          types: [apiType],
-          start_time: startTime,
-          end_time: endTime,
-          interval: `${dataInterval}m`,
-        }
-
+        // Fetch data for all selected devices
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/measurements`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
+            body: JSON.stringify({
+              device_names: selectedDevices,
+              types: [apiType],
+              start_time: startTime,
+              end_time: endTime,
+              interval: `${dataInterval}m`,
+            }),
           },
         )
 
         const data = await response.json()
 
-        // Always generate predefined timestamps for X-axis
-        const predefinedTimestamps = generatePredefinedTimestamps(
-          timeRange.start,
-          timeRange.end,
-          dataInterval,
-        )
+        // Get raw measurements for latest mode calculation
+        const rawMeasurements = data.data?.devices?.flatMap((d: any) => d.measurements || []) || []
 
-        // Handle API error or no data - show empty chart with predefined timestamps
+        // Generate timestamps based on view mode
+        let predefinedTimestamps: string[]
+        if (viewMode === 'latest' && rawMeasurements.length > 0) {
+          predefinedTimestamps = generatePredefinedTimestampsForLatest(
+            rawMeasurements,
+            dataInterval
+          )
+        } else {
+          predefinedTimestamps = generatePredefinedTimestamps(
+            timeRange.start,
+            timeRange.end,
+            dataInterval,
+          )
+        }
+
+        // Handle API error or no data
         if (!data.success || !data.data?.devices?.length) {
-          // Only log error if there's an actual error message (not just no data)
           if (data.error && !data.success) {
             console.error('Failed to fetch measurements:', data.error)
           }
-          const emptyValues = predefinedTimestamps.map(() => null)
-          setChartData({
-            timestamps: predefinedTimestamps,
-            values: emptyValues,
-          })
+
+          if (viewMode === 'latest') {
+            setChartData({ timestamps: [], series: [] })
+            setCurrentValue(0)
+            return
+          }
+
+          const emptySeries = selectedDevices.map(device => ({
+            name: device,
+            data: predefinedTimestamps.map(() => null)
+          }))
+          setChartData({ timestamps: predefinedTimestamps, series: emptySeries })
           setCurrentValue(0)
           return
         }
-
-        // Process response data from measurement API
-        const device = data.data.devices?.find(
-          (d: any) => d.device_name === selectedDevice,
-        )
-
-        // If device not found but we have other devices, use predefined timestamps with nulls
-        if (!device) {
-          const emptyValues = predefinedTimestamps.map(() => null)
-          setChartData({
-            timestamps: predefinedTimestamps,
-            values: emptyValues,
-          })
-          setCurrentValue(0)
-          return
-        }
-
-        // Create a map of measurement data for quick lookup (indexed by timestamp)
-        const measurementMap = new Map<string, any>()
-        device.measurements.forEach((m: any) => {
-          measurementMap.set(m.timestamp, m)
-        })
 
         // Helper function to get value based on measurement type
         const getMeasurementValue = (m: any): number | null => {
@@ -691,61 +687,94 @@ export default function RealtimeTab({
           }
         }
 
-        // Build chart data: merge predefined timestamps with available measurements
-        // Match by finding closest measurement within a small tolerance
-        const values: (number | null)[] = []
-        const TOLERANCE_MS = dataInterval * 60 * 1000 // Allow within interval
+        // Build chart data for all selected devices
+        const toleranceMs = dataInterval * 60 * 1000
 
-        predefinedTimestamps.forEach((ts) => {
-          const targetDate = new Date(ts).getTime()
+        const series = selectedDevices.map(deviceName => {
+          const device = data.data.devices?.find((d: any) => d.device_name === deviceName)
+          const measurements = device?.measurements || []
 
-          // Find measurement with timestamp closest to our predefined timestamp
-          let closestMeasurement: any = null
-          let closestDiff = Infinity
+          const values: (number | null)[] = []
 
-          device.measurements.forEach((m: any) => {
-            const mTime = new Date(m.timestamp).getTime()
-            const diff = Math.abs(mTime - targetDate)
+          predefinedTimestamps.forEach(ts => {
+            const targetDate = new Date(ts).getTime()
 
-            if (diff < closestDiff && diff <= TOLERANCE_MS) {
-              closestDiff = diff
-              closestMeasurement = m
+            // Find measurement closest to our predefined timestamp
+            let closestMeasurement: any = null
+            let closestDiff = Infinity
+
+            measurements.forEach((m: any) => {
+              const mTime = new Date(m.timestamp).getTime()
+              const diff = Math.abs(mTime - targetDate)
+
+              if (diff < closestDiff && diff <= toleranceMs) {
+                closestDiff = diff
+                closestMeasurement = m
+              }
+            })
+
+            values.push(closestMeasurement ? getMeasurementValue(closestMeasurement) : null)
+          })
+
+          return { name: deviceName, data: values }
+        })
+
+        // Calculate current value (average across all selected devices or last one)
+        const allValues = series.flatMap(s => s.data.filter(v => v !== null) as number[])
+        const hasData = allValues.length > 0
+
+        if (viewMode === 'latest') {
+          // In latest mode, filter out rows where all devices have null
+          const filteredTimestamps: string[] = []
+          const filteredSeries = series.map(s => ({ name: s.name, data: [] as (number | null)[] }))
+
+          predefinedTimestamps.forEach((ts, idx) => {
+            const hasAnyData = series.some(s => s.data[idx] !== null)
+            if (hasAnyData) {
+              filteredTimestamps.push(ts)
+              series.forEach((s, sidx) => {
+                filteredSeries[sidx].data.push(s.data[idx])
+              })
             }
           })
 
-          if (closestMeasurement) {
-            const value = getMeasurementValue(closestMeasurement)
-            values.push(value)
-          } else {
-            // No data for this timestamp - show as gap (null)
-            values.push(null)
-          }
-        })
-
-        // Check if we have any data values
-        const hasData = values.some((v) => v !== null)
-        setChartData({ timestamps: predefinedTimestamps, values })
-        setCurrentValue(
-          hasData
-            ? (values.filter((v) => v !== null)[values.length - 1] ?? 0)
-            : 0,
-        )
+          const finalSeries = filteredSeries
+          setChartData({
+            timestamps: filteredTimestamps,
+            series: finalSeries
+          })
+          setCurrentValue(hasData ? (allValues[allValues.length - 1] ?? 0) : 0)
+        } else {
+          setChartData({ timestamps: predefinedTimestamps, series })
+          setCurrentValue(
+            hasData ? (allValues[allValues.length - 1] ?? 0) : 0
+          )
+        }
       } catch (error) {
         console.error('Failed to fetch measurements:', error)
-        // Show empty chart with predefined timestamps on error
+
+        if (viewMode === 'latest') {
+          setChartData({ timestamps: [], series: [] })
+          setCurrentValue(0)
+          return
+        }
+
         const emptyTimestamps = generatePredefinedTimestamps(
           timeRange?.start || new Date().toISOString(),
           timeRange?.end || new Date().toISOString(),
           dataInterval,
         )
-        const emptyValues = emptyTimestamps.map(() => null)
-        setChartData({ timestamps: emptyTimestamps, values: emptyValues })
+        const emptySeries = selectedDevices.map(device => ({
+          name: device,
+          data: emptyTimestamps.map(() => null)
+        }))
+        setChartData({ timestamps: emptyTimestamps, series: emptySeries })
         setCurrentValue(0)
       }
     }
 
     fetchMeasurements()
-  }, [selectedDevice, measurementType, dataInterval, timeRange])
+  }, [selectedDevices, measurementType, dataInterval, timeRange, viewMode])
 
   const config = MEASUREMENT_CONFIG[measurementType]
 
@@ -780,6 +809,17 @@ export default function RealtimeTab({
               Devices
             </h3>
           </div>
+          {selectedDevices.length === 0 && (
+            <div
+              style={{
+                fontSize: '0.8125rem',
+                color: 'var(--muted)',
+                marginBottom: '0.5rem',
+              }}
+            >
+              Click on devices to select them
+            </div>
+          )}
           <div
             style={{
               fontSize: '0.6875rem',
@@ -828,8 +868,8 @@ export default function RealtimeTab({
               <DeviceTreeNode
                 key={node.id}
                 node={node}
-                selectedDevice={selectedDevice}
-                setSelectedDevice={setSelectedDevice}
+                selectedDevices={selectedDevices}
+                setSelectedDevices={setSelectedDevices}
                 expandedNodes={expandedNodes}
                 setExpandedNodes={setExpandedNodes}
               />
@@ -879,10 +919,9 @@ export default function RealtimeTab({
                     color: 'var(--ink)',
                   }}
                 >
-                  {deviceTree
-                    .flatMap((f) => f.children || [])
-                    .find((d) => d.deviceId === selectedDevice)?.name ||
-                    'Select Device'}
+                  {selectedDevices.length === 0
+                    ? 'Select Device'
+                    : selectedDevices.join(', ')}
                 </div>
                 <div
                   style={{
@@ -979,7 +1018,7 @@ export default function RealtimeTab({
                     {btn.label}
                   </button>
                 ))}
-                {/* Divider between Active Power and Energy */}
+                {/* Divider between LL Voltage and Active Power */}
                 <div
                   style={{
                     width: '1px',
@@ -1016,33 +1055,61 @@ export default function RealtimeTab({
                 ))}
               </div>
 
-              {/* Interval Select */}
-              <select
-                value={dataInterval}
-                onChange={(e) => setDataInterval(Number(e.target.value))}
-                style={{
-                  padding: '0.25rem 0.5rem',
-                  borderRadius: '4px',
-                  border: '1px solid var(--border)',
-                  background: 'var(--soft)',
-                  fontSize: '0.75rem',
-                  color: 'var(--ink)',
-                  cursor: 'pointer',
-                }}
-              >
-                {(
-                  INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']
-                ).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              {/* Interval Select - Hidden in latest mode */}
+              {viewMode === 'normal' && (
+                <select
+                  value={dataInterval}
+                  onChange={(e) => setDataInterval(Number(e.target.value))}
+                  style={{
+                    padding: '0.25rem 0.5rem',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--soft)',
+                    fontSize: '0.75rem',
+                    color: 'var(--ink)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {(
+                    INTERVAL_OPTIONS[activePreset] || INTERVAL_OPTIONS['today']
+                  ).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               {/* Date Preset Selector - Like Interval Select */}
+              {viewMode === 'normal' && (
+                <select
+                  value={activePreset}
+                  onChange={(e) => setActivePreset(e.target.value)}
+                  style={{
+                    padding: '0.25rem 0.5rem',
+                    borderRadius: '4px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--soft)',
+                    fontSize: '0.75rem',
+                    color: 'var(--ink)',
+                    cursor: 'pointer',
+                    marginRight: '0.5rem',
+                  }}
+                >
+                  <option value="today">Today</option>
+                  <option value="yesterday">Yesterday</option>
+                  <option value="this-week">This Week</option>
+                  <option value="this-month">This Month</option>
+                  <option value="last-month">Last Month</option>
+                  <option value="this-year">This Year</option>
+                  <option value="last-year">Last Year</option>
+                </select>
+              )}
+
+              {/* View Mode Toggle - Always visible */}
               <select
-                value={activePreset}
-                onChange={(e) => setActivePreset(e.target.value)}
+                value={viewMode}
+                onChange={(e) => setViewMode(e.target.value as 'normal' | 'latest')}
                 style={{
                   padding: '0.25rem 0.5rem',
                   borderRadius: '4px',
@@ -1051,87 +1118,83 @@ export default function RealtimeTab({
                   fontSize: '0.75rem',
                   color: 'var(--ink)',
                   cursor: 'pointer',
-                  marginRight: '0.5rem',
                 }}
               >
-                <option value="today">Today</option>
-                <option value="yesterday">Yesterday</option>
-                <option value="this-week">This Week</option>
-                <option value="this-month">This Month</option>
-                <option value="last-month">Last Month</option>
-                <option value="this-year">This Year</option>
-                <option value="last-year">Last Year</option>
+                <option value="normal">Normal</option>
+                <option value="latest">Latest Data</option>
               </select>
 
-              {/* Time Range Inputs */}
-              <div
-                style={{
-                  display: 'flex',
-                  gap: '0.5rem',
-                  alignItems: 'center',
-                }}
-              >
+              {/* Time Range Inputs - Hidden in latest mode */}
+              {viewMode === 'normal' && (
                 <div
                   style={{
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
+                    gap: '0.5rem',
+                    alignItems: 'center',
                   }}
                 >
-                  <label
-                    style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
-                  >
-                    Start
-                  </label>
-                  <input
-                    type="date"
-                    value={timeRange?.start?.slice(0, 10) || ''}
-                    onChange={(e) => {
-                      const date = e.target.value
-                      if (date && timeRange) {
-                        setTimeRange({ ...timeRange, start: `${date}T00:00` })
-                      }
-                    }}
+                  <div
                     style={{
-                      padding: '0.25rem',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border)',
-                      fontSize: '0.7rem',
-                      width: '120px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
                     }}
-                  />
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
-                  }}
-                >
-                  <label
-                    style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
                   >
-                    End
-                  </label>
-                  <input
-                    type="date"
-                    value={timeRange?.end?.slice(0, 10) || ''}
-                    onChange={(e) => {
-                      const date = e.target.value
-                      if (date && timeRange) {
-                        setTimeRange({ ...timeRange, end: `${date}T00:00` })
-                      }
-                    }}
+                    <label
+                      style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
+                    >
+                      Start
+                    </label>
+                    <input
+                      type="date"
+                      value={timeRange?.start?.slice(0, 10) || ''}
+                      onChange={(e) => {
+                        const date = e.target.value
+                        if (date && timeRange) {
+                          setTimeRange({ ...timeRange, start: `${date}T00:00` })
+                        }
+                      }}
+                      style={{
+                        padding: '0.25rem',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border)',
+                        fontSize: '0.7rem',
+                        width: '120px',
+                      }}
+                    />
+                  </div>
+                  <div
                     style={{
-                      padding: '0.25rem',
-                      borderRadius: '4px',
-                      border: '1px solid var(--border)',
-                      fontSize: '0.7rem',
-                      width: '120px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
                     }}
-                  />
+                  >
+                    <label
+                      style={{ fontSize: '0.625rem', color: 'var(--muted)' }}
+                    >
+                      End
+                    </label>
+                    <input
+                      type="date"
+                      value={timeRange?.end?.slice(0, 10) || ''}
+                      onChange={(e) => {
+                        const date = e.target.value
+                        if (date && timeRange) {
+                          setTimeRange({ ...timeRange, end: `${date}T00:00` })
+                        }
+                      }}
+                      style={{
+                        padding: '0.25rem',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border)',
+                        fontSize: '0.7rem',
+                        width: '120px',
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </section>
@@ -1155,6 +1218,11 @@ export default function RealtimeTab({
                 }}
               >
                 {config.label}
+                {selectedDevices.length > 1 && (
+                  <span style={{ fontSize: '0.625rem', opacity: 0.7 }}>
+                    ({selectedDevices.length} devices)
+                  </span>
+                )}
               </div>
               <div
                 style={{

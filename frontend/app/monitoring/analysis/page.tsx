@@ -16,7 +16,7 @@ import type { TreeNode } from '@/app/monitoring/analysis/components/monitoring-t
 
 export default function Analysis() {
   const [activeTab, setActiveTab] = useState('realtime')
-  const [selectedDevice, setSelectedDevice] = useState<string | null>(null)
+  const [selectedDevices, setSelectedDevices] = useState<string[]>([])  // Changed: array for multi-select
   const [expandedNodes, setExpandedNodes] = useState<string[]>([])
   const [dataInterval, setDataInterval] = useState(15)
   const [measurementType, setMeasurementType] = useState<MeasurementType>('current')
@@ -45,8 +45,8 @@ export default function Analysis() {
 
       {activeTab === 'realtime' && (
         <RealtimeTab
-          selectedDevice={selectedDevice}
-          setSelectedDevice={setSelectedDevice}
+          selectedDevices={selectedDevices}  // Changed: array
+          setSelectedDevices={setSelectedDevices}  // Changed: array setter
           expandedNodes={expandedNodes}
           setExpandedNodes={setExpandedNodes}
           dataInterval={dataInterval}
@@ -64,8 +64,8 @@ export default function Analysis() {
 
       {activeTab === 'table-view' && (
         <TableViewTab
-          selectedDevice={selectedDevice}
-          setSelectedDevice={setSelectedDevice}
+          selectedDevices={selectedDevices}  // Changed: array
+          setSelectedDevices={setSelectedDevices}  // Changed: array setter
           expandedNodes={expandedNodes}
           setExpandedNodes={setExpandedNodes}
           dataInterval={dataInterval}

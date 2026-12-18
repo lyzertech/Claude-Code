@@ -3,18 +3,21 @@
 import Icon from '@/components/Icon'
 import { TreeNode } from './monitoring-types'
 
+// API limit - max 4 devices per request
+const MAX_DEVICES = 4
+
 interface DeviceTreeNodeProps {
   node: TreeNode
-  selectedDevice: string | null
-  setSelectedDevice: (deviceId: string | null) => void
+  selectedDevices: string[]
+  setSelectedDevices: (deviceIds: string[]) => void
   expandedNodes: string[]
   setExpandedNodes: (nodes: string[]) => void
 }
 
 export function DeviceTreeNode({
   node,
-  selectedDevice,
-  setSelectedDevice,
+  selectedDevices,
+  setSelectedDevices,
   expandedNodes,
   setExpandedNodes,
 }: DeviceTreeNodeProps) {
@@ -27,15 +30,61 @@ export function DeviceTreeNode({
     setExpandedNodes(newExpanded)
   }
 
+  const toggleDevice = (deviceName: string) => {
+    const isSelected = selectedDevices.includes(deviceName)
+
+    if (isSelected) {
+      // Remove device
+      const newSelected = selectedDevices.filter((id) => id !== deviceName)
+      setSelectedDevices(newSelected)
+    } else if (selectedDevices.length < MAX_DEVICES) {
+      // Add device (if under limit)
+      const newSelected = [...selectedDevices, deviceName]
+      setSelectedDevices(newSelected)
+    } else {
+      // Show limit message
+      alert(`Maximum ${MAX_DEVICES} devices can be selected at once`)
+    }
+  }
+
   const isDevice = node.type === 'device'
-  const isSelected = node.name === selectedDevice
+  const isSelected = isDevice && selectedDevices.includes(node.name)
   const isFacility = node.type === 'facility'
+
+  // Check if facility contains any selected devices
+  const getSelectedDeviceNames = (facilityNode: TreeNode): string[] => {
+    if (!facilityNode.children) return []
+    const names: string[] = []
+    facilityNode.children.forEach((child) => {
+      if (child.type === 'device' && selectedDevices.includes(child.name)) {
+        names.push(child.name)
+      }
+      if (child.type === 'facility') {
+        names.push(...getSelectedDeviceNames(child))
+      }
+    })
+    return names
+  }
+  const hasSelectedDevices = isFacility && getSelectedDeviceNames(node).length > 0
+  const selectedCount = isFacility ? getSelectedDeviceNames(node).length : (isSelected ? 1 : 0)
+
+  // Safely get device index for color
+  const getDeviceColor = (deviceName: string): string => {
+    const idx = selectedDevices.indexOf(deviceName)
+    if (idx >= 0 && idx < DEVICE_COLORS.length) {
+      return DEVICE_COLORS[idx]
+    }
+    // Generate a deterministic color from hash for overflow
+    const hash = deviceName.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
+    const hue = hash % 360
+    return `hsl(${hue}, 70%, 50%)`
+  }
 
   // Check if facility contains the selected device
   const containsSelectedDevice = (facilityNode: TreeNode): boolean => {
     if (!facilityNode.children) return false
     return facilityNode.children.some((child) => {
-      if (child.type === 'device' && child.name === selectedDevice) {
+      if (child.type === 'device' && selectedDevices.includes(child.name)) {
         return true
       }
       if (child.type === 'facility') {
@@ -50,7 +99,7 @@ export function DeviceTreeNode({
     return (
       <button
         type="button"
-        onClick={() => node.name && setSelectedDevice(node.name)}
+        onClick={() => node.name && toggleDevice(node.name)}
         style={{
           width: '100%',
           display: 'flex',
@@ -116,6 +165,29 @@ export function DeviceTreeNode({
         >
           {node.name}
         </span>
+        {selectedDevices.length > 1 && (
+          <span
+            style={{
+              fontSize: '0.625rem',
+              background: selectedDevices.length >= MAX_DEVICES ? '#dc3545' : 'var(--accent)',
+              color: '#fff',
+              padding: '0.125rem 0.375rem',
+              borderRadius: '4px',
+              flexShrink: 0,
+            }}
+            title={selectedDevices.length >= MAX_DEVICES ? `Max ${MAX_DEVICES} devices` : ''}
+          >
+            {selectedCount}
+          </span>
+        )}
+        {selectedDevices.length >= MAX_DEVICES && isSelected && (
+          <Icon
+            name="info"
+            size={10}
+            style={{ color: '#dc3545', flexShrink: 0, marginLeft: '0.25rem' }}
+            title={`Maximum ${MAX_DEVICES} devices`}
+          />
+        )}
         <div
           style={{
             width: '6px',
@@ -220,7 +292,7 @@ export function DeviceTreeNode({
               flexShrink: 0,
             }}
           >
-            {node.children.length}
+            {selectedCount > 0 ? `${selectedCount}/${node.children.length}` : node.children.length}
           </span>
         )}
       </button>
@@ -251,8 +323,8 @@ export function DeviceTreeNode({
               />
               <DeviceTreeNode
                 node={child}
-                selectedDevice={selectedDevice}
-                setSelectedDevice={setSelectedDevice}
+                selectedDevices={selectedDevices}
+                setSelectedDevices={setSelectedDevices}
                 expandedNodes={expandedNodes}
                 setExpandedNodes={setExpandedNodes}
               />

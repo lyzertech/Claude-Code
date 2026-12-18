@@ -21,7 +21,7 @@ export interface TableRow {
   timestamp: string
   formattedTime: string
   formattedDate: string
-  values: Record<string, number | null>
+  values: Record<string, number | null>  // Changed: key is device name
 }
 
 // Table configuration constants
@@ -68,9 +68,28 @@ const MEASUREMENT_CONFIG = {
   },
 } as const
 
+// Device colors for multi-device selection
+const DEVICE_COLORS = [
+  '#667eea',
+  '#764ba2',
+  '#17a2b8',
+  '#28a745',
+  '#dc3545',
+  '#ffc107',
+  '#17a2b8',
+  '#6f42c1',
+  '#e07b39',
+  '#505050',
+]
+
+interface DeviceInfo {
+  name: string
+  color: string
+}
+
 interface TableViewTabProps {
-  selectedDevice: string | null
-  setSelectedDevice: (deviceId: string | null) => void
+  selectedDevices: string[]  // Changed: array instead of single
+  setSelectedDevices: (deviceIds: string[]) => void
   expandedNodes: string[]
   setExpandedNodes: (nodes: string[]) => void
   dataInterval: number
@@ -84,8 +103,8 @@ interface TableViewTabProps {
 }
 
 export default function TableViewTab({
-  selectedDevice,
-  setSelectedDevice,
+  selectedDevices = [],  // Changed: default to empty array
+  setSelectedDevices,
   expandedNodes,
   setExpandedNodes,
   dataInterval,
@@ -109,6 +128,20 @@ export default function TableViewTab({
   } | null>(null)
   const [activePreset, setActivePreset] = useState('today')
   const [viewMode, setViewMode] = useState<'normal' | 'latest'>('normal')
+  const [deviceInfo, setDeviceInfo] = useState<DeviceInfo[]>([])
+
+  // Get device info with colors
+  useEffect(() => {
+    if (selectedDevices.length === 0) {
+      setDeviceInfo([])
+      return
+    }
+    const info = selectedDevices.map((name, idx) => ({
+      name,
+      color: DEVICE_COLORS[idx % DEVICE_COLORS.length],
+    }))
+    setDeviceInfo(info)
+  }, [selectedDevices])
 
   // Interval options based on preset
   type IntervalOption = { value: number; label: string }
@@ -274,17 +307,13 @@ export default function TableViewTab({
   ): string[] => {
     if (!deviceMeasurements?.length) return []
 
-    // Sort measurements by timestamp
     const sorted = [...deviceMeasurements].sort(
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     )
 
     if (!sorted.length) return []
 
-    // Get the latest timestamp
     const latestTimestamp = new Date(sorted[sorted.length - 1].timestamp)
-
-    // Calculate start time (24 hours before latest)
     const startDate = new Date(latestTimestamp.getTime() - 24 * 60 * 60 * 1000)
 
     const timestamps: string[] = []
@@ -384,10 +413,11 @@ export default function TableViewTab({
 
   // Fetch measurements data from API
   useEffect(() => {
-    if (!selectedDevice || !timeRange) return
+    // Require at least one device selected
+    if (!timeRange || selectedDevices.length === 0) return
 
     const fetchMeasurements = async () => {
-      if (!selectedDevice || !timeRange) return
+      if (!timeRange || selectedDevices.length === 0) return
 
       try {
         const apiType = measurementApiMap[measurementType]
@@ -401,27 +431,26 @@ export default function TableViewTab({
         const startTime = timeRange?.start || ''
         const endTime = timeRange?.end || ''
 
-        const requestBody = {
-          device_names: [selectedDevice],
-          types: [apiType],
-          start_time: startTime,
-          end_time: endTime,
-          interval: `${dataInterval}m`,
-        }
-
+        // Fetch data for all selected devices
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/monitoring/measurements`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
+            body: JSON.stringify({
+              device_names: selectedDevices,
+              types: [apiType],
+              start_time: startTime,
+              end_time: endTime,
+              interval: `${dataInterval}m`,
+            }),
           },
         )
 
         const data = await response.json()
 
         // Get raw measurements for latest mode calculation
-        const rawMeasurements = data.data?.devices?.[0]?.measurements || []
+        const rawMeasurements = data.data?.devices?.flatMap((d: any) => d.measurements || []) || []
 
         // Generate timestamps based on view mode
         let predefinedTimestamps: string[]
@@ -444,11 +473,15 @@ export default function TableViewTab({
           }
           const emptyRows = predefinedTimestamps.map((ts) => {
             const { time, date } = formatTimestamp(ts)
+            const values: Record<string, number | null> = {}
+            selectedDevices.forEach(device => {
+              values[device] = null
+            })
             return {
               timestamp: ts,
               formattedTime: time,
               formattedDate: date,
-              values: { [measurementType]: null },
+              values,
             }
           })
           setTableData(viewMode === 'latest' ? emptyRows.filter(() => false) : emptyRows)
@@ -456,29 +489,10 @@ export default function TableViewTab({
           return
         }
 
-        const device = data.data.devices?.find(
-          (d: any) => d.device_name === selectedDevice,
-        )
-
-        if (!device) {
-          const emptyRows = predefinedTimestamps.map((ts) => {
-            const { time, date } = formatTimestamp(ts)
-            return {
-              timestamp: ts,
-              formattedTime: time,
-              formattedDate: date,
-              values: { [measurementType]: null },
-            }
-          })
-          setTableData(viewMode === 'latest' ? emptyRows.filter(() => false) : emptyRows)
-          setCurrentValue(0)
-          return
-        }
-
-        // Create a map of measurement data for quick lookup (indexed by timestamp)
-        const measurementMap = new Map<string, any>()
-        device.measurements.forEach((m: any) => {
-          measurementMap.set(m.timestamp, m)
+        // Create a map of measurement data for quick lookup (indexed by timestamp) per device
+        const deviceData: Record<string, any[]> = {}
+        data.data.devices.forEach((d: any) => {
+          deviceData[d.device_name] = d.measurements || []
         })
 
         // Helper function to get value based on measurement type
@@ -510,42 +524,57 @@ export default function TableViewTab({
 
         predefinedTimestamps.forEach((ts) => {
           const targetDate = new Date(ts).getTime()
-
-          let closestMeasurement: any = null
-          let closestDiff = Infinity
-
-          device.measurements.forEach((m: any) => {
-            const mTime = new Date(m.timestamp).getTime()
-            const diff = Math.abs(mTime - targetDate)
-
-            if (diff < closestDiff && diff <= TOLERANCE_MS) {
-              closestDiff = diff
-              closestMeasurement = m
-            }
-          })
-
           const { time, date } = formatTimestamp(ts)
-          const value = closestMeasurement ? getMeasurementValue(closestMeasurement) : null
+
+          const rowValues: Record<string, number | null> = {}
+
+          selectedDevices.forEach(deviceName => {
+            const measurements = deviceData[deviceName] || []
+
+            // Find measurement closest to our predefined timestamp
+            let closestMeasurement: any = null
+            let closestDiff = Infinity
+
+            measurements.forEach((m: any) => {
+              const mTime = new Date(m.timestamp).getTime()
+              const diff = Math.abs(mTime - targetDate)
+
+              if (diff < closestDiff && diff <= TOLERANCE_MS) {
+                closestDiff = diff
+                closestMeasurement = m
+              }
+            })
+
+            rowValues[deviceName] = closestMeasurement ? getMeasurementValue(closestMeasurement) : null
+          })
 
           rows.push({
             timestamp: ts,
             formattedTime: time,
             formattedDate: date,
-            values: { [measurementType]: value },
+            values: rowValues,
           })
-          values.push(value)
+
+          // For currentValue, use the last selected device's value
+          const lastDevice = selectedDevices[selectedDevices.length - 1]
+          values.push(rowValues[lastDevice])
         })
 
         const hasData = values.some((v) => v !== null)
 
         if (viewMode === 'latest') {
           // In latest mode, only show the single most recent row with data
-          const rowsWithData = rows.filter(row => row.values[measurementType] !== null)
+          const rowsWithData = rows.filter(row => {
+            return selectedDevices.some(device => row.values[device] !== null)
+          })
+
           if (rowsWithData.length > 0) {
-            // Get the latest row (last one in the array, which has the most recent timestamp)
             const latestRow = rowsWithData[rowsWithData.length - 1]
             setTableData([latestRow])
-            setCurrentValue(latestRow.values[measurementType] ?? 0)
+
+            // Get value from last selected device
+            const lastDevice = selectedDevices[selectedDevices.length - 1]
+            setCurrentValue(latestRow.values[lastDevice] ?? 0)
           } else {
             setTableData([])
             setCurrentValue(0)
@@ -553,15 +582,12 @@ export default function TableViewTab({
         } else {
           setTableData(rows)
           setCurrentValue(
-            hasData
-              ? (values.filter((v) => v !== null)[values.length - 1] ?? 0)
-              : 0,
+            hasData ? (values.filter((v) => v !== null)[values.length - 1] ?? 0) : 0
           )
         }
       } catch (error) {
         console.error('Failed to fetch measurements:', error)
 
-        // For latest mode, return empty without predefined timestamps
         if (viewMode === 'latest') {
           setTableData([])
           setCurrentValue(0)
@@ -575,11 +601,15 @@ export default function TableViewTab({
         )
         const emptyRows = emptyTimestamps.map((ts) => {
           const { time, date } = formatTimestamp(ts)
+          const values: Record<string, number | null> = {}
+          selectedDevices.forEach(device => {
+            values[device] = null
+          })
           return {
             timestamp: ts,
             formattedTime: time,
             formattedDate: date,
-            values: { [measurementType]: null },
+            values,
           }
         })
         setTableData(emptyRows)
@@ -588,9 +618,12 @@ export default function TableViewTab({
     }
 
     fetchMeasurements()
-  }, [selectedDevice, measurementType, dataInterval, timeRange, viewMode])
+  }, [selectedDevices, measurementType, dataInterval, timeRange, viewMode])
 
   const config = MEASUREMENT_CONFIG[measurementType] || MEASUREMENT_CONFIG.current
+
+  // Check if no devices selected
+  const noDevicesSelected = selectedDevices.length === 0
 
   return (
     <div className="analysis-layout">
@@ -623,6 +656,17 @@ export default function TableViewTab({
               Devices
             </h3>
           </div>
+          {noDevicesSelected && (
+            <div
+              style={{
+                fontSize: '0.875rem',
+                color: 'var(--muted)',
+                marginBottom: '0.5rem',
+              }}
+            >
+              Click on devices to select them
+            </div>
+          )}
           <div
             style={{
               fontSize: '0.6875rem',
@@ -671,8 +715,8 @@ export default function TableViewTab({
               <DeviceTreeNode
                 key={node.id}
                 node={node}
-                selectedDevice={selectedDevice}
-                setSelectedDevice={setSelectedDevice}
+                selectedDevices={selectedDevices}
+                setSelectedDevices={setSelectedDevices}
                 expandedNodes={expandedNodes}
                 setExpandedNodes={setExpandedNodes}
               />
@@ -722,10 +766,9 @@ export default function TableViewTab({
                     color: 'var(--ink)',
                   }}
                 >
-                  {deviceTree
-                    .flatMap((f) => f.children || [])
-                    .find((d) => d.deviceId === selectedDevice)?.name ||
-                    'Select Device'}
+                  {selectedDevices.length === 0
+                    ? 'Select Device'
+                    : selectedDevices.join(', ')}
                 </div>
                 <div
                   style={{
@@ -1022,6 +1065,11 @@ export default function TableViewTab({
                 }}
               >
                 {config.label}
+                {selectedDevices.length > 1 && (
+                  <span style={{ fontSize: '0.625rem', opacity: 0.7 }}>
+                    ({selectedDevices.length} devices)
+                  </span>
+                )}
               </div>
               <div
                 style={{
@@ -1107,18 +1155,34 @@ export default function TableViewTab({
                     >
                       Date
                     </th>
-                    <th
-                      style={{
-                        padding: '0.75rem 1rem',
-                        textAlign: 'right',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        color: 'var(--ink)',
-                        borderBottom: '1px solid var(--border)',
-                      }}
-                    >
-                      {config.label}
-                    </th>
+                    {selectedDevices.map((deviceName) => {
+                      const devInfo = deviceInfo.find(d => d.name === deviceName)
+                      return (
+                        <th
+                          key={deviceName}
+                          style={{
+                            padding: '0.75rem 1rem',
+                            textAlign: 'right',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            color: 'var(--ink)',
+                            borderBottom: '1px solid var(--border)',
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              width: '8px',
+                              height: '8px',
+                              borderRadius: '50%',
+                              backgroundColor: devInfo?.color || '#667eea',
+                              marginRight: '0.25rem',
+                            }}
+                          />
+                          {deviceName.split(' ')[0]}
+                        </th>
+                      )
+                    })}
                   </tr>
                 </thead>
                 <tbody>
@@ -1148,17 +1212,20 @@ export default function TableViewTab({
                       >
                         {row.formattedDate}
                       </td>
-                      <td
-                        style={{
-                          padding: '0.75rem 1rem',
-                          textAlign: 'right',
-                          fontSize: '0.875rem',
-                          fontWeight: 500,
-                          borderBottom: '1px solid var(--border)',
-                        }}
-                      >
-                        {row.values[measurementType] !== null ? row.values[measurementType]?.toFixed(2) : '-'}
-                      </td>
+                      {selectedDevices.map((deviceName) => (
+                        <td
+                          key={deviceName}
+                          style={{
+                            padding: '0.75rem 1rem',
+                            textAlign: 'right',
+                            fontSize: '0.875rem',
+                            fontWeight: 500,
+                            borderBottom: '1px solid var(--border)',
+                          }}
+                        >
+                          {row.values[deviceName] !== null ? row.values[deviceName]?.toFixed(2) : '-'}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
