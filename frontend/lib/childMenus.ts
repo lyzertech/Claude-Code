@@ -111,4 +111,10 @@ export const CHILD_MENUS: ChildMenus = {
     { id: 'orders', label: 'Orders', path: '/products/orders' },
     { id: 'analytics', label: 'Analytics', path: '/products/analytics' },
   ],
+  business: [
+    { id: 'overview', label: 'Overview', path: '/business' },
+    { id: 'products', label: 'Products', path: '/business/products' },
+    { id: 'quotation', label: 'Quotation', path: '/business/quotation' },
+    { id: 'report', label: 'Report', path: '/business/report' },
+  ],
 }

@@ -21,7 +21,7 @@ interface RailItem {
 const RAIL: RailItem[] = [
   { id: 'overview', icon: 'category', label: 'Dashboard' },
   // { id: 'schedule', icon: 'calendar', label: 'Schedule' },
-  // { id: 'messages', icon: 'mail', label: 'Messages' },
+  { id: 'business', icon: 'mail', label: 'Business' },
   // { id: 'invoices', icon: 'note', label: 'Invoices' },
   // { id: 'contacts', icon: 'users', label: 'Contacts' },
   // { id: 'savings', icon: 'layers', label: 'Savings' },
