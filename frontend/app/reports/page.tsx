@@ -13,14 +13,21 @@ import { saveFile, toCsv } from '@/lib/csv'
 // @ts-ignore
 import { REPORTS, STATEMENTS } from '@/data/seed'
 
-const PALETTE = ['var(--accent)', 'var(--loss)', '#f5b400', '#3f74f6', '#22a05a']
+const PALETTE = [
+  'var(--accent)',
+  'var(--loss)',
+  '#f5b400',
+  '#3f74f6',
+  '#22a05a',
+]
 const PERIODS = [
   { key: 'week', label: 'This week' },
   { key: 'month', label: 'This month' },
   { key: 'year', label: 'This year' },
 ]
 
-const k = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}k`
+const k = (n: number) =>
+  `$${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}k`
 
 export default function Reports() {
   const { activities, toast, booting } = useApp()
@@ -36,14 +43,21 @@ export default function Reports() {
 
   return (
     <>
-      <PageHead title="Reports" sub="See where your money comes from — and where it goes.">
+      <PageHead
+        title="Reports"
+        sub="See where your money comes from — and where it goes."
+      >
         <Segmented items={PERIODS} value={period} onChange={setPeriod as any} />
         <button
           type="button"
           className="btn solid lg"
           onClick={() => {
             saveFile('vertix-transactions.csv', toCsv(activities), 'text/csv')
-            toast('Export ready', `${activities.length} transactions saved as CSV.`, { icon: 'download' })
+            toast(
+              'Export ready',
+              `${activities.length} transactions saved as CSV.`,
+              { icon: 'download' },
+            )
           }}
         >
           <Icon name="download" size={18} />
@@ -52,10 +66,47 @@ export default function Reports() {
       </PageHead>
 
       <div className="kpis" key={period}>
-        <Kpi icon="arrowDown" label="Income" value={income} format={k} delta={8} note="vs last period" delay={lead} tone="green" />
-        <Kpi icon="arrowUpRight" label="Expenses" value={expense} format={k} delta={-3} note="vs last period" d={70} delay={lead} tone="accent" />
-        <Kpi icon="trend" label="Net profit" value={net} format={k} delta={14} note="vs last period" d={140} delay={lead} />
-        <Kpi icon="pie" label="Savings rate" value={(net / income) * 100} format={(n: number) => `${n.toFixed(1)}%`} note="of income kept" d={210} delay={lead} tone="blue" />
+        <Kpi
+          icon="arrowDown"
+          label="Income"
+          value={income}
+          format={k}
+          delta={8}
+          note="vs last period"
+          delay={lead}
+          tone="green"
+        />
+        <Kpi
+          icon="arrowUpRight"
+          label="Expenses"
+          value={expense}
+          format={k}
+          delta={-3}
+          note="vs last period"
+          d={70}
+          delay={lead}
+          tone="accent"
+        />
+        <Kpi
+          icon="trend"
+          label="Net profit"
+          value={net}
+          format={k}
+          delta={14}
+          note="vs last period"
+          d={140}
+          delay={lead}
+        />
+        <Kpi
+          icon="pie"
+          label="Savings rate"
+          value={(net / income) * 100}
+          format={(n: number) => `${n.toFixed(1)}%`}
+          note="of income kept"
+          d={210}
+          delay={lead}
+          tone="blue"
+        />
       </div>
 
       <div className="reports-grid">
@@ -80,8 +131,17 @@ export default function Reports() {
             <LineChart
               labels={data.labels}
               series={[
-                { name: 'Income', values: data.income, color: 'var(--accent)', fill: true },
-                { name: 'Expenses', values: data.expense, color: 'var(--loss)' },
+                {
+                  name: 'Income',
+                  values: data.income,
+                  color: 'var(--accent)',
+                  fill: true,
+                },
+                {
+                  name: 'Expenses',
+                  values: data.expense,
+                  color: 'var(--loss)',
+                },
               ]}
               height={270}
             />
@@ -92,11 +152,24 @@ export default function Reports() {
           <div className="section-head rv" style={{ '--i': 0 } as any}>
             <h2 className="card-title big">Spending by category</h2>
           </div>
-          <div className="donut-wrap rv" style={{ '--i': 1 } as any} key={period}>
-            <Donut data={data.categories} colors={PALETTE} active={slice} onActive={setSlice}>
+          <div
+            className="donut-wrap rv"
+            style={{ '--i': 1 } as any}
+            key={period}
+          >
+            <Donut
+              data={data.categories}
+              colors={PALETTE}
+              active={slice}
+              onActive={setSlice}
+            >
               <small>{focus ? focus.name : 'Total spent'}</small>
               <strong>{k(focus ? focus.v : catTotal)}</strong>
-              <em>{focus ? `${((focus.v / catTotal) * 100).toFixed(1)}%` : PERIODS.find((p) => p.key === period)!.label}</em>
+              <em>
+                {focus
+                  ? `${((focus.v / catTotal) * 100).toFixed(1)}%`
+                  : PERIODS.find((p) => p.key === period)!.label}
+              </em>
             </Donut>
           </div>
           <ul className="cat-list">
@@ -111,7 +184,12 @@ export default function Reports() {
                 <i className="sw" style={{ background: PALETTE[i] }} />
                 <span>{c.name}</span>
                 <div className="cat-bar">
-                  <span style={{ width: `${(c.v / data.categories[0].v) * 100}%`, background: PALETTE[i] }} />
+                  <span
+                    style={{
+                      width: `${(c.v / data.categories[0].v) * 100}%`,
+                      background: PALETTE[i],
+                    }}
+                  />
                 </div>
                 <b>{((c.v / catTotal) * 100).toFixed(0)}%</b>
               </li>
@@ -119,14 +197,21 @@ export default function Reports() {
           </ul>
         </section>
 
-        <section className="card statements-card" style={{ '--d': '340ms' } as any}>
+        <section
+          className="card statements-card"
+          style={{ '--d': '340ms' } as any}
+        >
           <div className="section-head rv" style={{ '--i': 0 } as any}>
             <h2 className="card-title big">Statements</h2>
             <span className="muted">PDF-ready text exports</span>
           </div>
           <div className="statement-list">
             {STATEMENTS.map((s: any, i: number) => (
-              <div key={s.id} className="statement rv" style={{ '--i': i + 1 } as any}>
+              <div
+                key={s.id}
+                className="statement rv"
+                style={{ '--i': i + 1 } as any}
+              >
                 <span className="doc-ic">
                   <Icon name="note" size={20} />
                 </span>
@@ -139,7 +224,10 @@ export default function Reports() {
                   className="icon-btn soft"
                   aria-label={`Download ${s.name}`}
                   onClick={() => {
-                    saveFile(`${s.name.toLowerCase().replace(/\s+/g, '-')}.txt`, `VERTIX — ${s.name}\n${s.meta}\n\nIncome: ${k(income)}\nExpenses: ${k(expense)}\nNet: ${k(net)}\n`)
+                    saveFile(
+                      `${s.name.toLowerCase().replace(/\s+/g, '-')}.txt`,
+                      `VERTIX — ${s.name}\n${s.meta}\n\nIncome: ${k(income)}\nExpenses: ${k(expense)}\nNet: ${k(net)}\n`,
+                    )
                     toast('Statement downloaded', s.name, { icon: 'download' })
                   }}
                 >
