@@ -63,7 +63,11 @@ export const CHILD_MENUS: ChildMenus = {
   ],
   settings: [
     { id: 'general', label: 'General', path: '/settings' },
-    { id: 'notifications', label: 'Notifications', path: '/settings/notifications' },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      path: '/settings/notifications',
+    },
     { id: 'privacy', label: 'Privacy', path: '/settings/privacy' },
   ],
   monitoring: [
@@ -114,6 +118,7 @@ export const CHILD_MENUS: ChildMenus = {
   office: [
     { id: 'overview', label: 'Overview', path: '/office' },
     { id: 'products', label: 'Products', path: '/office/products' },
+    { id: 'visit', label: 'Visit', path: '/office/visit' },
     { id: 'quotation', label: 'Quotation', path: '/office/quotation' },
     { id: 'report', label: 'Report', path: '/office/report' },
   ],
