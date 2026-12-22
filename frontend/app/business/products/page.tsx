@@ -50,6 +50,7 @@ export default function Products() {
   const totalRevenue = PRODUCTS.reduce((s: number, p: any) => s + p.price * p.revenue, 0)
   const avgPrice = PRODUCTS.reduce((s: number, p: any) => s + p.price, 0) / PRODUCTS.length
   const avgRevenuePerProduct = totalRevenue / PRODUCTS.length
+  const catTotal = CATEGORIES.reduce((s: number, c: any) => s + c.v, 0)
 
   return (
     <>
@@ -72,28 +73,15 @@ export default function Products() {
       </div>
 
       <div className="products-grid">
-        <section className="card chart-card">
-          <div className="section-head rv">
-            <div>
-              <h2 className="card-title big">Revenue by Category</h2>
-              <p className="card-sub">Revenue breakdown across product categories.</p>
-            </div>
-            <div className="legend static">
-              <span>
-                <i className="sw" style={{ background: 'var(--accent)' }} />
-                Services
-              </span>
-              <span>
-                <i className="sw" style={{ background: 'var(--loss)' }} />
-                Design
-              </span>
-            </div>
+        <section className="card donut-card" style={{ '--d': '280ms' } as any}>
+          <div className="section-head rv" style={{ '--i': 0 } as any}>
+            <h2 className="card-title big">Revenue by Category</h2>
           </div>
-          <div className="rv">
+          <div className="donut-wrap rv" style={{ '--i': 1 } as any} key="month">
             <Donut data={CATEGORIES} colors={PALETTE} active={slice} onActive={setSlice}>
               <small>{focus ? focus.name : 'Total revenue'}</small>
               <strong>${(focus ? focus.v * totalRevenue / CATEGORIES.reduce((s: number, c: any) => s + c.v, 0) : totalRevenue).toLocaleString()}</strong>
-              <em>{Math.round((focus ? focus.v / CATEGORIES.reduce((s: number, c: any) => s + c.v, 0) * 100 : 100))}% of total</em>
+              <em>{Math.round((focus ? focus.v / catTotal * 100 : 100))}% of total</em>
             </Donut>
           </div>
           <ul className="cat-list">
@@ -110,7 +98,7 @@ export default function Products() {
                 <div className="cat-bar">
                   <span style={{ width: `${(c.v / CATEGORIES[0].v) * 100}%`, background: PALETTE[i] }} />
                 </div>
-                <b>{((c.v / CATEGORIES.reduce((s: number, cat: any) => s + cat.v, 0)) * 100).toFixed(0)}%</b>
+                <b>{((c.v / catTotal) * 100).toFixed(0)}%</b>
               </li>
             ))}
           </ul>
