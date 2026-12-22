@@ -3055,4 +3055,45 @@
     grid-template-columns: minmax(0, 1fr) 30px 70px 80px;
     font-size: 12.5px;
   }
+
+  /* ---------------- Products List Table ---------------- */
+  .products-table {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 23px;
+  }
+
+  .products-table .table th span {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .products-table .td {
+    padding: 14px 16px;
+  }
+
+  .products-table .td:first-child {
+    padding-left: 20px;
+  }
+
+  .badge.services {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .badge.design {
+    background: var(--green-bg);
+    color: var(--green);
+  }
+
+  .star-rating {
+    color: #f5b400;
+    font-weight: 500;
+  }
+
+  @media (max-width: 1100px) {
+    .products-table {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 }
