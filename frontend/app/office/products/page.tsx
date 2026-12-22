@@ -42,7 +42,7 @@ const CATEGORIES = [
   { name: 'Other', v: 8 },
 ]
 
-export default function Products() {
+export default function OfficeProducts() {
   const { toast } = useApp()
   const [slice, setSlice] = useState<number | null>(null)
   const focus = slice != null ? CATEGORIES[slice] : null

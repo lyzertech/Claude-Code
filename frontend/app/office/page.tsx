@@ -29,7 +29,7 @@ const PERIODS = [
 const k = (n: number) =>
   `$${n.toLocaleString('en-US', { maximumFractionDigits: 1 })}`
 
-export default function Business() {
+export default function Office() {
   const { activities, toast, booting } = useApp()
   const [period, setPeriod] = useState<'week' | 'month' | 'year'>('month')
   const [slice, setSlice] = useState<number | null>(null)
@@ -44,7 +44,7 @@ export default function Business() {
   return (
     <>
       <PageHead
-        title="Business"
+        title="Office"
         sub="See where your money comes from — and where it goes."
       >
         <Segmented items={PERIODS} value={period} onChange={setPeriod as any} />
