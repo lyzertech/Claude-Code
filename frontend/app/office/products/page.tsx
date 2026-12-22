@@ -109,8 +109,8 @@ export default function OfficeProducts() {
             <h2 className="card-title big">Product Catalog</h2>
           </div>
           <div className="catalog-list">
-            {PRODUCTS.map((p: any) => (
-              <div key={p.id} className="statement">
+            {PRODUCTS.map((p: any, i: number) => (
+              <div key={p.id} className="statement" style={{ '--i': i + 1 } as any}>
                 <div>
                   <strong>{p.name}</strong>
                   <span className="muted">• {p.category}</span>
@@ -129,8 +129,8 @@ export default function OfficeProducts() {
             <h2 className="card-title big">Product Brands</h2>
           </div>
           <div className="catalog-list">
-            {BRANDS.map((b: any) => (
-              <div key={b.id} className="statement">
+            {BRANDS.map((b: any, i: number) => (
+              <div key={b.id} className="statement" style={{ '--i': i + 1 } as any}>
                 <div>
                   <strong>{b.name}</strong>
                   <span className="muted">• {b.category}</span>
