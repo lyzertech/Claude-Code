@@ -1109,7 +1109,8 @@ export default function RealtimeTab({
                 </select>
               )}
 
-              {/* View Mode Toggle - Always visible */}
+              {/* View Mode Toggle - Always visible (DISABLED) */}
+              {/*
               <select
                 value={viewMode}
                 onChange={(e) => setViewMode(e.target.value as 'normal' | 'latest')}
@@ -1126,6 +1127,7 @@ export default function RealtimeTab({
                 <option value="normal">Normal</option>
                 <option value="latest">Latest Data</option>
               </select>
+              */}
 
               {/* Time Range Inputs - Hidden in latest mode */}
               {viewMode === 'normal' && (

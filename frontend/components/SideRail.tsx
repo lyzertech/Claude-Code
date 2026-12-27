@@ -29,7 +29,7 @@ const RAIL: RailItem[] = [
   { id: 'finance', icon: 'card', label: 'Finance' },
   { id: 'monitoring', icon: 'chart', label: 'Monitoring' },
   { id: 'vehicle', icon: 'car', label: 'Vehicle' },
-  { id: 'crm', icon: 'users', label: 'CRM' },
+  // { id: 'crm', icon: 'users', label: 'CRM' },
   { id: 'design', icon: 'layers', label: 'Design' },
   { id: 'chat', icon: 'chat', label: 'Chat' },
   // { id: 'products', icon: 'layers', label: 'Products' },
