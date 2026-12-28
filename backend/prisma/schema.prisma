@@ -835,7 +835,7 @@ enum DriverStatus {
   suspended
 }
 
-model drivers {
+model vehicle_drivers {
   id              String            @id @default(uuid()) @db.Char(36)
   user_id         Int?              @db.UnsignedInt
   employee_id     String?           @db.VarChar(50)
@@ -866,7 +866,7 @@ model drivers {
   id_card_photo   String?           @db.VarChar(500)
 
   // Relations
-  vehicles        vehicles[]        @relation("vehicle_driver")
+  vehicles        vehicle_vehicles[] @relation("vehicle_driver")
 
   // Audit
   created_at      DateTime          @default(now()) @db.Timestamp(0)
@@ -880,7 +880,7 @@ model drivers {
   @@index([assigned_vehicle], map: "idx_driver_vehicle")
 }
 
-model vehicles {
+model vehicle_vehicles {
   id          String   @id @default(uuid()) @db.Char(36)
   driver_id   String?  @db.Char(36)
   operator_id Int?     @db.UnsignedInt
@@ -905,7 +905,7 @@ model vehicles {
   next_service_km   Int?
 
   // Relations
-  driver      drivers?   @relation("vehicle_driver", fields: [driver_id], references: [id], onDelete: SetNull)
+  driver      vehicle_drivers? @relation("vehicle_driver", fields: [driver_id], references: [id], onDelete: SetNull)
 
   // Audit
   created_at  DateTime  @default(now()) @db.Timestamp(0)
