@@ -818,3 +818,102 @@ enum FinanceRecurringFrequency {
   monthly
   yearly
 }
+
+// ============================================
+// Fleet Management - Drivers
+// ============================================
+
+enum DriverLicenseType {
+  A    // Mobil
+  B    // Truk & Bus
+  C    // Motor
+}
+
+enum DriverStatus {
+  active
+  inactive
+  suspended
+}
+
+model drivers {
+  id              String            @id @default(uuid()) @db.Char(36)
+  user_id         Int?              @db.UnsignedInt
+  employee_id     String?           @db.VarChar(50)
+
+  // Personal info
+  name            String            @db.VarChar(100)
+  email           String?           @db.VarChar(100)
+  phone           String            @db.VarChar(20)
+  address         String?           @db.Text
+
+  // License info
+  license_number  String            @unique @db.VarChar(50)
+  license_type    DriverLicenseType
+  license_expiry  DateTime          @db.DateTime(0)
+  license_photo   String?           @db.VarChar(500)
+
+  // Vehicle assignment
+  assigned_vehicle String?          @db.Char(36)
+
+  // Status & performance
+  status          DriverStatus      @default(active)
+  total_drives    Int               @default(0)
+  total_distance  Int               @default(0)
+  safety_rating   Float?            @db.Double
+
+  // Documents
+  profile_photo   String?           @db.VarChar(500)
+  id_card_photo   String?           @db.VarChar(500)
+
+  // Relations
+  vehicles        vehicles[]        @relation("vehicle_driver")
+
+  // Audit
+  created_at      DateTime          @default(now()) @db.Timestamp(0)
+  updated_at      DateTime          @updatedAt @db.Timestamp(0)
+
+  // Indexes
+  @@index([user_id], map: "idx_driver_user")
+  @@index([license_number], map: "idx_driver_license")
+  @@index([employee_id], map: "idx_driver_employee")
+  @@index([status], map: "idx_driver_status")
+  @@index([assigned_vehicle], map: "idx_driver_vehicle")
+}
+
+model vehicles {
+  id          String   @id @default(uuid()) @db.Char(36)
+  driver_id   String?  @db.Char(36)
+  operator_id Int?     @db.UnsignedInt
+
+  // Vehicle info
+  name        String   @db.VarChar(100)
+  plate       String   @unique @db.VarChar(20)
+  type        String   @db.VarChar(50)
+  year        Int?     @db.TinyInt
+
+  // Status
+  status      String   @db.VarChar(20) @default("operational")
+
+  // Metrics
+  fuel_level  Int?     @db.TinyInt
+  mileage     Int?     @db.Int
+  location    String?  @db.VarChar(200)
+  odometer    Int?     @default(0)
+
+  // Maintenance
+  last_service_date DateTime? @db.Date
+  next_service_km   Int?
+
+  // Relations
+  driver      drivers?   @relation("vehicle_driver", fields: [driver_id], references: [id], onDelete: SetNull)
+
+  // Audit
+  created_at  DateTime  @default(now()) @db.Timestamp(0)
+  updated_at  DateTime  @updatedAt @db.Timestamp(0)
+
+  // Indexes
+  @@index([plate], map: "idx_vehicle_plate")
+  @@index([driver_id], map: "idx_vehicle_driver_fk")
+  @@index([status], map: "idx_vehicle_status")
+  @@index([type], map: "idx_vehicle_type")
+}
