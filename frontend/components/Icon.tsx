@@ -124,7 +124,7 @@ export default function Icon({ name, size = 22, stroke = 1.6, className, style, 
       strokeLinecap="round"
       strokeLinejoin="round"
       role={title ? 'img' : undefined}
-      aria-hidden={title ? undefined : 'true'}
+      aria-hidden={title ? undefined : true}
       aria-label={title}
     >
       {d ? <path d={d} /> : null}
