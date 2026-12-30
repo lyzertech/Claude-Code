@@ -26,6 +26,10 @@
   margin-top: 5px;
 }
 
+.frame.no-rail {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .main {
   min-width: 0;
 }

@@ -95,6 +95,7 @@ const PATHS = {
   dollar: 'M12 4v16M8.5 8.5a3 3 0 0 1 3-2h1a3 3 0 0 1 0 6h-2a3 3 0 0 0 0 6h1a3 3 0 0 0 3-2',
   maximize: 'M4.5 9.5V4.5h5m10 0h-5v5m5 5v5h-5m-10 0h5v-5',
   sliders: 'M4 6h9m4 0h3M4 12h3m4 0h9M4 18h9m4 0h3M13 4v4m-2 2v4m2 2v4',
+  grid: 'M3 5h18a2 2 0 0 2 2v12a2 2 0 0 2-2h-18a2 2 0 0 2-2v12a2 2 0 0 2 2Zm2 2v12h16v-12H5Z',
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -28,7 +28,8 @@ const TABS: Tab[] = [
 
 export default function TopBar() {
   const app = useApp()
-  const { view, go, user, notifications, setNotifications, wallets, spend } = app
+  const { view, go, user, notifications, setNotifications, wallets, spend } =
+    app
   const router = useRouter()
   const pathname = usePathname()
   const nav = useRef<HTMLElement>(null)
@@ -42,20 +43,22 @@ export default function TopBar() {
   const childMenus = CHILD_MENUS[currentRoute]
 
   // Use child menus if available, otherwise use main TABS
-  const menuItems: MenuItemType[] = childMenus || TABS.map(t => ({
-    id: t.id,
-    label: t.label,
-    path: t.id === 'overview' ? '/' : `/${t.id}`
-  }))
+  const menuItems: MenuItemType[] =
+    childMenus ||
+    TABS.map((t) => ({
+      id: t.id,
+      label: t.label,
+      path: t.id === 'overview' ? '/' : `/${t.id}`,
+    }))
 
   useLayoutEffect(() => {
     const place = () => {
       // Find active menu item - exact match first
-      let activeItem = menuItems.find(m => pathname === m.path)
+      let activeItem = menuItems.find((m) => pathname === m.path)
 
       if (!activeItem) {
         // If no exact match, find the most specific path that matches
-        const matches = menuItems.filter(m => {
+        const matches = menuItems.filter((m) => {
           if (m.path === '/') return false
           return pathname.startsWith(m.path + '/')
         })
@@ -66,7 +69,9 @@ export default function TopBar() {
       }
 
       const dataAttr = childMenus ? 'data-child' : 'data-tab'
-      const btn = nav.current?.querySelector(`[${dataAttr}="${activeItem?.id}"]`)
+      const btn = nav.current?.querySelector(
+        `[${dataAttr}="${activeItem?.id}"]`,
+      )
       const el = ind.current
 
       if (!el) return
@@ -78,7 +83,11 @@ export default function TopBar() {
       el.style.width = `${(btn as HTMLElement).offsetWidth}px`
       el.style.transform = `translateX(${(btn as HTMLElement).offsetLeft}px)`
       const n = nav.current
-      if (n && n.scrollWidth > n.clientWidth) n.scrollTo({ left: (btn as HTMLElement).offsetLeft - 24, behavior: 'smooth' })
+      if (n && n.scrollWidth > n.clientWidth)
+        n.scrollTo({
+          left: (btn as HTMLElement).offsetLeft - 24,
+          behavior: 'smooth',
+        })
     }
     place()
     const ro = new ResizeObserver(place)
@@ -92,7 +101,12 @@ export default function TopBar() {
 
   return (
     <header className="topbar">
-      <button type="button" className="pill brand" onClick={() => go('overview')} aria-label="Vertix home">
+      <button
+        type="button"
+        className="pill brand"
+        onClick={() => go('overview')}
+        aria-label="Vertix home"
+      >
         <Logo />
         <span className="brand-name">Vertix</span>
       </button>
@@ -111,7 +125,9 @@ export default function TopBar() {
               data-child={childMenus ? item.id : undefined}
               className={isActive ? 'on' : ''}
               style={{ '--i': i } as React.CSSProperties}
-              onClick={() => childMenus ? router.push(item.path) : go(item.id)}
+              onClick={() =>
+                childMenus ? router.push(item.path) : go(item.id)
+              }
               aria-current={isActive ? 'page' : undefined}
             >
               {item.label}
@@ -121,12 +137,33 @@ export default function TopBar() {
       </nav>
 
       <div className="pill tools">
-        <button type="button" className="tool" onClick={app.openPalette} aria-label="Search (⌘K)" title="Search  ⌘K">
+        <button
+          type="button"
+          className="tool"
+          onClick={app.openPalette}
+          aria-label="Search (⌘K)"
+          title="Search  ⌘K"
+        >
           <Icon name="search" size={23} />
         </button>
 
-        <div className="anchor">
-          <button type="button" className={`tool ${open === 'bell' ? 'on' : ''}`} onClick={() => toggle('bell')} aria-label="Notifications">
+        <button
+          type="button"
+          className={`tool ${app.theme === 'dark' ? 'on' : ''}`}
+          onClick={() => app.switchTheme(app.theme === 'dark' ? 'light' : 'dark')}
+          aria-label={app.theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          title={app.theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        >
+          <Icon name={app.theme === 'dark' ? 'sun' : 'moon'} size={23} />
+        </button>
+
+        {/* <div className="anchor">
+          <button
+            type="button"
+            className={`tool ${open === 'bell' ? 'on' : ''}`}
+            onClick={() => toggle('bell')}
+            aria-label="Notifications"
+          >
             <Icon name="bell" size={23} />
             {unread ? <i className="bell-dot" /> : null}
           </button>
@@ -137,7 +174,11 @@ export default function TopBar() {
                 type="button"
                 className="link"
                 disabled={!unread}
-                onClick={() => setNotifications((n) => n.map((x) => ({ ...x, unread: false })))}
+                onClick={() =>
+                  setNotifications((n) =>
+                    n.map((x) => ({ ...x, unread: false })),
+                  )
+                }
               >
                 Mark all as read
               </button>
@@ -149,7 +190,13 @@ export default function TopBar() {
                   type="button"
                   className={`notif ${n.unread ? 'unread' : ''}`}
                   style={{ '--i': i } as React.CSSProperties}
-                  onClick={() => setNotifications((list) => list.map((x) => (x.id === n.id ? { ...x, unread: false } : x)))}
+                  onClick={() =>
+                    setNotifications((list) =>
+                      list.map((x) =>
+                        x.id === n.id ? { ...x, unread: false } : x,
+                      ),
+                    )
+                  }
                 >
                   <span className={`notif-ic ${n.tone}`}>
                     <Icon name={n.icon} size={16} stroke={2} />
@@ -173,10 +220,15 @@ export default function TopBar() {
               View all activity <Icon name="arrowRight" size={15} />
             </button>
           </Popover>
-        </div>
+        </div> */}
 
-        <div className="anchor">
-          <button type="button" className={`tool ${open === 'info' ? 'on' : ''}`} onClick={() => toggle('info')} aria-label="Alerts">
+        {/* <div className="anchor">
+          <button
+            type="button"
+            className={`tool ${open === 'info' ? 'on' : ''}`}
+            onClick={() => toggle('info')}
+            aria-label="Alerts"
+          >
             <Icon name="info" size={23} />
           </button>
           <Popover open={open === 'info'} onClose={close} className="alert-pop">
@@ -193,7 +245,11 @@ export default function TopBar() {
                   <strong>{w.code} wallet is inactive</strong>
                   <small>Payments in {w.code} are on hold.</small>
                 </span>
-                <button type="button" className="btn tiny solid" onClick={() => app.setWalletStatus(w.id, 'active')}>
+                <button
+                  type="button"
+                  className="btn tiny solid"
+                  onClick={() => app.setWalletStatus(w.id, 'active')}
+                >
                   Activate
                 </button>
               </div>
@@ -256,11 +312,16 @@ export default function TopBar() {
               </button>
             </div>
           </Popover>
-        </div>
+        </div> */}
       </div>
 
-      <div className="anchor">
-        <button type="button" className={`pill user ${open === 'user' ? 'on' : ''}`} onClick={() => toggle('user')} aria-label="Account menu">
+      {/* <div className="anchor">
+        <button
+          type="button"
+          className={`pill user ${open === 'user' ? 'on' : ''}`}
+          onClick={() => toggle('user')}
+          aria-label="Account menu"
+        >
           <Avatar />
           <span className="user-txt">
             <strong>{user.name}</strong>
@@ -289,11 +350,15 @@ export default function TopBar() {
             Replay intro animation
           </MenuItem>
           <hr />
-          <MenuItem icon="logout" tone="danger" onClick={() => (close(), app.openModal('logout'))}>
+          <MenuItem
+            icon="logout"
+            tone="danger"
+            onClick={() => (close(), app.openModal('logout'))}
+          >
             Log out
           </MenuItem>
         </Popover>
-      </div>
+      </div> */}
     </header>
   )
 }

@@ -15,6 +15,7 @@ import { Toasts } from '@/components/ui'
 // @ts-ignore
 import { Logo } from '@/components/Brand'
 import { ReactNode, useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import Icon, { IconName } from './Icon'
 
 interface View {
@@ -72,6 +73,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     signIn,
     user
   } = useApp()
+  const pathname = usePathname()
+  const hideRail = pathname.startsWith('/office')
 
   if (signedOut) {
     return (
@@ -92,8 +95,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     <>
       <div className={`shell ${booting ? 'booting' : ''}`}>
         <TopBar />
-        <div className="frame">
-          <SideRail />
+        <div className={`frame${hideRail ? ' no-rail' : ''}`}>
+          {!hideRail && <SideRail />}
           <Main booting={booting}>
             <PageTransition>
               {children}
