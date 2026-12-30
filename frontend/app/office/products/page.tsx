@@ -178,7 +178,7 @@ export default function OfficeProducts() {
         />
       </div>
 
-      <div className="products-grid">
+      {/* <div className="products-grid">
         <section className="card donut-card" style={{ '--d': '280ms' } as any}>
           <div className="section-head rv" style={{ '--i': 0 } as any}>
             <h2 className="card-title big">Revenue by Category</h2>
@@ -280,7 +280,7 @@ export default function OfficeProducts() {
             ))}
           </div>
         </section>
-      </div>
+      </div> */}
     </>
   )
 }
