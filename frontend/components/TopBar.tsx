@@ -105,10 +105,10 @@ export default function TopBar() {
         type="button"
         className="pill brand"
         onClick={() => go('overview')}
-        aria-label="Vertix home"
+        aria-label="LyZer Tech home"
       >
         <Logo />
-        <span className="brand-name">Vertix</span>
+        <span className="brand-name">LyZer Tech</span>
       </button>
 
       <nav className="pill nav" ref={nav} aria-label="Primary">
@@ -150,7 +150,9 @@ export default function TopBar() {
         <button
           type="button"
           className={`tool ${app.theme === 'dark' ? 'on' : ''}`}
-          onClick={() => app.switchTheme(app.theme === 'dark' ? 'light' : 'dark')}
+          onClick={() =>
+            app.switchTheme(app.theme === 'dark' ? 'light' : 'dark')
+          }
           aria-label={app.theme === 'dark' ? 'Light mode' : 'Dark mode'}
           title={app.theme === 'dark' ? 'Light mode' : 'Dark mode'}
         >

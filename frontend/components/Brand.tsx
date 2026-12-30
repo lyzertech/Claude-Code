@@ -6,21 +6,104 @@ interface LogoProps {
   size?: number
 }
 
+// export function Logo({ size = 44 }: LogoProps) {
+//   const id = useId()
+//   return (
+//     <svg
+//       width={size}
+//       height={size}
+//       viewBox="0 0 44 44"
+//       aria-hidden="true"
+//       className="logo-mark"
+//     >
+//       <defs>
+//         <linearGradient
+//           id={id}
+//           x1="6"
+//           y1="4"
+//           x2="38"
+//           y2="42"
+//           gradientUnits="userSpaceOnUse"
+//         >
+//           <stop offset="0" stopColor="var(--accent-2)" />
+//           <stop offset="1" stopColor="var(--accent-deep)" />
+//         </linearGradient>
+//       </defs>
+//       <circle cx="22" cy="22" r="22" fill={`url(#${id})`} />
+//       <g
+//         fill="none"
+//         stroke="#fff"
+//         strokeWidth="4.2"
+//         strokeLinecap="round"
+//         strokeLinejoin="round"
+//       >
+//         <path className="logo-stroke" d="M13.2 13.5 22 30.8" />
+//         <path className="logo-stroke two" d="M30.8 13.5 22 30.8" />
+//       </g>
+//     </svg>
+//   )
+// }
+
 export function Logo({ size = 44 }: LogoProps) {
   const id = useId()
+
   return (
-    <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" className="logo-mark">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 44 44"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="logo-mark"
+    >
       <defs>
-        <linearGradient id={id} x1="6" y1="4" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id={id}
+          x1="6"
+          y1="4"
+          x2="38"
+          y2="42"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0" stopColor="var(--accent-2)" />
           <stop offset="1" stopColor="var(--accent-deep)" />
         </linearGradient>
       </defs>
+      {/* Gradient circle */}
       <circle cx="22" cy="22" r="22" fill={`url(#${id})`} />
-      <g fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
-        <path className="logo-stroke" d="M13.2 13.5 22 30.8" />
-        <path className="logo-stroke two" d="M30.8 13.5 22 30.8" />
-      </g>
+      Letter L - sharp upper left
+      <path
+        d="
+            M12.5 13.5
+            L12.5 28.5
+            C12.5 30.7 13.8 32 16 32
+            H22
+          "
+        fill="none"
+        stroke="#fff"
+        strokeWidth="4.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Letter T - horizontal bar */}
+      <path
+        d="M18.5 15.5 H35.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="4.3"
+        strokeLinecap="round"
+      />
+      {/* Letter T - vertical stem */}
+      <path
+        d="
+          M25.5 15.5
+          V35
+          C25.5 35.5 26 35.8 26.5 35.4
+          C28 34.4 29.5 32.5 29.5 30.5
+          V15.5
+        "
+        fill="#fff"
+      />
     </svg>
   )
 }
@@ -32,10 +115,22 @@ interface AvatarProps {
 
 export function Avatar({ size = 40 }: AvatarProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="avatar-svg">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      aria-hidden="true"
+      className="avatar-svg"
+    >
       <circle cx="20" cy="20" r="20" fill="#ebe5dc" />
-      <path d="M5.5 40c1.2-7 7.2-10.6 14.5-10.6S33.3 33 34.5 40Z" fill="#2c3547" />
-      <path d="M17 26.5h6v4.2c-1 1-2 1.4-3 1.4s-2-.4-3-1.4v-4.2Z" fill="#d9a07a" />
+      <path
+        d="M5.5 40c1.2-7 7.2-10.6 14.5-10.6S33.3 33 34.5 40Z"
+        fill="#2c3547"
+      />
+      <path
+        d="M17 26.5h6v4.2c-1 1-2 1.4-3 1.4s-2-.4-3-1.4v-4.2Z"
+        fill="#d9a07a"
+      />
       <ellipse cx="12.6" cy="19.2" rx="1.4" ry="2" fill="#e2a982" />
       <ellipse cx="27.4" cy="19.2" rx="1.4" ry="2" fill="#e2a982" />
       <ellipse cx="20" cy="18.6" rx="7.4" ry="8.7" fill="#eab88f" />
@@ -47,10 +142,22 @@ export function Avatar({ size = 40 }: AvatarProps) {
         d="M12.7 19.8c.2 6 3.5 9.6 7.3 9.6s7.1-3.6 7.3-9.6c-.8 2-2 3.1-3.3 3.3-1.2-1-2.6-1.4-4-1.4s-2.8.4-4 1.4c-1.3-.2-2.5-1.3-3.3-3.3Z"
         fill="#2a1d17"
       />
-      <path d="M18.3 24.6c1.1.5 2.3.5 3.4 0" stroke="#e9b08c" strokeWidth=".9" strokeLinecap="round" fill="none" />
+      <path
+        d="M18.3 24.6c1.1.5 2.3.5 3.4 0"
+        stroke="#e9b08c"
+        strokeWidth=".9"
+        strokeLinecap="round"
+        fill="none"
+      />
       <circle cx="17.1" cy="18.4" r=".85" fill="#2a1d17" />
       <circle cx="22.9" cy="18.4" r=".85" fill="#2a1d17" />
-      <path d="M15.6 16.3c.9-.5 2-.6 2.9-.3m6 0c-.9-.3-2-.2-2.9.3" stroke="#2a1d17" strokeWidth=".9" strokeLinecap="round" fill="none" />
+      <path
+        d="M15.6 16.3c.9-.5 2-.6 2.9-.3m6 0c-.9-.3-2-.2-2.9.3"
+        stroke="#2a1d17"
+        strokeWidth=".9"
+        strokeLinecap="round"
+        fill="none"
+      />
     </svg>
   )
 }
@@ -106,7 +213,10 @@ const FLAG_ART = {
       <rect width="20" height="20" fill="#fff" />
       <rect width="5" height="20" fill="#d6303d" />
       <rect x="15" width="5" height="20" fill="#d6303d" />
-      <path d="M10 5.2 11 7.4l1.6-.6-.5 3 1.6-.8.3 1.2 1.3-.2-1 1.8.6.4L12 13.4l.3 1H10.4v2h-.8v-2H7.7l.3-1L6 12.2l.6-.4-1-1.8 1.3.2.3-1.2 1.6.8-.5-3 1.6.6Z" fill="#d6303d" />
+      <path
+        d="M10 5.2 11 7.4l1.6-.6-.5 3 1.6-.8.3 1.2 1.3-.2-1 1.8.6.4L12 13.4l.3 1H10.4v2h-.8v-2H7.7l.3-1L6 12.2l.6-.4-1-1.8 1.3.2.3-1.2 1.6.8-.5-3 1.6.6Z"
+        fill="#d6303d"
+      />
     </>
   ),
   ae: (
@@ -135,12 +245,27 @@ interface FlagProps {
 export function Flag({ code, size = 18 }: FlagProps) {
   const id = useId()
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" className="flag" aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      className="flag"
+      aria-hidden="true"
+    >
       <clipPath id={id}>
         <circle cx="10" cy="10" r="10" />
       </clipPath>
-      <g clipPath={`url(#${id})`}>{FLAG_ART[code as FlagCode] ?? FLAG_ART.us}</g>
-      <circle cx="10" cy="10" r="9.6" fill="none" stroke="rgba(0,0,0,.08)" strokeWidth=".8" />
+      <g clipPath={`url(#${id})`}>
+        {FLAG_ART[code as FlagCode] ?? FLAG_ART.us}
+      </g>
+      <circle
+        cx="10"
+        cy="10"
+        r="9.6"
+        fill="none"
+        stroke="rgba(0,0,0,.08)"
+        strokeWidth=".8"
+      />
     </svg>
   )
 }
@@ -151,7 +276,12 @@ interface MastercardProps {
 
 export function Mastercard({ size = 36 }: MastercardProps) {
   return (
-    <svg width={size} height={size * 0.62} viewBox="0 0 36 22" aria-hidden="true">
+    <svg
+      width={size}
+      height={size * 0.62}
+      viewBox="0 0 36 22"
+      aria-hidden="true"
+    >
       <circle cx="11" cy="11" r="10" fill="#eb2a2a" />
       <circle cx="25" cy="11" r="10" fill="#f8a91d" fillOpacity=".95" />
       <path d="M18 3.9a10 10 0 0 1 0 14.2 10 10 0 0 1 0-14.2Z" fill="#fb6a1d" />
@@ -167,7 +297,11 @@ const TILE = {
   transfer: { bg: '#e7eefe', fg: '#3f6ff2', icon: 'transfer' as IconName },
   coffee: { bg: '#f3e8df', fg: '#8a5a3c', icon: 'coffee' as IconName },
   gym: { bg: '#efe8fd', fg: '#7a4ddc', icon: 'trophy' as IconName },
-  send: { bg: 'var(--accent-soft)', fg: 'var(--accent)', icon: 'arrowUpRight' as IconName },
+  send: {
+    bg: 'var(--accent-soft)',
+    fg: 'var(--accent)',
+    icon: 'arrowUpRight' as IconName,
+  },
   request: { bg: '#e3f6ea', fg: '#1f9d55', icon: 'arrowDown' as IconName },
 } as const
 
@@ -192,13 +326,21 @@ export function ActivityLogo({ kind, size = 22 }: ActivityLogoProps) {
           </linearGradient>
         </defs>
         <rect width="24" height="24" rx="6" fill="url(#as-g)" />
-        <path d="M9.6 16.4 13.4 9.8m1.4 6.6-2.1-3.6M7.2 14.6h6.6m2.4 0h.8" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
+        <path
+          d="M9.6 16.4 13.4 9.8m1.4 6.6-2.1-3.6M7.2 14.6h6.6m2.4 0h.8"
+          stroke="#fff"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        />
       </svg>
     )
   if (kind === 'hotel')
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M2.5 5.5c4.6.4 8.4 2.6 10.6 6.4L21.5 4l-4.6 10.4c-1.2 2.7-3.4 4.6-6.4 5.1l1.3-3.9C8 14 4.7 10.4 2.5 5.5Z" fill="#1f3f91" />
+        <path
+          d="M2.5 5.5c4.6.4 8.4 2.6 10.6 6.4L21.5 4l-4.6 10.4c-1.2 2.7-3.4 4.6-6.4 5.1l1.3-3.9C8 14 4.7 10.4 2.5 5.5Z"
+          fill="#1f3f91"
+        />
       </svg>
     )
   if (kind === 'flight')
@@ -214,7 +356,16 @@ export function ActivityLogo({ kind, size = 22 }: ActivityLogoProps) {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
         {[0, 60, 120, 180, 240, 300].map((a) => (
-          <rect key={a} x="10.6" y="2.2" width="2.8" height="7" rx="1.4" fill="#f8c21c" transform={`rotate(${a} 12 12)`} />
+          <rect
+            key={a}
+            x="10.6"
+            y="2.2"
+            width="2.8"
+            height="7"
+            rx="1.4"
+            fill="#f8c21c"
+            transform={`rotate(${a} 12 12)`}
+          />
         ))}
       </svg>
     )
@@ -222,12 +373,18 @@ export function ActivityLogo({ kind, size = 22 }: ActivityLogoProps) {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
         <rect width="24" height="24" rx="5" fill="#eb1c24" />
-        <path d="M9.4 5.5h-4v13l4-13Zm5.2 0h4v13l-4-13ZM12 10.2l2.6 8.3h-2.2L11.5 16H9.6L12 10.2Z" fill="#fff" />
+        <path
+          d="M9.4 5.5h-4v13l4-13Zm5.2 0h4v13l-4-13ZM12 10.2l2.6 8.3h-2.2L11.5 16H9.6L12 10.2Z"
+          fill="#fff"
+        />
       </svg>
     )
   const t = TILE[kind as TileKind] ?? TILE.transfer
   return (
-    <span className="tile-logo" style={{ width: size, height: size, background: t.bg, color: t.fg }}>
+    <span
+      className="tile-logo"
+      style={{ width: size, height: size, background: t.bg, color: t.fg }}
+    >
       <Icon name={t.icon} size={size * 0.62} stroke={2} />
     </span>
   )
@@ -241,7 +398,12 @@ interface PersonaProps {
 }
 
 /** Initials avatar for contacts, chats and invoices. */
-export function Persona({ name, hue = 20, size = 40, brand = false }: PersonaProps) {
+export function Persona({
+  name,
+  hue = 20,
+  size = 40,
+  brand = false,
+}: PersonaProps) {
   if (brand)
     return (
       <span className="persona brand" style={{ width: size, height: size }}>
